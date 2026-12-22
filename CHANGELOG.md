@@ -1,0 +1,262 @@
+# Changelog
+
+The engine version is recorded in each project's `project.json`. `ms validate` warns when it differs.
+
+## 0.9.0 - 2026-12-22
+
+Serious 3D films with people, taken from `two-bombs`.
+
+### Engine
+
+- `Film3D`: 3D pictures with sun, haze, beams, a lens and a colour grade. `filmLights`: seven kinds of light. `Water3D`, `smokeColumn`
+- `Figure`: a sculpted person with real proportions, clothes and hands. `walkAt` and `strideAt` walk without sliding feet, `figureMoves` fall, sit up
+  and get up, `posesAt`, `valuesAt` and `breathAt` for movements of your own. `Crowd`: hundreds of people
+- `Builder`, `surface` and `vectors` for places and things in that look
+- `Captions`: `bare` for films, and `strong` words
+- **Fixed:** `ms still`, `preview` and `render` stop when a shader does not compile. Before, its shape was missing without a word
+- 3D is not drawn during the pass that collects the sound, so long 3D films finish sooner. Browser warnings no longer fill the screen
+- `ms still --name` keeps pictures for a comparison
+- **Fixed:** the cache of the bundler grew to many gigabytes. It now stays below 2 GB
+
+### Skill
+
+- A look test and a moving test, both approved, before a film with a new look is built
+- Rules for tragedies and real lives, and a guide for figures, film light and shaders
+
+### Projects
+
+- `two-bombs`: the man who survived two atomic bombs
+
+## 0.8.0 - 2026-12-20
+
+Answers to the review of the five videos: pauses, voices, hands, turning, sound and shadows.
+
+### Engine
+
+- Characters turn: `facing` in `acting`, and by themselves when they walk, look aside or work
+- `doing`: seventeen actions (`drink`, `pour`, `eat`, `call`, `read`, `type`, `press` and more). Each has rules for grip, contact, tilt, order,
+  eyes and face. Tests measure the contact on every character, in both hands and directions
+- `things`: mug, kettle, phone, pen, spoon, snack, book, box and bag, which know how they are held. `Mug` as a drawing of its own
+- Hand shapes `hold`, `grip` and `carry`, with fingers round the thing. Hands move in curves and trail, hanging things swing
+- `reach` brings a hand to a place on the body or the stage
+- All music is new: longer, fuller, and played on recorded instruments. New effects: `clink`, `pour`, `sip`, `step`, `sting`
+- **Changed:** `hush` lowers the music and no longer stops it. Scenes end sooner after the last word
+- **Fixed:** 3D letters threw a hard shadow behind them. Shadows on the floor are now soft and directly below (`shadowFrom`)
+- `sounds/score.ts`: when words are spoken, players for the recorded instruments and a mix set against the voice, for a score of a film's own
+- `Ambience`: sea, wind or a street that fades, loops and moves below speech by itself
+- `viewAt` gives the place of the 3D camera, for your own shaders
+
+### Voice and sound
+
+- `like`: a voice that speaks like a recording, with its accent. Percival, Isla and Adaeze use it
+- `say`: another spelling or a sound for the voice, while the caption stays
+- Long pauses inside a line are shortened, and speech is cleaned and evened out
+- `ms` warns about every stretch without any sound
+- `ms validate` compares the music with the voice. `ms preview` and `ms render` also compare the background, and say how much to lower it
+- **Changed:** sounds end naturally. An effect fades with its scene and is no longer chopped, `hush` and ducking move softly
+- `sounds` on a scene: effects that begin before the cut or ring on after it. `seconds` on `Sound`: a soft end where you want it
+- **Fixed:** the music of all presets was too quiet to hear. It is now about 10 dB below the voice
+- The tools find music that stops dead, effects that are cut off, too loud or not heard, and pictures with almost nothing to see
+- `create` accepts a folder that holds only notes, so the storyboard can come first
+- They also warn about music that nobody would hear on a phone, because it is too quiet or too deep
+- `expressive`: a livelier ElevenLabs voice that reads a whole scene in one take. Words are timed by when they are heard
+
+### Projects
+
+- `smart-kettle` made again with all of this
+- `too-big-to-see`: an Ice Age flood, with a score that follows the story
+- `vanished-sea`: a science Short with the real sea floor as a landscape, and captions, labels and sounds of its own
+
+## 0.7.0 - 2026-12-20
+
+Five demonstration videos, and what making them showed was missing.
+
+### Engine
+
+- `hush` on a scene stops the music for a moment, between times or spoken words
+- `Text3D` letters can arrive one after another: `enter`, `at` and `gap`
+- **Fixed:** many 3D letters, such as M and N, were partly filled in. All ten fonts were made again without
+  crossing outlines, and a test guards them
+- **Fixed:** the `rise` reveal showed the second line of a text too early
+- **Fixed:** `ShareBar` gives all its shares the same number of decimals, so they add up
+
+### Projects
+
+- `smart-kettle`, `why-astronauts-float`, `all-the-water`, `motionstudio-launch` and `little-lighthouse`
+
+## 0.6.0 - 2026-12-20
+
+The Claude skill, and what its first trial showed was missing.
+
+### Skill
+
+- `skill/motionstudio`: instructions, ten references, and scripts that look up what the engine has, run `ms` from any
+  folder and install the skill. Tests compile its code examples and check every part it names
+
+### Engine
+
+- `landmarksOf` gives the height of a character's eyes, mouth, chin, shoulders and hips, and its widths
+- **Changed:** the ground of vertical videos is at 70% of the height, not 82%, so captions no longer cover the feet.
+  `groundOf` therefore needs `width` as well. Pass `ground` to `Environment` to keep the old height
+
+### Command line
+
+- `ms still --at 2,4.5,9` takes several moments and joins them into `stills.png`
+- The manifest explains each character, style and preset
+- `ms voice` no longer warns about a preset's narrator who has no lines
+- Helper scripts (`*.mjs`) inside a project pass lint
+
+### Projects
+
+- `why-bread-rises`: made by a fresh Claude session from one sentence, with the skill as its only guide
+
+## 0.5.0 - 2026-12-20
+
+Ten full visual styles and six kinds of video.
+
+### Engine
+
+- Styles: `motion-graphics`, `3d-motion`, `whiteboard`, `paper-cutout`, `isometric`, `cinematic`,
+  `infographic` and `kinetic` join `minimal-vector` and `cartoon`, which look exactly as before
+- A style now also has a `medium` (line, relief, texture, poses per second), a `scenery` colour and a
+  `backdrop`. Characters, objects, charts, headlines and places follow it by themselves. Custom styles
+  written out in full need these three fields. Those made with `extendStyle` do not
+- `presets`: comedy, educational, science, documentary, storytelling and motion graphics.
+  `defineVideo({ preset })` sets style, music, narrator, captions, transitions and pace
+- `BarChart`, `LineChart`, `ShareBar` and `Pictogram`
+- `IsoScene`, `Sketch`, `BigWords`, `Callout`, `LowerThird`, `Steps` and `SpeechBubble`
+- `Piece` and `Treatment`, for using a style's medium by hand
+- Backdrops `bands`, `isometric` and `spot`. Music `romp`, `ember` and `pulse`
+- `Text3D` has letters for the headline font of every style
+
+### Command line
+
+- `ms create --preset <name>` starts from example scenes
+
+### Projects
+
+- `style-test`: acceptance video. One scene in all ten styles
+
+## 0.4.0 - 2026-12-20
+
+Advanced animation: physics, particles, full backgrounds, 3D and long videos.
+
+### Engine
+
+- `bakePhysics` and `Physical`: falling, bouncing, stacking, swinging and hinges, simulated once and
+  then looked up. `impacts` gives the time and place of every collision, for sounds, dust and shake
+- `Particles`: confetti, sparks, smoke, dust, bubbles, embers, sparkles and drops
+- `Glow`, `Spotlight`, `Glitch`, `MotionBlur` and `Echo`
+- `Environment`: eight living places, or your own drawing, by day, at sunset or at night, with rain,
+  snow, leaves or fog. Characters take on the colour of the light. In a `Camera` it has depth
+- `Scene3D` with `Solid`, `Text3D`, `Extrude` and `Move3D`, four lightings and five finishes. It is
+  transparent, so it can lie between 2D stages. `screenPointAt` ties 2D labels to 3D objects
+
+- Character designs: `cap`, `aviator` glasses, dark lenses, short `boxed` beard, `broad` nose, `hoodie`
+  and `camo` tops, short sleeves, cropped trousers, sandals and a chest `badge`
+- Gestures `thumbs-up`, `peace`, `open-arms` and `type`, the action `type`, and `glasses` in a beat: on, up or down
+- A hand raised to the chin keeps its elbow lower, so the forearm covers less of the face
+
+- `manner` on a character: energy, pace and posture, applied to everything they do. `voice` keeps
+  their voice and accent with them
+- Hair `waves`, `parted`, `fade`, `puff` and `locs`, tops `suit`, `print` and `varsity`, `high-tops`,
+  a `goatee`, `earrings` and a `chain`
+
+### Command line
+
+- Videos above 45 seconds are rendered in pieces, each in a fresh browser, and joined without
+  encoding the picture again. An interrupted render continues where it stopped. `--piece <seconds>`
+  sets the length
+- Projects that use `Scene3D` are drawn by the graphics card
+- `accent` on a Kokoro voice: `scottish`, `english-upper`, `nigerian` or `african-american`. Voices
+  without an accent keep their existing audio
+- Finished videos stay below -1 dB also after the sound is compressed. Some reached 0.2 dB before
+
+### Projects
+
+- `night-sky-test`: acceptance video. Dave, Marcus, a 3D solar system and a tower of boxes
+- `cast/`: your own characters, shared by all projects: `dave` (also `daveCap` and `daveCasual`), `isla`,
+  `percival`, `adaeze` and `marcus`
+- `cast-intro`: the five of them and a broken coffee machine
+- `cast-look-test`: stills. `dave-intro`: a short acted scene
+
+## 0.3.0 - 2026-12-19
+
+Characters.
+
+### Engine
+
+- `Character`: drawn characters directed with `acting` beats. Walking feet stay planted, hair and
+  hands trail behind, and eyes blink and wander without being told to
+- Built-in characters `juno`, `otto` and `bea`, and `extendCharacter` for new ones: colours,
+  proportions, seven kinds of hair or your own drawing, glasses, facial hair and outfits
+- Twelve `expressions`, twelve `gestures` and seven `actions`, which combine freely
+- Lip sync from the sounds and the loudness of a speaker's lines. Until there is audio, the mouth
+  moves from the spelling
+- `PictureCharacter`: the same acting and lip sync for your own images
+- Narration lines accept `pause`
+
+### Command line
+
+- `ms voice` adds mouth movement to `voice.json`. Run it again on older projects: existing audio is
+  reused
+
+### Projects
+
+- `character-look-test`: the approved design study for Juno
+- `conversation-test`: acceptance video, a comedy scene between two characters
+
+## 0.2.0 - 2026-12-19
+
+Core motion library, sound and voice.
+
+### Engine
+
+- Typography: `Text` with four reveals and emphasis marks, `Counter` and `Captions`
+- Objects: `Animate` with nine entrances, seven exits and five idles, `Draw` and `Travel`
+- Camera: `Camera` with shots, shake and handheld sway, and `Layer` for parallax
+- Transitions: `push`, `sweep`, `zoom` and `iris`
+- Effects: `Backdrop`, `Burst`, `Ripple`, `Grain` and `Vignette`
+- Audio: `Sound`, seven built-in effects, the `drift` music loop, and music that lowers under speech
+- `useCue` and `useNarration` time animation from spoken words
+- `defineVideo` accepts `voice`, `voices`, `music` and `captions`. A scene can take its length from
+  its narration with `seconds: "narration"`
+
+### Command line
+
+- `ms voice` makes narration with ElevenLabs or Kokoro, uses supplied recordings, and reuses
+  unchanged lines
+- `preview` and `render` bring sound to about -16 LUFS and limit its peaks
+- Inspection reports loudness, silent narration and possible distortion
+
+### Changed
+
+- Planned lines have `seconds` and `measured` in place of `estimatedSeconds`
+- Narration without `at` now starts after the incoming transition
+
+### Projects
+
+- `motion-library-test`: nineteen-second, four-scene acceptance video with narration and music
+
+## 0.1.0 - 2026-12-19
+
+First foundation release.
+
+### Engine
+
+- Scene clock, motion tokens, eleven named easings, keyframes, stagger and seeded randomness
+- Squash and stretch, follow-through, velocity and oscillation helpers
+- `defineVideo`: typed storyboards with validation, scene timing, `cut` and `fade` transitions, and
+  narration lines. Narration produces no audio yet
+- Landscape, reel and square formats with safe areas
+- Style contract with `minimal-vector` and `cartoon` foundation styles, and `extendStyle`
+- Generated manifest and a six-preview gallery
+
+### Command line
+
+- `create`, `validate`, `preview`, `render`, `still`, `inspect`, `studio`, `gallery` and `manifest`
+- Inspection of every render: file checks, empty, frozen and flashing frames, and contact sheets
+
+### Projects
+
+- `foundation-test`: ten-second, three-scene acceptance video

@@ -1,0 +1,58 @@
+# Preview, review, render
+
+## The loop
+
+| Step | Command | Time |
+|---|---|---|
+| Are the scenes, files and voices all right? | `validate <name>` | seconds |
+| How does this moment look? | `still <name> --at 2,4.5,9` | seconds each. `stills.png` shows them all. `--name before` keeps them for a comparison |
+| Are types and code rules all right, in all projects? | `check` | a minute |
+| How does one scene move? | `preview <name> --scene <id>` | a minute or so |
+| How does all of it work? | `preview <name>` | minutes |
+| The finished file | `render <name>` | longest |
+
+Times for `still` count from the start of the video. Run long renders in the background, one at a time: two at once can use up the memory. Above 45
+seconds, `render` works in pieces and can be continued after an interruption: run the same command again.
+
+## Look at it
+
+`preview` and `render` write contact sheets and print where they are. Open them. Then pull full-size stills: the first second, every important
+moment, the end of each camera move, the middle of each transition, and the last frame. Check:
+
+1. **First second:** would you keep watching?
+2. **Focus:** in each still, is the most important thing the first thing you see?
+3. **Covered or cut off:** do captions, bubbles or labels cover a face, a hand or each other? Is anything outside the frame by accident?
+4. **Reading:** is all text large enough, long enough on screen, with enough contrast and without spelling mistakes?
+5. **Sync:** does each picture arrive with its word? Compare a still at the time of the word.
+6. **Truth:** are numbers, names, directions and labels right, and do they match the narration?
+7. **Continuity:** do characters, colours and places match from scene to scene?
+8. **Movement:** do stills 0.1 seconds apart show sliding feet, things that pass through each other, or cloth that crawls?
+9. **Life:** does a picture stand still for more than about 3 seconds without meaning to?
+10. **Sameness:** does the sheet look like one picture repeated? Change the shots.
+11. **Ending:** does it end on something, and can the last words finish?
+
+Write down what is wrong, worst first, and fix it. Then look again at what you changed **and** at the scenes next to it.
+
+## Messages
+
+| Message | What to do |
+|---|---|
+| Narration has no audio yet, or changed | Run `voice <name>` |
+| Narration needs more time than the scene has | Use `seconds: "narration"`, a longer scene or fewer words |
+| Nothing moves for a while | Fine for a pause you planned. Otherwise add a change on a word |
+| One-frame flash | Something is drawn one frame too early or late. Look at stills around it |
+| A phrase is not in the narration | `useCue` must match the spoken words exactly |
+| Background or music is only a few dB below the voice, or louder | Multiply its `volume` by the number it gives. Play long noises with `Ambience` |
+| Music stops dead | Let the last notes ring for a second, or end on a hit that rings |
+| Sound is cut off where a scene ends | Move it to the `sounds` of that scene in `video.ts` |
+| Sound covers the voice, hurts, or cannot be heard | Multiply its `volume` by the number it gives, or leave it out |
+| Almost nothing can be seen | Fill the picture, or cut earlier. Smoke, water or a fade often covers everything for too long. Fine for white or dust that you planned over a cut: look at it, and tell the user |
+| A shader did not compile | The line after `>` is the fault. Without this message the shape would only be missing |
+| Music can hardly be heard on a phone | Raise its `volume` or `duckTo`, or choose music with more notes in the middle range |
+| Sound is loud, quiet or may distort | Change the music or effect volumes, not the voice |
+| Made with another engine version | Read `CHANGELOG.md`, check the video, then change `project.json` |
+
+## Deliver
+
+`out/<name>/<name>.mp4`: H.264 with AAC sound at 30 frames a second, ready for the usual platforms. Give the user the file, its length and size, and
+what they should check themselves. Another format is a new layout, not a crop: change `format`, then review every scene again.

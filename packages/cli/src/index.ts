@@ -1,0 +1,282 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
+import type { Finding } from "./analyse.ts";
+import { balanceFindings, type Closest } from "./balance.ts";
+import { createProject } from "./create.ts";
+import { inspectVideo, type RenderRecord } from "./inspect.ts";
+import { updateManifest } from "./manifest.ts";
+import { stillSheet } from "./media.ts";
+import { GALLERY, ID, OUT, projectDir, ROOT, UserError } from "./paths.ts";
+import { resolveRange } from "./plan.ts";
+import { withProject } from "./renderer.ts";
+import { checkProjectFiles } from "./validate.ts";
+import { chooseProvider } from "./voice/providers.ts";
+import { checkVoiceFiles, makeVoice } from "./voice/voice.ts";
+
+const HELP = `MotionStudio
+  ms create <project> [--format landscape|reel|square] [--style <name>]
+                                     --preset comedy|educational|science|documentary|storytelling|motion-graphics
+  ms validate <project>              check storyboard, assets and engine version
+  ms voice <project> [--check]       make narration audio, or only show what is missing
+                                     ElevenLabs if ELEVENLABS_API_KEY is set, otherwise Kokoro
+                                     --provider kokoro|elevenlabs overrides the choice
+  ms preview <project>               half-size render plus inspection
+  ms render <project>                full-quality render plus inspection
+  ms still <project> --at <seconds>  full-size frames. Several at once, with a sheet of all: --at 2,4.5,9
+                                     --name before  keeps them in a folder of that name, to compare later
+  ms inspect <project | file.mp4>    analyse an existing render again
+  ms studio <project>                open the interactive preview
+  ms gallery [preview]               render engine previews
+  ms manifest [--check]              rebuild the engine catalogue
+
+  preview and render: --scene <id>  or  --from <seconds> --to <seconds>
+                      --scale <0.1-1> --concurrency <n>
+                      --piece <seconds>  render in pieces of this length. Automatic above 45 seconds.
+                                         Run an interrupted render again: finished pieces are kept`;
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: {
+    format: { type: "string", default: "landscape" },
+    style: { type: "string" },
+    preset: { type: "string" },
+    scene: { type: "string" },
+    from: { type: "string" },
+    to: { type: "string" },
+    at: { type: "string" },
+    name: { type: "string" },
+    scale: { type: "string" },
+    concurrency: { type: "string" },
+    piece: { type: "string" },
+    provider: { type: "string" },
+    check: { type: "boolean", default: false },
+    help: { type: "boolean", short: "h", default: false },
+  },
+});
+
+const parse = (name: string, raw: string): number => {
+  const value = Number(raw);
+  if (raw.trim() === "" || !Number.isFinite(value) || value < 0) {
+    throw new UserError(`--${name} must be zero or more, got "${raw}".`);
+  }
+  return value;
+};
+
+const number = (name: "from" | "to" | "scale" | "concurrency" | "piece"): number | undefined => {
+  const raw = values[name];
+  return raw === undefined ? undefined : parse(name, raw);
+};
+
+const show = (file: string) => path.relative(ROOT, file).replaceAll("\\", "/");
+
+/** Prints findings and fails the command if any is an error. */
+const report = (findings: Finding[]): number => {
+  for (const { level, message } of findings) {
+    console.log(`  ${level === "error" ? "ERROR  " : "WARNING"} ${message}`);
+  }
+  if (findings.some(({ level }) => level === "error")) process.exitCode = 1;
+  return findings.length;
+};
+
+const planFindings = (plan: VideoPlan): Finding[] =>
+  plan.warnings.map((message) => ({ level: "warning", message }));
+
+/** The closest music and background, so that the numbers can be read and not only the warnings. */
+const showBalance = (balance: readonly Closest[]) => {
+  if (balance.length === 0) return;
+  const parts = [...balance].sort((a, b) => a.below - b.below).map(({ name, below, usual }) => `${name} ${below.toFixed(0)}${usual === undefined ? "" : ` (usually ${usual.toFixed(0)} on a phone)`}`);
+  console.log(`  Below the voice at their closest, in dB: ${parts.join(", ")}`);
+};
+
+const recordFile = (video: string) => `${video}.json`;
+
+const inspect = async (file: string, record?: RenderRecord) => {
+  const result = await inspectVideo(file, record);
+  const { width, height, fps, frames } = result.info;
+  console.log(
+    `Inspected ${show(file)}: ${width}x${height}, ${fps} fps, ${(frames / fps).toFixed(2)}s`,
+  );
+  if (result.loudness) {
+    const { integrated, peak } = result.loudness;
+    console.log(`  Sound: ${integrated.toFixed(1)} LUFS, peak ${peak.toFixed(1)} dB`);
+  }
+  showBalance(record?.balance ?? []);
+  const effects = (record?.effects ?? []).filter(({ above }) => above !== null);
+  if (effects.length > 0) console.log(`  Effects against the voice at their loudest, in dB: ${effects.map(({ name, at, above }) => `${name} at ${at.toFixed(1)}s ${(above ?? 0) > 0 ? "+" : ""}${(above ?? 0).toFixed(0)}`).join(", ")}`);
+  if (report(result.findings) === 0) console.log("  No faults detected.");
+  for (const sheet of result.sheets) console.log(`  Look at: ${show(sheet)}`);
+};
+
+const renderCommand = async (id: string | undefined, quality: "preview" | "final") => {
+  const directory = projectDir(id);
+  const name = path.basename(directory);
+  report(checkProjectFiles(directory));
+  if (process.exitCode) throw new UserError("Fix these errors before rendering.");
+
+  const scale = number("scale") ?? (quality === "preview" ? 0.5 : 1);
+  if (scale < 0.1 || scale > 1) throw new UserError("--scale must be between 0.1 and 1.");
+  const concurrency = number("concurrency");
+  const piece = number("piece");
+  if (piece !== undefined && piece < 1) throw new UserError("--piece must be at least 1 second.");
+  const request = { scene: values.scene, from: number("from"), to: number("to") };
+
+  const { output, record } = await withProject(directory, async (project) => {
+    const plan = project.planOf(name);
+    report([...planFindings(plan), ...checkVoiceFiles(plan, directory)]);
+    if (process.exitCode) throw new UserError("Fix these errors before rendering.");
+    const range = resolveRange(plan, request);
+    const partial = range.from !== 0 || range.to !== plan.durationInFrames;
+    const suffix = [
+      quality === "preview" ? "preview" : "",
+      values.scene ?? (partial ? `${range.from}-${range.to}` : ""),
+    ].filter(Boolean);
+    const output = path.join(OUT, name, `${[name, ...suffix].join("-")}.mp4`);
+    console.log(`Rendering ${show(output)} (${range.to - range.from} frames)`);
+    const stats = await project.render(name, {
+      range,
+      scale,
+      output,
+      crf: quality === "preview" ? 26 : 17,
+      ...(piece === undefined ? {} : { pieceFrames: Math.round(piece * plan.fps) }),
+      ...(concurrency === undefined ? {} : { concurrency: Math.max(1, Math.floor(concurrency)) }),
+    });
+    console.log(
+      `  ${stats.seconds.toFixed(1)}s, ${stats.framesPerSecond.toFixed(1)} frames/s, ` +
+        `concurrency ${stats.concurrency}, memory +${stats.memoryGb.toFixed(1)} GB`,
+    );
+    const record: RenderRecord = { plan, range, scale, balance: stats.balance, effects: stats.effects, soundEnds: stats.soundEnds };
+    writeFileSync(recordFile(output), JSON.stringify(record, null, 2));
+    return { output, record };
+  });
+  await inspect(output, record);
+};
+
+const commands: Record<string, (target: string | undefined) => Promise<void> | void> = {
+  create: (id) => {
+    const directory = createProject({ id, format: values.format, style: values.style, preset: values.preset });
+    console.log(`Created ${show(directory)}`);
+  },
+  validate: async (id) => {
+    const directory = projectDir(id);
+    const name = path.basename(directory);
+    await withProject(directory, async (project) => {
+      const plan = project.planOf(name);
+      const seconds = (frames: number) => `${(frames / plan.fps).toFixed(2)}s`;
+      console.log(
+        `${name}: ${plan.width}x${plan.height}, ${plan.fps} fps, ${seconds(plan.durationInFrames)}, style ${plan.style}`,
+      );
+      for (const { id: scene, from, durationInFrames, transitionOut: out } of plan.scenes) {
+        const next = out ? ` -> ${out.type} ${seconds(out.durationInFrames)}` : "";
+        console.log(`  ${seconds(from).padStart(7)}  ${scene} (${seconds(durationInFrames)})${next}`);
+      }
+      const files = [...checkProjectFiles(directory), ...planFindings(plan), ...checkVoiceFiles(plan, directory)];
+      const balance = files.some(({ level }) => level === "error") ? [] : await project.musicBalance(name);
+      const ends = balance.length === 0 ? [] : (await project.musicEnds(name)).findings;
+      showBalance(balance);
+      if (report([...files, ...balanceFindings(balance), ...ends]) === 0) {
+        console.log("  Valid.");
+      }
+    });
+  },
+  voice: async (id) => {
+    const directory = projectDir(id);
+    const provider = chooseProvider(values.provider);
+    const plan = await withProject(directory, async (project) => project.planOf(path.basename(directory)));
+    console.log(`Voice: ${provider.name}`);
+    const { made, reused, missing, paidCharacters } = await makeVoice(plan, directory, provider, {
+      check: values.check,
+    });
+    if (values.check) {
+      const cost = paidCharacters > 0 ? ` (${paidCharacters} paid characters)` : "";
+      console.log(`  ${missing} to make${cost}, ${reused} ready.`);
+      return;
+    }
+    console.log(`  ${made} made, ${reused} reused. Wrote ${show(path.join(directory, "voice.json"))}`);
+    if (!/voice\.json/.test(readFileSync(path.join(directory, "video.ts"), "utf8"))) {
+      console.log('  Add to video.ts: import voice from "./voice.json"; then `voice` in defineVideo.');
+    }
+  },
+  preview: (id) => renderCommand(id, "preview"),
+  render: (id) => renderCommand(id, "final"),
+  still: async (id) => {
+    const directory = projectDir(id);
+    const name = path.basename(directory);
+    if (values.name !== undefined && !ID.test(values.name)) throw new UserError(`--name must be lower-case words with dashes, got "${values.name}".`);
+    const folder = path.join(OUT, name, values.name ?? "");
+    const times = (values.at ?? "0").split(",").map((part) => parse("at", part));
+    await withProject(directory, async (project) => {
+      const { fps, durationInFrames, width, height } = project.planOf(name);
+      if (times.some((at) => Math.round(at * fps) >= durationInFrames)) {
+        throw new UserError(`--at must be below ${(durationInFrames / fps).toFixed(2)} seconds.`);
+      }
+      const stills: { file: string; at: number }[] = [];
+      for (const at of times) {
+        const output = path.join(folder, `still-${at.toFixed(2)}s.png`);
+        stills.push({ at, file: await project.still(name, Math.round(at * fps), output) });
+        console.log(`${times.length > 1 ? "  Full size" : "Look at"}: ${show(output)}`);
+      }
+      if (stills.length > 1) console.log(`Look at: ${show(await stillSheet(stills, height > width, path.join(folder, "stills.png")))}`);
+    });
+  },
+  inspect: async (target) => {
+    if (!target) throw new UserError("Name a project or an .mp4 file.");
+    const file = ID.test(target)
+      ? path.join(OUT, target, `${target}.mp4`)
+      : path.resolve(target);
+    if (!existsSync(file)) throw new UserError(`${show(file)} does not exist. Render it first.`);
+    const record = recordFile(file);
+    await inspect(
+      file,
+      existsSync(record) ? (JSON.parse(readFileSync(record, "utf8")) as RenderRecord) : undefined,
+    );
+  },
+  studio: (id) => {
+    const directory = projectDir(id);
+    const { status } = spawnSync(
+      process.execPath,
+      [
+        path.join(ROOT, "node_modules/@remotion/cli/remotion-cli.js"),
+        "studio",
+        path.join(directory, "index.ts"),
+        `--public-dir=${path.join(directory, "public")}`,
+      ],
+      { cwd: ROOT, stdio: "inherit" },
+    );
+    process.exitCode = status ?? 1;
+  },
+  gallery: async (only) => {
+    await withProject(GALLERY, async (project) => {
+      for (const id of only ? [only] : project.ids) {
+        const { durationInFrames } = project.planOf(id);
+        const output = path.join(OUT, "gallery", `${id}.png`);
+        await project.still(id, Math.floor(durationInFrames * 0.45), output, 0.5);
+        console.log(`  Look at: ${show(output)}`);
+      }
+    });
+  },
+  manifest: () => {
+    const count = updateManifest(values.check);
+    console.log(`Manifest ${values.check ? "is current" : "written"}: ${count} entries.`);
+  },
+};
+
+const [command, target] = positionals;
+const run =
+  command !== undefined && Object.hasOwn(commands, command) ? commands[command] : undefined;
+if (values.help || !run) {
+  console.log(HELP);
+  if (!values.help) process.exitCode = 1;
+} else {
+  try {
+    await run(target);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    // Engine errors surface through the browser with a long internal stack; the message is enough.
+    const expected = error instanceof UserError || message.includes("[MotionStudio]");
+    console.error(expected ? `ERROR ${message.split("\n    at ")[0]}` : error);
+    process.exitCode = 1;
+  }
+}

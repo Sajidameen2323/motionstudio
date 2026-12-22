@@ -1,0 +1,107 @@
+# Characters
+
+`inspect-engine.mjs show characters` describes the built-in characters, and the overview lists those of the user in `cast/`. To see the built-in ones, run `motionstudio.mjs gallery characters` and open the picture. Use the user's characters
+when the video is about them, and keep their design, voice and manner. Run `show Character Beat` before you write acting.
+
+```tsx
+import { Character, groundOf, Stage, useCue, useFormat } from "@motionstudio/engine";
+import { marcus } from "../../../cast/marcus";
+
+export const Reveal = () => {
+  const { width, height } = useFormat();
+  const size = Math.min(width, height) / 1080;
+  const star = useCue("star");
+  return (
+    <Stage>
+      <Character
+        design={marcus} x={width * 0.35} y={groundOf({ width, height }) + 12 * size} scale={0.7 * size} speaker="marcus"
+        acting={[
+          { at: 0, expression: "neutral", gesture: "relaxed", look: "ahead" },
+          { at: star - 0.3, look: "up-right" },
+          { at: star, expression: "inspired", gesture: "point-up" },
+          { at: star + 2, expression: "smug", gesture: "hips", look: "ahead" },
+        ]}
+      />
+    </Stage>
+  );
+};
+```
+
+In `video.ts`, give them their own voice: `voices: { marcus: marcus.voice ?? {} }`. Do this wherever they appear, also as narrator.
+
+## Acting
+
+- Think first, then act: the eyes move, about 0.3 seconds later the face, then the hands.
+- One clear pose per sentence. Between poses do nothing: blinking and breathing go on by themselves.
+- What they leave unsaid is the better joke. Let the voice stay calm while the face reacts, or the other way round.
+- A listener acts too. Let them look at the speaker and react **after** the important word, not during it.
+- Actions such as `nod`, `take` and `wave` play once on top of a pose. Use one or two in a scene.
+- Let them look at what matters. The audience looks where the character looks.
+
+## Staging
+
+- Feet at `groundOf({ width, height })`. `scale` 1 is about 740 pixels for Juno. Tall designs are taller, so check the head room.
+- Ask for exact places instead of guessing: `landmarksOf("bea", { y, scale })` gives the height of her eyes, mouth, chin, shoulders and hips, and
+  how wide she is. These are cartoon proportions: the head is about half of the height.
+- With captions on, use a `scale` up to about 0.9 in landscape and 0.8 in vertical, so the caption does not cover hands and props.
+- Two people: about 30% and 70% of the width, looking at each other. In vertical, move them closer and avoid `open-arms`, which is
+  wider than the frame.
+- For a close-up use `Camera` with `zoom` 1.6 to 2.2 on the face, not a larger `scale`.
+- Behind a table or counter: draw the furniture **after** the character, with its top between the shoulders and the hips from `landmarksOf`. The
+  feet may go below the frame. Use `shadow={false}`, and gestures with the hands above the table: `explain`, `shrug`, `think`, `point-up`,
+  `thumbs-up`.
+- Speech bubbles and steam start at `mouth`. Beside a wide character, place things outside `width`, plus `reach` if the arms are stretched out.
+- Turn them: `facing: "right"` is three-quarters, `"side-right"` almost a profile. Two people who talk face each other, and turn to the
+  viewer only for a look. There is no view from behind.
+
+## Using things: rules for every action
+
+Whenever somebody drinks, pours, types, opens, carries or touches something, use `doing`. `show doings` lists the actions and `show things` the things.
+
+```tsx
+import { Character, Stage, things } from "@motionstudio/engine";
+import { marcus } from "../../../cast/marcus";
+
+export const Sip = () => (
+  <Stage>
+    <Character
+      design={marcus} x={600} y={980} speaker="marcus" holding={{ right: things.mug({ fill: 0.8 }) }}
+      acting={[
+        { at: 0, facing: "right", doing: { do: "hold" } },
+        { at: 1.2, doing: { do: "drink", seconds: 1.2 } },
+        { at: 3.6, expression: "delighted", look: "ahead" },
+      ]}
+    />
+  </Stage>
+);
+```
+
+`doing` closes the hand, brings the right part to the right place on any body, tips it, and moves head, eyes and face with it. For the
+rest, and for actions that it does not have, answer these six questions before you draw:
+
+1. **Grip.** How does a hand really hold it? `grip` a handle or pole, `hold` a cup or box, `carry` something that hangs. Never an open hand or a fist
+   with a prop on top.
+2. **Contact.** Which point of the thing meets which point of the body or the stage? Rim and lips, spout and cup, tip and paper, finger and key. They meet
+   exactly, and stay together while the body moves.
+3. **Order.** Look, reach, touch, and only then tip or push. Undo it in reverse. The cup is level until it is at the lips, and level again before it leaves.
+4. **Weight.** A full kettle is slow and pulls the body over. Something heavy needs two hands and a body that leans back.
+5. **Eyes and face.** Eyes are on the work at the contact. The mouth opens for food, the lids drop for a sip.
+6. **Result.** Something changes: the cup fills, the key goes down, a `pour`, `sip`, `clink` or `step` sounds at that second.
+
+- `at` is in pixels of the stage. It must be within reach: if not, the render stops and says how far to move. `walkTo` first.
+- Handing over or pouring for another person: let one `give` to a point, and the other `take` or `pour` at the same point.
+- `drink` and `pour` need about 0.8 seconds to get there, longer for a calm `manner`. Start them that much before the word or sound.
+- A thing of your own: `{ hand: "grip", points: { tip: { x: 0, y: 90 } }, draw: ({ tilt }) => <g transform={`rotate(${tilt})`}>…</g> }`. The palm is at 0 and the working
+  end points right. `show Thing` explains the points.
+- A hand without a thing: `reach: { right: { to: "chin" } }` or a point of the stage, with a shape in `hands`.
+- Another action that several videos will need: add it to `doings` in the engine. Its contact is then tested on every character.
+
+## New characters
+
+`extendCharacter("juno", { id, … })` changes colours, proportions, hair, face and outfit. `show CharacterDesign` lists what there is.
+For a series of people, vary silhouette first (height, width, hair), then colour. Give each one a `manner` (energy, pace, posture) and a
+voice with an `accent`, so they also move and sound like themselves. Draw them as individuals, never as a stereotype.
+One video only: keep it in the project. Several: put it in `cast/`.
+
+From a photo or drawing the user gives you: pick out three or four things that make the person recognisable, look at the result next to the
+picture, and ask the user. Use pictures of real people only when the user may use them, and never to mock or mislead.

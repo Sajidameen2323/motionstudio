@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import type { HeardSound } from "../../engine/src/audio/heard.tsx";
+import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
+import { balanceFindings, measureBalance, Recording } from "../src/balance.ts";
+
+const RATE = 1000;
+/** A steady sound of this length and level in dB. */
+const steady = (seconds: number, level: number) =>
+  new Recording(new Float32Array(seconds * RATE).map((_, i) => (i % 2 ? -1 : 1) * 10 ** (level / 20)), RATE);
+const files: Record<string, Recording> = {
+  "voice/a.wav": steady(4, -20), "wind.wav": steady(10, -20), "loop.wav": steady(1, -20), "music.wav": steady(3, -16),
+  "hit.wav": new Recording(new Float32Array(4 * RATE).map((_, i) => (i % 2 ? -1 : 1) * Math.exp(-i / 150)), RATE),
+};
+const load = (src: string) => Promise.resolve(files[src] ?? null);
+const plan = (music: Partial<VideoPlan["music"]> | null = null) => ({
+  fps: 10, durationInFrames: 100, music: music && { src: "music.wav", volume: 0.4, duckTo: 0.35, fadeIn: 0, fadeOut: 0, ...music },
+  scenes: [{ id: "a", from: 10, durationInFrames: 90, hush: [], narration: [{ id: "a-1", text: "one two", at: 1, seconds: 4, file: "voice/a.wav", words: [] }] }],
+}) as unknown as VideoPlan;
+/** The voice is heard from frame 20 to 60. */
+const playing = (src: string, volume: number, { from = 0, to = 100, ambience = false } = {}): HeardSound[] =>
+  Array.from({ length: to - from }, (_, i) => ({ src, ambience, volume, frame: from + i, start: from, second: i / 10, rate: 1 }));
+const messages = async (heard: HeardSound[], music: Parameters<typeof plan>[0] = null) =>
+  balanceFindings(await measureBalance(plan(music), heard, load)).map(({ message }) => message);
+
+describe("measureBalance", () => {
+  it("measures how far a background stays below the voice", async () => {
+    const [wind] = await measureBalance(plan(), playing("wind.wav", 0.1), load);
+    expect(wind).toMatchObject({ kind: "background", name: "wind.wav", below: 20, at: 2, text: "one two" });
+  });
+  it("catches wind that covers the voice, also if it is played as a Sound", async () => {
+    const [message] = await messages(playing("wind.wav", 0.7));
+    expect(message).toMatch(/wind\.wav is only 3 dB below the voice at 2\.0s \("one two"\).*multiply its volume by 0\.14.*Ambience/);
+    expect((await messages(playing("wind.wav", 1).map((sound) => ({ ...sound, volume: 2 }))))[0]).toContain("6 dB louder than the voice");
+  });
+  it("accepts soft ambience, short hits, and noise between the lines", async () => {
+    expect(await messages(playing("loop.wav", 0.1, { ambience: true }))).toEqual([]);
+    expect(await messages(playing("hit.wav", 1, { from: 30, to: 70 }))).toEqual([]);
+    expect(await messages(playing("wind.wav", 1, { from: 62 }))).toEqual([]);
+  });
+  it("adds up one file that plays several times, and repeats ambience", async () => {
+    const twice = [...playing("wind.wav", 0.1), ...playing("wind.wav", 0.1, { from: 1 })];
+    expect((await measureBalance(plan(), twice, load))[0]?.below).toBeCloseTo(17, 0);
+    expect((await measureBalance(plan(), playing("loop.wav", 0.1, { ambience: true }), load))[0]?.below).toBe(20);
+  });
+  it("compares ducked music without a render, and only lines inside the range", async () => {
+    expect((await measureBalance(plan({}), [], load))[0]).toMatchObject({ kind: "music", below: 13.1 });
+    expect((await messages([], { volume: 1, duckTo: 1 }))[0]).toMatch(/Music music\.wav is 4 dB louder.*duckTo/);
+    expect(await measureBalance(plan({}), playing("wind.wav", 1), load, { from: 0, to: 40 })).toEqual([]);
+  });
+  it("warns about music that nobody hears: too quiet, or too deep for a phone", async () => {
+    expect((await messages([], { volume: 0.2, duckTo: 0.2 }))[0]).toMatch(/can hardly be heard on a phone: usually 24 dB/);
+    files["deep.wav"] = new Recording(new Float32Array(3 * RATE).map((_, i) => 0.35 * Math.sin((2 * Math.PI * 45 * i) / RATE)), RATE);
+    const deep = await measureBalance(plan({ src: "deep.wav", volume: 0.5, duckTo: 0.7 }), [], load);
+    expect(deep[0]?.below).toBeLessThan(12);
+    expect(balanceFindings(deep)[0]?.message).toMatch(/middle range/);
+    expect(await messages([], { volume: 0.5, duckTo: 0.4 })).toEqual([]);
+  });
+  it("ignores sounds it cannot read", async () => {
+    expect(await messages(playing("https://example.com/a.mp3", 1))).toEqual([]);
+  });
+});

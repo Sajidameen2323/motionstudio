@@ -1,0 +1,16 @@
+{
+  "name": "@motionstudio/cli",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1",
+    "@remotion/bundler": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "kokoro-js": "1.2.1",
+    "onnxruntime-node": "1.31.1",
+    "phonemizer": "1.2.1",
+    "typescript": "6.0.3"
+  }
+}

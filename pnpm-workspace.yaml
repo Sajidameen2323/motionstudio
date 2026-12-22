@@ -1,0 +1,12 @@
+packages:
+  - packages/*
+# One flat node_modules: guarantees a single React and Remotion instance,
+# and lets projects/ resolve the engine without their own install.
+nodeLinker: hoisted
+savePrefix: ""
+onlyBuiltDependencies:
+  - esbuild
+# One ONNX Runtime for both voices: Windows cannot load two versions in one program,
+# and the accent model needs a newer one than Transformers.js asks for.
+overrides:
+  onnxruntime-node: 1.31.1

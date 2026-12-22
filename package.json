@@ -1,0 +1,40 @@
+{
+  "name": "motionstudio",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "description": "Reusable animation production framework for AI coding agents",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "ms": "node packages/cli/src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:render": "vitest run --config vitest.render.config.ts",
+    "manifest": "node packages/cli/src/index.ts manifest",
+    "check": "node packages/cli/src/check.ts"
+  },
+  "dependencies": {
+    "@motionstudio/engine": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@remotion/eslint-plugin": "4.0.550",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

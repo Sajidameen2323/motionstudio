@@ -1,0 +1,162 @@
+# Architecture
+
+```
+Claude Skill                 reads manifest.json, runs the ms command
+Video project                storyboard, scenes, its own assets
+Engine                       styles and timeline, built on core
+Remotion, Chrome, FFmpeg     frames and encoding
+```
+
+Dependencies point downwards only. The engine never imports a project. The CLI reads each
+video's plan through the rendered bundle. From the engine it uses types and one file without imports,
+`timeline/speech.ts`.
+
+## The one rule
+
+A frame is a pure function of its frame number. Remotion renders frames in parallel and out of
+order, so nothing may depend on real time or on an earlier frame. Lint rejects `Math.random`,
+`Date.now`, timers, CSS transitions and React Three Fiber's `useFrame`. A render test draws the same
+frame twice with another in between and compares the files. Projects with 3D are drawn by the graphics
+card, where a pixel may differ by one step of 255, so their test compares pixels.
+
+## Core
+
+- `useClock` gives the time in the current scene. All motion derives from it.
+- Tokens (`durations`, `gaps`, `eases`) are named by intent. Times are in seconds, so a video can
+  change frame rate.
+- `motionAt` and `keyframesAt` are plain functions of time. `useMotion` and `useKeyframes` apply
+  them to the current frame and take defaults from the style.
+- Because motion is a function of time, it can be sampled at any moment. `velocityAt` derives
+  stretch from real movement, and `followThrough` makes a part trail by sampling the past.
+- Springs are closed-form curves, so they need no simulation.
+
+A style's tempo scales duration and gap tokens. It does not scale explicit seconds or keyframe
+times, because those usually follow content such as narration.
+
+## Timeline
+
+`defineVideo` takes typed scenes and returns a plan: exact frames for every scene, transitions,
+narration lines and warnings. Invalid input throws an error that lists the valid choices. The plan is
+plain data, stored as the composition's props, which is how the CLI reads it.
+
+Transitions overlap two scenes, so they shorten the total. A scene's `seconds` includes its overlaps.
+
+### Narration and voice
+
+A scene's `narration` is a string, or lines with `text`, `speaker`, `at`, `pause` and `recording`. Each line
+gets an id such as `hook-1`.
+
+1. `ms voice` reads the plan and makes audio for every line. A provider turns text into samples and
+   word times. A line's own recording always comes first
+2. Silence is trimmed, the level is evened out, and the file goes to `public/voice`. Its name is a hash of the
+   text, voice and settings, so a line that moves, repeats or returns is not made again
+3. `voice.json` maps line ids to files, lengths and word times. `defineVideo` uses them in place of
+   estimates
+4. If the text or speaker no longer matches, the old audio is not played and a warning says so
+
+`useCue("word")` gives the moment a word is spoken. Animations that start from it stay in sync when
+the voice changes.
+
+To add a provider, implement `VoiceProvider` in `packages/cli/src/voice/providers.ts`.
+
+## Characters
+
+Four layers, each knowing only the one before it:
+
+1. `pose.ts`: `Pose` is every control as plain numbers. Expressions set the face, gestures set the hands
+2. `acting.ts`: `performanceAt(time, ...)` turns beats, walking and speech into a pose. It is pure, so
+   hair trails by asking for the pose a moment ago
+3. `design.ts`: a character as data. Poses are written for Juno's body, and `placeHand` carries hands
+   over to the same part of any other body
+4. `rig.tsx`, `head.tsx` and `hair.tsx`: draw one pose of one design
+
+In a walk each foot gets a list of places to stand, and holds one until its next step. A test checks
+that a standing foot never moves.
+
+For lip sync, `ms voice` turns each word into sounds with eSpeak NG, groups them into nine mouth shapes
+and takes the opening from the loudness of the audio. This works the same for every voice provider.
+
+`PictureCharacter` uses the same acting, but applies only the parts that make sense for a flat image.
+
+## Sound
+
+Every sound plays at half volume in the engine, so several can overlap without distorting. After
+rendering, the mix is raised to about -16 LUFS and limited. Studio plays the version before this
+step, so it is quieter.
+
+While rendering, `Sound` and `Ambience` report what they play in every frame (`audio/heard.tsx`). `balance.ts` in the CLI
+reads those files and compares background and music with the voice, line by line. Music needs no render, because the plan knows it.
+
+Built-in sounds come from `packages/engine/sounds/build.ts`, which synthesises them.
+
+## Camera
+
+`Camera` moves everything inside it. `Layer` undoes that move and applies its own, scaled by `depth`:
+0 is fixed to the screen, 1 moves with the stage, above 1 is nearer to the viewer.
+
+## Physics and particles
+
+A simulation depends on every moment before it, and frames render in any order. So `bakePhysics` runs
+the whole simulation once, at 120 steps a second, the first time a tab needs it, and frames look up
+positions. Each tab gets the same result. Particles need no simulation: each one's place follows from
+its number and the time.
+
+## Environments
+
+A place is a function that returns drawings with a depth. It uses daylight colours only, and
+`light.ts` changes them for the time of day, the weather and the distance. Pass your own function as
+`place` to add one. To add a built-in one, put it in `places.tsx`.
+
+## 3D
+
+`Scene3D` uses React Three Fiber through Remotion's `ThreeCanvas`, which draws exactly one picture per
+frame. The camera is set in the same commit as the objects. Letter outlines are baked into
+`packages/engine/fonts` by `build.py`, because the usual loader downloads code while rendering.
+
+## Styles
+
+A style sets palette, type, shape, motion, default transition, medium, scenery and backdrop. Components
+read it with `useStyle` and never hardcode colours. `extendStyle` derives one style from another, and a
+scene can override the video's style. The contract holds only fields that code reads today.
+
+The medium is applied in two places, both in `styles/material.tsx`, so a new component needs no code for it:
+
+- `Piece` gives one object its relief: a paper shadow, plastic shading or thickness. `Animate`,
+  `Character` and the charts use it. A piece inside a piece is not treated twice.
+- `Treatment` covers a whole scene: hand-drawn lines and the texture. `defineVideo` adds it.
+
+`medium.rate` is applied in `useClock`, so everything that uses the clock moves in steps together.
+
+## Presets
+
+A preset in `presets/library.ts` is a set of defaults for `defineVideo`. Anything the video states wins.
+Example scenes for each are in `packages/cli/templates`, where they are type-checked like other code.
+`ms create --preset` copies them.
+
+## Rendering and inspection
+
+Each run makes its own bundle folder and removes it afterwards. Inspection decodes the whole file and
+checks size, frame count, frame rate and encoding against the plan. It then looks for empty scenes,
+stretches of a second or more with no movement, single-frame flashes, silent narration and unsafe
+sound levels.
+
+Long videos are rendered in pieces, and each piece starts with a new browser, which returns all memory.
+Pieces wait in `.cache/pieces` under a fingerprint of the code, assets and settings, so a changed video
+never picks up old ones. Sound is made in one go and added at the end.
+
+## Adding to the engine
+
+1. Write the component in its system's folder and export it from `src/index.ts`.
+2. Document it with a description, `@capability`, `@example` and, for components, `@preview`.
+3. Add the preview to `gallery/index.ts`.
+4. Run `pnpm manifest`, then `pnpm check`.
+5. Render the preview and look at it.
+
+## The skill
+
+`skill/motionstudio` knows how to make a video, not what the engine contains. For that it reads
+`packages/engine/manifest.json` through `inspect-engine.mjs`, and it works through the `ms` command. These two are its only
+links to the engine, so either side can change alone. Its scripts are plain JavaScript without dependencies.
+
+`packages/cli/tests/skill.test.ts` compiles every code example in the skill, checks every part it names against the
+manifest, and runs its scripts. A renamed component therefore fails `pnpm check` until the skill is corrected.

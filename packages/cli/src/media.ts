@@ -1,0 +1,246 @@
+import { spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { UserError } from "./paths.ts";
+import type { Segment } from "./plan.ts";
+
+const start = (command: "ffmpeg" | "ffprobe", args: string[]) => {
+  const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+  let stderr = "";
+  child.stderr.on("data", (chunk: Buffer) => (stderr = (stderr + chunk.toString()).slice(-4000)));
+  const done = new Promise<void>((resolve, reject) => {
+    child.on("error", (error: NodeJS.ErrnoException) =>
+      reject(
+        error.code === "ENOENT"
+          ? new UserError(`${command} was not found. Install FFmpeg and add it to PATH.`)
+          : error,
+      ),
+    );
+    child.on("close", (code) =>
+      code === 0 ? resolve() : reject(new UserError(`${command} failed: ${stderr.trim()}`)),
+    );
+  });
+  // Callers read stdout before awaiting `done`; avoid an unhandled rejection in between.
+  done.catch(() => undefined);
+  return { child, done };
+};
+
+const capture = async (command: "ffmpeg" | "ffprobe", args: string[]): Promise<string> => {
+  const { child, done } = start(command, args);
+  let output = "";
+  child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
+  await done;
+  return output;
+};
+
+export interface MediaInfo {
+  width: number;
+  height: number;
+  fps: number;
+  frames: number;
+  codec: string;
+  pixelFormat: string;
+  hasAudio: boolean;
+}
+
+export const probe = async (file: string): Promise<MediaInfo> => {
+  const raw = await capture("ffprobe", [
+    "-v", "error", "-count_packets", "-show_streams", "-of", "json", file,
+  ]);
+  const { streams } = JSON.parse(raw) as { streams: Record<string, string | number>[] };
+  const video = streams.find((stream) => stream.codec_type === "video");
+  if (!video) throw new UserError(`${file} has no video stream.`);
+  const [numerator = 0, denominator = 1] = String(video.r_frame_rate).split("/").map(Number);
+  return {
+    width: Number(video.width),
+    height: Number(video.height),
+    fps: numerator / denominator,
+    frames: Number(video.nb_read_packets),
+    codec: String(video.codec_name),
+    pixelFormat: String(video.pix_fmt),
+    hasAudio: streams.some((stream) => stream.codec_type === "audio"),
+  };
+};
+
+/** Decodes any audio file to mono samples between -1 and 1. */
+export const decodeAudio = async (file: string, rate: number): Promise<Float32Array> => {
+  const { child, done } = start("ffmpeg", [
+    "-v", "error", "-i", file, "-vn", "-ac", "1", "-ar", String(rate), "-f", "f32le", "-",
+  ]);
+  const chunks: Buffer[] = [];
+  child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+  await done;
+  // Copied, because a Float32Array needs memory aligned to four bytes.
+  const bytes = Uint8Array.from(Buffer.concat(chunks));
+  return new Float32Array(bytes.buffer, 0, Math.floor(bytes.length / 4));
+};
+
+/** Runs samples through FFmpeg filters and gives them back. */
+export const filterAudio = async ({ data, rate }: { data: Float32Array; rate: number }, filters: string): Promise<{ data: Float32Array; rate: number }> => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "motionstudio-sound-"));
+  try {
+    const [from, to] = [path.join(folder, "in.f32"), path.join(folder, "out.wav")];
+    writeFileSync(from, Buffer.from(data.buffer, data.byteOffset, data.byteLength));
+    await capture("ffmpeg", ["-v", "error", "-y", "-f", "f32le", "-ar", String(rate), "-ac", "1", "-i", from, "-af", filters, "-ar", String(rate), "-c:a", "pcm_f32le", to]);
+    return { data: await decodeAudio(to, rate), rate };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
+/** Faster or slower at the same pitch. */
+export const changeSpeed = async (samples: { data: Float32Array; rate: number }, speed: number) =>
+  speed === 1 ? samples : filterAudio(samples, `atempo=${speed}`);
+
+export interface Loudness {
+  /** Average loudness of the whole file, in LUFS. */
+  integrated: number;
+  /** Highest peak between samples, in dBTP. Above -1 may distort once a platform re-encodes it. */
+  peak: number;
+  /** Stretches with no sound at all, in seconds from the start of the file. */
+  gaps?: readonly (readonly [from: number, to: number])[];
+}
+
+export const measureLoudness = async (file: string): Promise<Loudness> => {
+  const { child, done } = start("ffmpeg", [
+    "-hide_banner", "-nostats", "-i", file, "-vn", "-af", "silencedetect=n=-48dB:d=0.7,ebur128=peak=true:framelog=quiet", "-f", "null", "-",
+  ]);
+  let log = "";
+  child.stderr.on("data", (chunk: Buffer) => (log += chunk.toString()));
+  await done;
+  const gaps = [...log.matchAll(/silence_end: ([\d.]+) \| silence_duration: ([\d.]+)/g)]
+    .map(([, end, long]): [number, number] => [Number(end) - Number(long), Number(end)]);
+  const read = (pattern: RegExp) => {
+    const value = pattern.exec(log)?.[1];
+    return value === undefined || value === "-inf" ? -Infinity : Number(value);
+  };
+  return { integrated: read(/I:\s+(-?[\d.]+|-inf) LUFS/), peak: read(/Peak:\s+(-?[\d.]+|-inf) dBFS/), gaps };
+};
+
+/** Joins pieces of one video without encoding the picture again, and adds its sound. */
+export const joinPieces = async (files: readonly string[], sound: string, output: string, comment: string): Promise<void> => {
+  const list = path.join(path.dirname(sound), "list.txt");
+  writeFileSync(list, files.map((file) => `file '${path.basename(file)}'\n`).join(""));
+  const silent = (await measureLoudness(sound)).integrated < -60;
+  await capture("ffmpeg", [
+    "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, ...(silent ? [] : ["-i", sound]),
+    "-map", "0:v", ...(silent ? [] : ["-map", "1:a", "-c:a", "aac", "-b:a", "256k"]),
+    "-c:v", "copy", "-metadata", `comment=${comment}`, "-movflags", "+faststart", output,
+  ]);
+};
+
+const TARGET_LOUDNESS = -16;
+const HIGHEST_PEAK = -1;
+
+/**
+ * Brings a finished video to a normal listening level and holds its peaks below distortion.
+ * The picture is copied untouched. Does nothing for files without sound.
+ */
+export const levelSound = async (file: string): Promise<void> => {
+  const { integrated } = await measureLoudness(file);
+  if (integrated < -60) return;
+  // Limited, so a video with only a few quiet effects is not blown up to full volume.
+  const gain = Math.min(12, TARGET_LOUDNESS - integrated);
+  const output = `${file}.levelled.mp4`;
+  try {
+    // Compressing the sound raises its peaks again, by an amount only the result shows.
+    let limit = -2;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await capture("ffmpeg", [
+        "-v", "error", "-y", "-i", file, "-map", "0", "-map_metadata", "0", "-c:v", "copy",
+        "-af", `volume=${gain.toFixed(2)}dB,alimiter=limit=${(10 ** (limit / 20)).toFixed(4)}:attack=3:release=80:level=false:latency=true`,
+        "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", output,
+      ]);
+      const { peak } = await measureLoudness(output);
+      if (peak <= HIGHEST_PEAK) break;
+      limit -= peak - HIGHEST_PEAK + 0.3;
+    }
+    renameSync(output, file);
+  } finally {
+    rmSync(output, { force: true });
+  }
+};
+
+/** Decodes every frame as a small grayscale image. Fails if any part of the file is damaged. */
+export async function* grayFrames(file: string, info: MediaInfo): AsyncGenerator<Uint8Array> {
+  const width = info.width >= info.height ? 192 : 108;
+  const height = Math.max(2, Math.round((width * info.height) / info.width));
+  const size = width * height;
+  const { child, done } = start("ffmpeg", [
+    "-v", "error", "-xerror", "-i", file, "-an",
+    "-vf", `scale=${width}:${height}:flags=area,format=gray`,
+    "-fps_mode", "passthrough", "-f", "rawvideo", "-",
+  ]);
+  try {
+    let pending: Buffer = Buffer.alloc(0);
+    for await (const chunk of child.stdout as AsyncIterable<Buffer>) {
+      pending = pending.length > 0 ? Buffer.concat([pending, chunk]) : chunk;
+      while (pending.length >= size) {
+        yield Uint8Array.from(pending.subarray(0, size));
+        pending = pending.subarray(size);
+      }
+    }
+    await done;
+  } finally {
+    child.kill();
+  }
+}
+
+const COLUMNS = 5;
+const ROWS_PER_PAGE = 6;
+
+/** Several stills side by side, each with its time. */
+export const stillSheet = async (stills: readonly { file: string; at: number }[], tall: boolean, output: string): Promise<string> => {
+  const columns = Math.min(stills.length, tall ? 6 : 3);
+  const each = stills.map(({ at }, i) =>
+    `[${i}:v]scale=${tall ? 320 : 640}:-2,setsar=1,drawtext=font=Arial:text='${at.toFixed(2)}s':x=8:y=8:fontsize=22:` +
+    `fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=5[s${i}]`);
+  const joined = `${stills.map((_, i) => `[s${i}]`).join("")}concat=n=${stills.length}:v=1,tile=${columns}x${Math.ceil(stills.length / columns)}:padding=6:color=0x222222[sheet]`;
+  await capture("ffmpeg", [
+    "-v", "error", "-y", ...stills.flatMap(({ file }) => ["-i", file]), "-filter_complex", [...each, joined].join(";"),
+    "-map", "[sheet]", "-frames:v", "1", "-update", "1", output,
+  ]);
+  return output;
+};
+
+/** One row of timestamped frames per scene, from its first moments to its last. */
+export const contactSheets = async (
+  file: string,
+  info: MediaInfo,
+  segments: readonly Segment[],
+  directory: string,
+  startSeconds: number,
+): Promise<string[]> => {
+  mkdirSync(directory, { recursive: true });
+  const tile = info.width >= info.height ? 384 : 240;
+  const pages: string[] = [];
+  for (let page = 0; page * ROWS_PER_PAGE < segments.length; page++) {
+    const rows = segments.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE);
+    const output = path.join(directory, `sheet-${page + 1}.png`);
+    // Each row selects its own frames, because scenes overlap during transitions.
+    const split = `[0:v]split=${rows.length}${rows.map((_, i) => `[in${i}]`).join("")}`;
+    const branches = rows.map(({ from, to }, i) => {
+      const picks = Array.from({ length: COLUMNS }, (_, column) =>
+        Math.round(from + (to - 1 - from) * (0.04 + (0.92 * column) / (COLUMNS - 1))),
+      );
+      const select = [...new Set(picks)].map((frame) => `eq(n\\,${frame})`).join("+");
+      return (
+        `[in${i}]select='${select}',scale=${tile}:-2,` +
+        `drawtext=font=Arial:text='%{pts\\:flt\\:${startSeconds}}':x=8:y=8:fontsize=20:` +
+        `fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=5,` +
+        `tile=${COLUMNS}x1:padding=6:color=0x222222[row${i}]`
+      );
+    });
+    const stack =
+      rows.length === 1
+        ? "[row0]null[sheet]"
+        : `${rows.map((_, i) => `[row${i}]`).join("")}vstack=inputs=${rows.length}[sheet]`;
+    await capture("ffmpeg", [
+      "-v", "error", "-y", "-i", file, "-filter_complex", [split, ...branches, stack].join(";"),
+      "-map", "[sheet]", "-frames:v", "1", "-update", "1", output,
+    ]);
+    pages.push(output);
+  }
+  return pages;
+};
