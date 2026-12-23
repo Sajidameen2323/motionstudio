@@ -6,6 +6,18 @@ Finish this sentence before anything else: *"After watching, the viewer will fee
 Everything that does not serve it goes out. Then find the angle: the surprising fact, the contrast, the
 character who wants something. Think of three angles, and take the one you would stop scrolling for.
 
+## Plan the viewer before the pictures
+
+A storyboard is a plan for what goes on **in the viewer's head**. The pictures serve it. Read [attention.md](attention.md), then settle these in this order:
+
+1. **The question** the viewer will carry through the video, in their own words: "How did he survive that?"
+2. **The payoff:** the picture that answers it. If you cannot see it yet, there is no video yet.
+3. **The opening:** the picture, the words and the sound of the first three seconds. Write ten, keep one. It must be true, and the payoff must answer it.
+4. **The way between:** scenes joined with "but" and "so". Each one gives a small answer and opens the next question, or brings the danger closer.
+5. **What could be left out.** Take it out.
+
+Only then choose preset, style, shots and sounds.
+
 ## Choose the preset by what the video does
 
 | The video | Preset | Shape of the story |
@@ -24,8 +36,7 @@ Captions are on in some presets and off in others: switch them on for anything w
 
 Voices say about 2.5 to 3 words a second, and actions between the lines take some of the time.
 Plan 65 to 75 words for 30 seconds. Write the words first,
-read them aloud in your head, and cut a third. The first 2 seconds decide whether anybody stays: open on the
-question, the problem or the strangest picture, never on a logo or a title card.
+read them aloud in your head, and cut a third. The slowest part is nearly always the explanation right after the opening: cut there first.
 
 ## STORYBOARD.md
 
@@ -33,6 +44,10 @@ question, the problem or the strangest picture, never on a logo or a title card.
 # <Title>
 
 Goal: after watching, the viewer ...
+The question they carry: "<in their words>"
+Payoff: <the picture that answers it, and when>
+Opening: <first picture> + "<first words>" + <first sound>. Not chosen: <two others, and why>
+Who sends it to whom: "<what they would write with it>"
 For: <audience>, on <platform>. <format>, about <n> seconds.
 Preset and style: ... Why: ...
 Characters and voices: ...
@@ -41,6 +56,7 @@ Facts to check: <claim>: <source, or "not checked">
 Look to prove first: <the hardest picture and the hardest movement, or "ready parts only">
 
 ## 1. <scene-id>, about <n> s, from <0:00> to <0:00>
+The viewer: <feels, knows, now wonders. After "but" or "so"?>
 Says: "<exact narration or dialogue, with the speaker>"
 Shows: <place, characters, objects, and what is largest>
 Light: <time of day, where it comes from, weather or air>
@@ -96,12 +112,16 @@ Science, history, news, health, and everything a viewer will believe.
 - End on the person's own meaning, taken from a source, not on a slogan. No request to subscribe over it.
 - At the end tell the user which facts are solid, which are disputed, and what you simplified.
 
-When you present it, give the idea in two sentences, the scenes as a short table, and what you assumed.
+When you present it, give the idea in two sentences, the opening word for word, the question and its payoff, the scenes as a short table, and what you assumed.
 For a look that has not been made before, say that a look test and a moving test come first, and that you will show both.
 Mention early what the engine cannot do, with what you will do instead. Then ask for approval.
 
 ## Check it before you show it
 
+- Read only the lines "The viewer". Do they rise, turn and pay? Where nothing new is felt, known or wondered, the scene goes.
+- Is frame 0 already the subject, and would you stop for it without sound?
+- Does the video answer exactly the question that the opening raises?
+- Say the scenes with "but" and "so" between them. Where only "and then" fits, something is missing.
 - Cover the narration. Do the pictures alone still tell something?
 - Does each scene look different from the one before: size, place, or kind of picture?
 - Is there one moment people will remember? Give it time, and a picture for all of that time: write down what is seen in each half second of it.

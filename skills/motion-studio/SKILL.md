@@ -8,6 +8,9 @@ description: Makes animated videos in code with the MotionStudio engine, from id
 MotionStudio is a library of animation parts (characters, places, charts, type, camera, 3D, sound) and
 a command that renders them. You direct: idea, storyboard, staging, timing. The engine animates.
 
+**What every video is for:** somebody who could leave at any second, and stays. Each decision, from the first frame to the last sound, answers one question: *why would they
+keep watching now?* [attention.md](references/attention.md) is the core of this skill. Read it before every storyboard, also for a longer or a serious video.
+
 ## Tools
 
 Run these from any folder. `<skill>` is the folder of this file.
@@ -17,7 +20,7 @@ Run these from any folder. `<skill>` is the folder of this file.
 | `node <skill>/scripts/inspect-engine.mjs` | Everything the installed engine has, one line each |
 | `node <skill>/scripts/inspect-engine.mjs show Camera bea` | Props, valid names and an example. Also explains one character, style or prop |
 | `node <skill>/scripts/inspect-engine.mjs find rain` | Search. "Nothing" means the engine does not have it |
-| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `create`, `validate`, `voice`, `still`, `preview`, `render`, `check`. `--help` lists all |
+| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `create`, `validate`, `voice`, `still`, `preview`, `render`, `check`, `blender`. `--help` lists all |
 
 **The first time**, run `setup`. It installs the engine's packages and checks for FFmpeg. It needs Node 24, and
 downloads several hundred MB, so tell the user before.
@@ -57,8 +60,8 @@ Defaults: YouTube or unknown is `landscape`, Reels, Shorts and TikTok are `reel`
 
 ### 2. Find the idea, then write the storyboard
 
-Read [storyboard.md](references/storyboard.md). Choose one idea, a preset and a style, and write
-`STORYBOARD.md`. Check every fact you state on screen or in the narration, and say what you could not check.
+Read [attention.md](references/attention.md), then [storyboard.md](references/storyboard.md). Settle in this order: the question the viewer carries, the picture that answers it, the
+first three seconds, the way between, the sound of each part. Then choose a preset and a style, and write `STORYBOARD.md`. Check every fact you state on screen or in the narration, and say what you could not check.
 A film about something real also follows "Films about real things" there.
 
 **Show the storyboard to the user and wait for approval before you build.** Skip this only if they
@@ -102,18 +105,20 @@ Read the reference for what the scene needs:
 | A need, and you do not know which part fits | [component-catalog.md](references/component-catalog.md) |
 | Characters, and above all characters that use or touch anything | [character-animation.md](references/character-animation.md) |
 | Serious 3D: human figures, crowds, film light, your own shapes and shaders | [figures-and-film.md](references/figures-and-film.md) |
+| A 3D shape the engine does not have, a model file, glass, liquid, real reflections, or a shot that has to look photographed | [blender.md](references/blender.md) |
 | A camera move, parallax or 3D | [camera-system.md](references/camera-system.md) |
 | A style to choose, mix or change | [visual-styles.md](references/visual-styles.md) |
 | Voice, music or sound effects | [audio-guidelines.md](references/audio-guidelines.md) |
 | An empty, crowded or flat picture | [scene-composition.md](references/scene-composition.md) |
 | Movement that feels mechanical or generic | [animation-principles.md](references/animation-principles.md) |
 
-Write something new only if the engine cannot do it, and keep it in the project's folder.
+Write something new only if the engine cannot do it, and keep it in the project's folder. If Blender is installed (`motionstudio.mjs blender` says so), use it without being asked where that
+table points to it, and only there. If it is not, tell the user what it would add, and go on with what the engine can do.
 
 ### 7. Preview, look, fix
 
 Read [rendering-guide.md](references/rendering-guide.md). Run `check <name>`, then `preview <name>`. Open the
-contact sheets it names **and look at them**. Then look at full-size stills of every moment that matters. The automatic
+contact sheets it names **and look at them**. Begin with `still <name> --at 0,0.5,1,2,3`: would you stop for this, without sound? Then look at full-size stills of every moment that matters. The automatic
 checks find empty, faint, frozen and silent parts, sounds that are too loud, too quiet or cut off. Look at the biggest moment three times a second. They cannot see a covered face or a weak joke. Fix and repeat until you
 would not change anything.
 
@@ -125,7 +130,7 @@ need checking, and anything that did not turn out as planned.
 
 ## Sound rules
 
-These hold in every video. [audio-guidelines.md](references/audio-guidelines.md) says how.
+These hold in every video. Sound is planned with the story, in the storyboard: what the viewer should feel, then the sound that does it. [audio-guidelines.md](references/audio-guidelines.md) says how.
 
 - **The voice comes first.** While someone speaks, background (wind, sea, rain, a crowd) stays at least 20 dB below the voice, and music 8 to 12 dB.
 - **Background goes in `Ambience`, events go in `Sound`.** `Ambience` fades and moves below speech by itself. A long noise in `Sound` does not.
@@ -139,11 +144,15 @@ These hold in every video. [audio-guidelines.md](references/audio-guidelines.md)
 - **Every sound has an end.** Nothing begins, plays for a moment and is gone in the next frame. A hit rings out, music rests on a last note, a noise
   fades. A build-up peaks exactly on the thing it announces, and flows into it. Sound that belongs to a cut crosses it: `sounds` of the scene.
 - **Changes of shot:** let the music carry them, or cut without a sound. `whoosh` is only for small, quick things in light videos.
+- **Contrast before volume.** The loudest second belongs to the payoff, and the quiet before it makes it large.
 - **Few effects.** Each one has a cause that is seen. One big moment in a video: if everything is dramatic, nothing is.
 - **Never dead silence.** Voice, music or an action fills every moment.
 
 ## What good looks like
 
+- Frame 0 is already worth looking at, and the first words raise a question that the video really answers.
+- At every moment there is a reason to stay: something unknown, something at risk, or something about to happen.
+- The payoff is the best picture and the best sound of the video, and it is larger than the promise.
 - Whatever a hand uses is gripped, and meets its place exactly: cup rim on the lips, spout over the cup, finger on the key.
   Use `doing` for this, never a guessed hand position, and look at a still of each contact before you go on.
 - People on screen behave like people: weight on the feet, a cause before each move, no two in the same rhythm.

@@ -2,6 +2,30 @@
 
 You cannot hear the result. The tools measure loudness and silence, nothing more. Say so, and ask the user to listen.
 
+## Plan the sound with the story
+
+Sound tells the viewer **how to feel about** a picture, often before they understand it. Decide it in the storyboard, scene by scene, not at the end.
+[attention.md](attention.md) says what each part of the video has to do. This is what sound does for it:
+
+| Part | What the viewer should feel | Sound |
+|---|---|---|
+| The first half second | Something is happening | The first word together with one clear sound that belongs to the picture: a crack, a lid, a match. No fade in |
+| Foothold | I know where I am | The place, very low, and a simple pulse |
+| A new question | Hm? | The music stops moving: a held note, or the tune breaks off before its last note |
+| Rising | It comes closer | One layer more, a shorter gap between the beats, a sound that repeats and grows (a drip, a tick, steps) |
+| A turn, on "but" | Oh | The drums or the bass drop out on that word. Contrast, not a louder effect |
+| Held breath | Now | Up to a second with almost nothing: the smallest sound in the scene, close: cloth, breath, a grain of sand |
+| Payoff | Yes | The one big sound of the video, on the frame, with the tune whole for the first time |
+| Last look | So that is what it means | The same first sound or tune again, small. Then a note that ends |
+
+- **Growing sounds pull.** People turn to a sound that gets louder, as if something came nearer, sooner and for longer than to one that stays or fades. So a rise belongs before
+  what they must not miss, and ends exactly there. Used for every cut, it means nothing.
+- **Contrast is what is loud.** A hit after a quiet second is bigger than a louder hit after noise. Make the space before it.
+- **One sound that is only this story's:** the drip, the bell, the tram. First small and in passing, then as a warning, at last as the answer. Three times is enough.
+- **Hear it first, see it then.** What sounds from outside the frame makes people ask what it is. Let the picture answer within two seconds.
+- **Real before fantastic.** The sound of the material (wood, glass, wool) convinces more than a designed "whoosh" or "boom".
+- **Nothing for things that nobody looks at.** Each sound says "look here". Two at once say nothing.
+
 ## Narration
 
 - Write for the ear: short sentences, plain words, contractions. One thought per line.
@@ -70,6 +94,21 @@ A sound that plays for a moment and is gone in the next frame is the most common
 
 `validate` warns about music that stops dead. `preview` and `render` also find effects that are cut off, and files with an abrupt end. Fix all of them.
 
+### What to use for which moment
+
+The built-in sounds are few. Change them with `rate` and `volume`, lay two together, or ask the user for a recording.
+
+| Moment | Made of |
+|---|---|
+| Something small arrives | `pop` or `tick`, and for a row of things each a little higher: `rate` 1, 1.06, 1.12 |
+| A number lands | Quiet `tick` steps while it counts, one low `thud` on the final value |
+| Something heavy lands | `thud` at `rate` 0.7, a sharp sound of its material on the same frame, a `Camera` shake |
+| The reveal | `riser` that ends on the frame, or half a second of near silence. Not both |
+| It is understood | `chime`, once in the video |
+| It goes wrong | `sting` in light videos. In serious ones the music stops and the room goes on |
+| Time runs | A `tick` on the beat that comes closer together, then stops |
+| A thing is used | Its own small sounds, in order: `step`, `clink`, `pour`, `sip` |
+
 ### Ambience
 
 Sea, wind, rain or a street goes in `Ambience`, never in `Sound`: `<Ambience src={asset("sea.wav")} seconds={6} />`. It fades and moves below speech
@@ -81,6 +120,28 @@ by itself. Keep it felt, not noticed:
 - Noise between 300 and 4000 Hz covers the voice and tires the ear. Made ambience stays mostly below 400 Hz, without hiss.
 - Bring it in only where the place matters, and let it go again. Two noises at once, or noise from start to end, is too much.
 - A rumble that is mostly below 60 Hz hurts on headphones and is missing on a phone. Keep most of a hit between 60 and 300 Hz.
+
+## The mix
+
+Three jobs, one place for each. When two sounds want the same place at the same time, one of them has to wait, move or go.
+
+| Layer | Loudness | Where it lives | In charge |
+|---|---|---|---|
+| Voice | The reference. Everything is set against it | 150 to 5000 Hz, clearest at 2000 to 4000 | Whenever somebody speaks |
+| Effects | About 6 dB below under speech, equal alone, up to 6 dB above for the one big hit | Short, in the gaps between words | On the action |
+| Music | 8 to 12 dB below under speech, up to equal without | Moving part at 200 to 2000 Hz, away from the clearest range of the voice | Between the lines |
+| Place | 20 dB or more below | Mostly below 400 Hz | Never |
+
+- **At most two or three things at a time.** The film editor Walter Murch worked by a rule of two and a half: with more layers of one kind, the ear hears a mass and no parts.
+  If a scene has voice, music, place and an effect, the place goes silent for the effect.
+- **Mix in this order:** voice alone until each word is clear. Then the big moment, as loud as it may be. Then the effects. Music last, up until it is felt and still not in
+  the way. Then take one thing out.
+- **Move before you turn up.** An effect that cannot be heard under a word belongs in the gap 0.2 seconds later, with its picture, not 6 dB louder.
+- **Loud is a budget.** The loudest second belongs to the payoff. Write down which second it is. `preview` and `render` print the loudest effects: is it at the top?
+- **Music with much in the range of the voice** (guitars, singing, bright pads) covers words even when it is quiet. Choose something without a singer, or
+  make room in the user's own file: `ffmpeg -i song.mp3 -af "highpass=f=40,equalizer=f=2800:t=q:w=0.9:g=-5" public/song.wav`.
+- **Everything has to pass three listeners:** a phone on a table (are the hits still there without bass?), earphones (does anything hurt?), and no sound at all (do captions and
+  pictures carry it?). You can only plan for them. Ask the user to try the first two.
 
 ## Music
 
@@ -98,6 +159,7 @@ To drop the music for a moment, give the scene a `hush`: `hush: { from: "out" }`
 For Reels, Shorts, TikTok and other videos on a phone:
 
 - **The first second has sound.** Start on a note, a hit or the first word, never with a fade from silence. The idea is clear within three seconds.
+- **Start the tune where it is interesting,** not with its introduction. In a song of the user, find the bar before the change and put the change on the payoff.
 - **Music fits the mood of the story, not the format.** Sound design supports what is told. Fast cuts with loud effects suit a joke or an advert,
   not a film that wants to be believed.
 - **Cut on the music where nobody speaks,** and on words where somebody does. Every second or fourth beat is enough.
@@ -126,3 +188,10 @@ instruments and the level of each part against the voice, and `finish` writes th
 - **Bring the tune back.** Small at the start, huge in the climax, whole at the end.
 - The engine keeps music low in gaps shorter than 1.4 seconds. A score that sets its own levels, with `duckTo: 1`, can rise in every gap.
 - Do not level a finished score to one loudness. That takes the drama out again.
+
+## How sure is this
+
+Checked in December 2026. Growing sounds draw and hold attention: [experiment with looming sounds](https://pmc.ncbi.nlm.nih.gov/articles/PMC6345893), with simple tones, not films. TikTok reports that 88% of
+its users call sound essential ([its own study with Kantar](https://ads.tiktok.com/business/id/blog/kantar-report-how-brands-are-making-noise-and-driving-impact-with-sound-on-tiktok)), and in a survey of 2019 most people in the
+United States watched videos on phones without sound ([summary](https://www.3playmedia.com/blog/verizon-media-and-publicis-media-find-viewers-want-captions/)). Both are true of somebody, so plan for both. Murch's rule is a working habit
+([on his rules](https://wrightonfilm.com/2010/10/28/rules-and-anarchy/)). Levels and tables here are craft and what the tools of this skill measure.

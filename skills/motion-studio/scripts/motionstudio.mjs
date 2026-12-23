@@ -23,6 +23,7 @@ if (command === "setup") {
   }
   const missing = ["ffmpeg", "ffprobe"].filter((tool) => spawnSync(tool, ["-version"], { stdio: "ignore" }).status !== 0);
   if (missing.length > 0) fail(`Not found on the PATH: ${missing.join(", ")}. Install FFmpeg, then run setup again.`);
+  spawnSync(process.execPath, [path.join(home, "packages/cli/src/index.ts"), "blender"], { stdio: "inherit" });
   console.log(`Ready.\nEngine: ${home}\nProjects and renders: ${await findWorkspace(home)}`);
   process.exit(0);
 }

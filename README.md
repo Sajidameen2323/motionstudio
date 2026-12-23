@@ -7,6 +7,7 @@ read [Agent Skills](https://agentskills.io). The animation engine and the comman
 
 - Node 24 or later
 - FFmpeg and ffprobe on the PATH
+- Optional: [Blender](https://www.blender.org) 4.2 or later. If it is there, the agent can build 3D models and render shots with it
 
 Remotion downloads its own headless Chrome the first time you render.
 
@@ -105,6 +106,17 @@ pnpm ms voice my-video
 
 Choose voices in `defineVideo`:
 `voices: { narrator: { kokoro: "am_michael", elevenlabs: "<voice id>" } }`.
+
+## Use Blender
+
+Put a script into `projects/my-video/blender/`, then:
+
+```
+pnpm ms blender my-video chest --at 0,1.5
+pnpm ms blender my-video chest
+```
+
+[blender.md](skills/motion-studio/references/blender.md) has two complete examples. Set `BLENDER` to its program file if it is not found.
 
 ## Add a character
 

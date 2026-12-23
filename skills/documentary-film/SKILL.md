@@ -25,13 +25,16 @@ node <skill>/scripts/motionstudio.mjs create <name> --preset documentary --style
 
 ## Shape
 
-1. Place, date and one person, or one object that stood there.
+Fill it with what [attention.md](../motion-studio/references/attention.md) asks for: a question, small answers that open new ones, a payoff late.
+
+1. One person or one object, and a true sentence with one piece missing. Then place and date.
 2. What they knew, and what they did not.
 3. The event, seen once, from where somebody stood.
 4. What it did to people, and what it means now, from a source.
 
 ## Craft
 
+- An object that has to look real, such as a ship, a tool or a building: a model or a shot from Blender, if Blender is there.
 - Follow "Films about real things" in the storyboard reference, and "Tragedies and real lives" where it applies. Sources come before the script.
 - `Film3D` with `Figure` and `Crowd` for people. Maps, objects and empty places are often stronger, and much faster to make.
 - The look test and the moving test of step 5 are not optional here.

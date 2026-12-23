@@ -25,7 +25,9 @@ node <skill>/scripts/motionstudio.mjs create <name> --preset educational --style
 
 ## Shape
 
-1. Open on the most surprising number, large.
+Fill it with what [attention.md](../motion-studio/references/attention.md) asks for: a question, small answers that open new ones, a payoff late.
+
+1. Open on the most surprising number, large. Let them guess for a second, then show how far off they were.
 2. Give it a scale: compare it with something people know.
 3. Show the pattern in one or two charts, each with one highlight.
 4. Say what it means, in one sentence.

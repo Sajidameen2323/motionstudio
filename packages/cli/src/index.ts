@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
 import type { Finding } from "./analyse.ts";
 import { balanceFindings, type Closest } from "./balance.ts";
+import { checkBlenderFiles, findBlender, runBlender } from "./blender.ts";
 import { createProject } from "./create.ts";
 import { inspectVideo, type RenderRecord } from "./inspect.ts";
 import { updateManifest } from "./manifest.ts";
@@ -28,6 +29,9 @@ const HELP = `MotionStudio
   ms still <project> --at <seconds>  full-size frames. Several at once, with a sheet of all: --at 2,4.5,9
                                      --name before  keeps them in a folder of that name, to compare later
   ms inspect <project | file.mp4>    analyse an existing render again
+  ms blender                         say whether Blender is installed, and which version
+  ms blender <project> <script>      run blender/<script>.py of the project: models and rendered shots
+                                     --at 0,1.5 only shows frames.  --draft is fast, small and rough
   ms studio <project>                open the interactive preview
   ms gallery [preview]               render engine previews
   ms manifest [--check]              rebuild the engine catalogue
@@ -56,6 +60,7 @@ const { positionals, values } = parseArgs({
     piece: { type: "string" },
     provider: { type: "string" },
     check: { type: "boolean", default: false },
+    draft: { type: "boolean", default: false },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -128,7 +133,7 @@ const renderCommand = async (id: string | undefined, quality: "preview" | "final
 
   const { output, record } = await withProject(directory, async (project) => {
     const plan = project.planOf(name);
-    report([...planFindings(plan), ...checkVoiceFiles(plan, directory)]);
+    report([...planFindings(plan), ...checkVoiceFiles(plan, directory), ...checkBlenderFiles(plan, directory)]);
     if (process.exitCode) throw new UserError("Fix these errors before rendering.");
     const range = resolveRange(plan, request);
     const partial = range.from !== 0 || range.to !== plan.durationInFrames;
@@ -157,7 +162,7 @@ const renderCommand = async (id: string | undefined, quality: "preview" | "final
   await inspect(output, record);
 };
 
-const commands: Record<string, (target: string | undefined) => Promise<void> | void> = {
+const commands: Record<string, (target: string | undefined, detail: string | undefined) => Promise<void> | void> = {
   create: (id) => {
     const directory = createProject({ id, format: values.format, style: values.style, preset: values.preset });
     console.log(`Created ${show(directory)}`);
@@ -175,7 +180,7 @@ const commands: Record<string, (target: string | undefined) => Promise<void> | v
         const next = out ? ` -> ${out.type} ${seconds(out.durationInFrames)}` : "";
         console.log(`  ${seconds(from).padStart(7)}  ${scene} (${seconds(durationInFrames)})${next}`);
       }
-      const files = [...checkProjectFiles(directory), ...planFindings(plan), ...checkVoiceFiles(plan, directory)];
+      const files = [...checkProjectFiles(directory), ...planFindings(plan), ...checkVoiceFiles(plan, directory), ...checkBlenderFiles(plan, directory)];
       const balance = files.some(({ level }) => level === "error") ? [] : await project.musicBalance(name);
       const ends = balance.length === 0 ? [] : (await project.musicEnds(name)).findings;
       showBalance(balance);
@@ -236,6 +241,19 @@ const commands: Record<string, (target: string | undefined) => Promise<void> | v
       existsSync(record) ? (JSON.parse(readFileSync(record, "utf8")) as RenderRecord) : undefined,
     );
   },
+  blender: async (id, script) => {
+    if (id === undefined) {
+      const found = findBlender();
+      console.log(found ? `Blender ${found.version}: ${found.file}` : "Blender was not found. It is optional, and free at blender.org. If it is installed elsewhere, set BLENDER to its program file.");
+      return;
+    }
+    const directory = projectDir(id);
+    const plan = await withProject(directory, async (project) => project.planOf(path.basename(directory)));
+    const at = values.at === undefined ? [] : values.at.split(",").map((part) => parse("at", part));
+    const { made, look } = await runBlender(plan, directory, { script, draft: values.draft, at });
+    for (const file of made) console.log(`  Made ${show(file)}: asset("blender/${path.basename(file)}")${values.draft && file.endsWith(".webm") ? ", a draft" : ""}`);
+    for (const file of look) console.log(`Look at: ${show(file)}`);
+  },
   studio: (id) => {
     const directory = projectDir(id);
     const { status } = spawnSync(
@@ -266,7 +284,7 @@ const commands: Record<string, (target: string | undefined) => Promise<void> | v
   },
 };
 
-const [command, target] = positionals;
+const [command, target, detail] = positionals;
 const run =
   command !== undefined && Object.hasOwn(commands, command) ? commands[command] : undefined;
 if (values.help || !run) {
@@ -274,7 +292,7 @@ if (values.help || !run) {
   if (!values.help) process.exitCode = 1;
 } else {
   try {
-    await run(target);
+    await run(target, detail);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     // Engine errors surface through the browser with a long internal stack; the message is enough.

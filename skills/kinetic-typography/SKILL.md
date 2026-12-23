@@ -25,7 +25,9 @@ node <skill>/scripts/motionstudio.mjs create <name> --preset motion-graphics --s
 
 ## Shape
 
-1. Start on the strongest word, not on the first one.
+Fill it with what [attention.md](../motion-studio/references/attention.md) asks for: a question, small answers that open new ones, a payoff late.
+
+1. Start on the strongest word, not on the first one. It is there in frame 0.
 2. Group the text into phrases of one to four words.
 3. Build: size, pace or colour grows towards the key word.
 4. Hold the key word still and large at the end.

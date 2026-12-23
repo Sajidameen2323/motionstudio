@@ -25,7 +25,9 @@ node <skill>/scripts/motionstudio.mjs create <name> --preset educational --style
 
 ## Shape
 
-1. Ask the question that the lesson answers.
+Fill it with what [attention.md](../motion-studio/references/attention.md) asks for: a question, small answers that open new ones, a payoff late.
+
+1. Ask the question that the lesson answers, with the wrong answer or a half finished drawing already on the board.
 2. Teach in 3 to 5 steps. Each adds one drawing to the board.
 3. Point at the common mistake.
 4. Recap on the full board, in the order it was drawn.

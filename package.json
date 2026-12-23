@@ -1,6 +1,6 @@
 {
   "name": "motionstudio",
-  "version": "0.9.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "description": "Reusable animation production framework for AI coding agents",

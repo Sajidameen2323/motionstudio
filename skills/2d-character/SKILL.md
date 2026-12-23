@@ -25,7 +25,9 @@ node <skill>/scripts/motionstudio.mjs create <name> --preset comedy --style cart
 
 ## Shape
 
-1. Say who wants what, in the first line and the first pose.
+Fill it with what [attention.md](../motion-studio/references/attention.md) asks for: a question, small answers that open new ones, a payoff late.
+
+1. Open inside the trouble: who wants what, in the first line and the first pose. The viewer knows something that one of them does not.
 2. Something gets in the way. Each line changes what somebody feels.
 3. The turn: a pause, then the surprise.
 4. Hold the reaction. Cut before anybody explains it.

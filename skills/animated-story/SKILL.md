@@ -25,7 +25,9 @@ node <skill>/scripts/motionstudio.mjs create <name> --preset storytelling --styl
 
 ## Shape
 
-1. Somebody wants something. Show it before the narrator says it.
+Fill it with what [attention.md](../motion-studio/references/attention.md) asks for: a question, small answers that open new ones, a payoff late.
+
+1. Somebody wants something, and it is already going wrong. Show it before the narrator says it.
 2. A difficulty that a kind trick or luck cannot remove.
 3. A choice that costs something, and changes them.
 4. A last quiet picture that rhymes with the first.

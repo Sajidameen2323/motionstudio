@@ -1,5 +1,5 @@
 {
-  "engineVersion": "0.9.0",
+  "engineVersion": "0.11.0",
   "entries": [
     {
       "name": "Builder",
@@ -194,6 +194,70 @@
       ],
       "example": "<Scene3D lighting=\"dramatic\">...</Scene3D>",
       "preview": "three-d-light"
+    },
+    {
+      "name": "Model3D",
+      "kind": "component",
+      "system": "3d",
+      "description": "A 3D model from a .glb file, built in Blender or given by the user, lit and moved by the engine. Use inside `Scene3D` or\n`Film3D`. Metal and glass need the reflections of `Scene3D`. Wrap it in `Move3D` for an entrance.",
+      "fields": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": true,
+          "description": "A .glb file: `asset(\"blender/robot.glb\")`. Without Draco or Meshopt compression."
+        },
+        {
+          "name": "position",
+          "type": "Vec3 | undefined",
+          "required": false,
+          "description": "Default [0, 0, 0]."
+        },
+        {
+          "name": "rotation",
+          "type": "Vec3 | undefined",
+          "required": false,
+          "description": "Degrees around each axis. Default [0, 0, 0]."
+        },
+        {
+          "name": "scale",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Default 1."
+        },
+        {
+          "name": "clip",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Name of the movement in the file to play. Default: the first one, if there is any. \"none\" stands still."
+        },
+        {
+          "name": "at",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds into the scene at which the movement starts. Default 0."
+        },
+        {
+          "name": "speed",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Speed of the movement. Default 1."
+        },
+        {
+          "name": "loop",
+          "type": "boolean | undefined",
+          "required": false,
+          "description": "Repeats the movement. Default false: it rests on its last picture."
+        },
+        {
+          "name": "parts",
+          "type": "Readonly<Record<string, PartChange>> | undefined",
+          "required": false,
+          "description": "Moves single objects of the file by the name they have in Blender: `{ Lid: { turn: [-60 * open, 0, 0] } }`."
+        }
+      ],
+      "example": "<Scene3D floor={0}><Model3D src={asset(\"blender/robot.glb\")} rotation={[0, 30, 0]} /></Scene3D>",
+      "preview": "model"
     },
     {
       "name": "Move3D",
@@ -1774,6 +1838,12 @@
           "description": "Seconds after the scene starts. Use `useCue` to act on a spoken word."
         },
         {
+          "name": "speed",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Walking speed in pixels per second. Default suits the character's legs."
+        },
+        {
           "name": "action",
           "type": "\"type\" | \"shake\" | \"nod\" | \"jump\" | \"take\" | \"laugh\" | \"wave\" | \"tremble\" | undefined",
           "required": false,
@@ -1784,12 +1854,6 @@
           "type": "number | undefined",
           "required": false,
           "description": "Walk to this horizontal position, in pixels of the stage."
-        },
-        {
-          "name": "speed",
-          "type": "number | undefined",
-          "required": false,
-          "description": "Walking speed in pixels per second. Default suits the character's legs."
         }
       ]
     },
@@ -5504,6 +5568,108 @@
       "preview": "objects"
     },
     {
+      "name": "Footage",
+      "kind": "component",
+      "system": "objects",
+      "description": "A film that fills the frame: a shot rendered in Blender, or a recording. Without its sound, which belongs in `Sound`. A transparent one\nfrom Blender lies over whatever comes before it.",
+      "fields": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": true,
+          "description": "A film in `public/`: `asset(\"blender/shot.webm\")`, or a video the user gave you."
+        },
+        {
+          "name": "at",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds into the scene at which it appears. Default 0."
+        },
+        {
+          "name": "seconds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How long it is seen, in seconds. Default: until the scene ends, so the file has to be long enough."
+        },
+        {
+          "name": "from",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds to skip at its start. Default 0."
+        },
+        {
+          "name": "speed",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Default 1. A shot from Blender has a picture for each frame at 1."
+        },
+        {
+          "name": "fit",
+          "type": "\"cover\" | \"contain\" | undefined",
+          "required": false,
+          "description": "\"cover\" fills the frame and cuts what is outside, \"contain\" shows all of it. Default \"cover\"."
+        },
+        {
+          "name": "style",
+          "type": "CSSProperties | undefined",
+          "required": false,
+          "description": "For opacity, or a frame of its own."
+        }
+      ],
+      "example": "<><Backdrop /><Footage src={asset(\"blender/engine-turns.webm\")} /><Stage background=\"transparent\">...</Stage></>",
+      "preview": "footage"
+    },
+    {
+      "name": "FootageProps",
+      "kind": "type",
+      "system": "objects",
+      "description": "",
+      "fields": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": true,
+          "description": "A film in `public/`: `asset(\"blender/shot.webm\")`, or a video the user gave you."
+        },
+        {
+          "name": "at",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds into the scene at which it appears. Default 0."
+        },
+        {
+          "name": "seconds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How long it is seen, in seconds. Default: until the scene ends, so the file has to be long enough."
+        },
+        {
+          "name": "from",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds to skip at its start. Default 0."
+        },
+        {
+          "name": "speed",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Default 1. A shot from Blender has a picture for each frame at 1."
+        },
+        {
+          "name": "fit",
+          "type": "\"cover\" | \"contain\" | undefined",
+          "required": false,
+          "description": "\"cover\" fills the frame and cuts what is outside, \"contain\" shows all of it. Default \"cover\"."
+        },
+        {
+          "name": "style",
+          "type": "CSSProperties | undefined",
+          "required": false,
+          "description": "For opacity, or a frame of its own."
+        }
+      ]
+    },
+    {
       "name": "IdleName",
       "kind": "type",
       "system": "objects",
@@ -7053,6 +7219,68 @@
       "signature": "\"space\" | \"studio\" | \"soft\" | \"dramatic\""
     },
     {
+      "name": "Model3DProps",
+      "kind": "type",
+      "system": "three",
+      "description": "",
+      "fields": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": true,
+          "description": "A .glb file: `asset(\"blender/robot.glb\")`. Without Draco or Meshopt compression."
+        },
+        {
+          "name": "position",
+          "type": "Vec3 | undefined",
+          "required": false,
+          "description": "Default [0, 0, 0]."
+        },
+        {
+          "name": "rotation",
+          "type": "Vec3 | undefined",
+          "required": false,
+          "description": "Degrees around each axis. Default [0, 0, 0]."
+        },
+        {
+          "name": "scale",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Default 1."
+        },
+        {
+          "name": "clip",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Name of the movement in the file to play. Default: the first one, if there is any. \"none\" stands still."
+        },
+        {
+          "name": "at",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds into the scene at which the movement starts. Default 0."
+        },
+        {
+          "name": "speed",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Speed of the movement. Default 1."
+        },
+        {
+          "name": "loop",
+          "type": "boolean | undefined",
+          "required": false,
+          "description": "Repeats the movement. Default false: it rests on its last picture."
+        },
+        {
+          "name": "parts",
+          "type": "Readonly<Record<string, PartChange>> | undefined",
+          "required": false,
+          "description": "Moves single objects of the file by the name they have in Blender: `{ Lid: { turn: [-60 * open, 0, 0] } }`."
+        }
+      ]
+    },
+    {
       "name": "Move3DProps",
       "kind": "type",
       "system": "three",
@@ -7111,6 +7339,38 @@
           "type": "ReactNode",
           "required": false,
           "description": "3D content that moves together."
+        }
+      ]
+    },
+    {
+      "name": "PartChange",
+      "kind": "type",
+      "system": "three",
+      "description": "",
+      "fields": [
+        {
+          "name": "move",
+          "type": "Vec3 | undefined",
+          "required": false,
+          "description": "Metres from where the part belongs, in the directions of its parent."
+        },
+        {
+          "name": "turn",
+          "type": "Vec3 | undefined",
+          "required": false,
+          "description": "Degrees around each axis, on top of how it stands."
+        },
+        {
+          "name": "scale",
+          "type": "number | undefined",
+          "required": false,
+          "description": "1 is its own size."
+        },
+        {
+          "name": "show",
+          "type": "boolean | undefined",
+          "required": false,
+          "description": "false takes it away."
         }
       ]
     },

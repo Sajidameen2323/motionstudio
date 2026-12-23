@@ -209,6 +209,18 @@ export const stillSheet = async (stills: readonly { file: string; at: number }[]
   return output;
 };
 
+/** Numbered PNG frames as a film the browser can play exactly, with their transparency. */
+export const encodeFootage = async (frames: string, fps: number, transparent: boolean, output: string): Promise<void> => {
+  const partial = output.replace(/\.webm$/, ".part.webm");
+  await capture("ffmpeg", [
+    "-v", "error", "-y", "-framerate", String(fps), "-start_number", "0", "-i", frames,
+    "-vf", `scale=out_color_matrix=bt709:out_range=tv,format=${transparent ? "yuva420p" : "yuv420p"}`,
+    "-c:v", "libvpx-vp9", "-crf", "14", "-b:v", "0", "-g", "15", "-row-mt", "1", "-cpu-used", "2", "-auto-alt-ref", "0",
+    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", partial,
+  ]);
+  renameSync(partial, output);
+};
+
 /** One row of timestamped frames per scene, from its first moments to its last. */
 export const contactSheets = async (
   file: string,

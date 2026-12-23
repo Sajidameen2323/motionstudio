@@ -25,12 +25,15 @@ node <skill>/scripts/motionstudio.mjs create <name> --preset motion-graphics --s
 
 ## Shape
 
-1. One promise, in the first 2 seconds.
+Fill it with what [attention.md](../motion-studio/references/attention.md) asks for: a question, small answers that open new ones, a payoff late.
+
+1. One promise, in the first 2 seconds, shown as the result or as the problem it ends.
 2. One proof: the product doing the thing, or one number.
 3. One action, with the name and where to go. Hold it for 2 seconds.
 
 ## Craft
 
+- A product with its own shape, glass or metal: a model or one hero shot from Blender, if Blender is there. Ask the user for a model file first.
 - Ask for the logo, the brand colours and the exact claim. Put colours into the style with `extendStyle`, once.
 - The music sets the grid: cuts and hits fall on a beat.
 - `Scene3D`, `Solid`, `Extrude` and `Text3D` for objects and logos, with the style `3d-motion`. One hero object, lit well.

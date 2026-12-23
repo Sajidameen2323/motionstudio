@@ -14,6 +14,8 @@ A map, not documentation. Confirm every name and its props with `inspect-engine.
 | Falling, bouncing, stacking, swinging | `bakePhysics` with `Physical`. Its `impacts()` give the times for sounds and shakes |
 | A city, system or machine made of blocks | `IsoScene` |
 | Real depth: products, planets, solid letters | `Scene3D` with `Solid`, `Extrude`, `Text3D` (letters can arrive one by one), `Move3D` |
+| A 3D model from a file, or one built in Blender | `Model3D`. See [blender.md](blender.md) |
+| A rendered shot, or a recording of the user | `Footage` |
 | A serious 3D picture with film light, haze and a lens | `Film3D` with `filmLights` |
 | A real-looking person who walks, sits or falls | `Figure` with `walkAt`, `posesAt` or `figureMoves` |
 | Many people | `Crowd` |

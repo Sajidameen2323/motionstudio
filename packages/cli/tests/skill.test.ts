@@ -78,6 +78,13 @@ describe("skill text", () => {
     }
   });
 
+  it("explains only helpers for Blender that exist, and all of them", () => {
+    const helper = readFileSync(path.join(ROOT, "packages/cli/blender/motionstudio.py"), "utf8");
+    const defined = [...helper.matchAll(/^def ([a-z]\w*)\(/gm)].map(([, name = ""]) => name).filter((name) => name !== "color");
+    const used = [...(pages.get("blender.md") ?? "").matchAll(/\bms\.(\w+)\(/g)].map(([, name = ""]) => name);
+    expect(new Set(used)).toEqual(new Set(defined));
+  });
+
   it("offers every style, preset and reason to choose it, and no others", () => {
     const firstCells = (page: string) => [...(pages.get(page) ?? "").matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map(([, name]) => name);
     const optionsOf = (name: string) => entries.find((entry) => entry.name === name)?.options ?? [];

@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import { registerRoot } from "remotion";
 import { GlitchPreview, Lighting, MotionBlurPreview, ParticlesPreview } from "./previews/AdvancedEffects";
 import { Backdrops } from "./previews/Backdrops";
+import { FootagePreview, Models } from "./previews/Blender";
 import { CameraMove } from "./previews/CameraMove";
 import { CaptionsPreview } from "./previews/CaptionsPreview";
 import { Actions, Characters, Expressions, Gestures, Pictures } from "./previews/Characters";
@@ -82,6 +83,8 @@ registerRoot(
     preview("physics", Physics),
     preview("three-d", ThreeD),
     preview("three-d-light", ThreeDLight),
+  preview("model", Models),
+  preview("footage", FootagePreview),
     preview("figures", Figures, "cinematic"),
     preview("figure-moves", FigureMoves, "cinematic"),
     preview("figure-crowd", FigureCrowd, "cinematic"),

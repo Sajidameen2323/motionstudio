@@ -25,13 +25,16 @@ node <skill>/scripts/motionstudio.mjs create <name> --preset science --style min
 
 ## Shape
 
-1. Open on the question or on what most people get wrong, within 2 seconds.
+Fill it with what [attention.md](../motion-studio/references/attention.md) asks for: a question, small answers that open new ones, a payoff late.
+
+1. Open on the result, or on what most people get wrong, within 2 seconds. Ask what they nearly know.
 2. Show the mechanism in 2 to 4 steps. One cause leads to the next, and the picture stays the same place while it changes.
 3. Prove it with one number or one everyday example.
 4. Answer the opening question in one sentence, over the opening picture as it looks now.
 
 ## Craft
 
+- A machine, an organ or an object with real parts: build it in Blender as a model and take it apart with `parts`, if Blender is there.
 - Draw the mechanism itself, large. `Callout` names a part at the word that names it, `Camera` goes to the part being explained.
 - Something with depth, such as a planet or a machine, works better in `Scene3D` with the style `3d-motion`. Systems and cities work well in `isometric`.
 - A character is a guide, not the subject: at the edge of the frame, looking at what is explained.

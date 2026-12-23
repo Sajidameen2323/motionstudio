@@ -167,3 +167,9 @@ links to the engine, so either side can change alone. Its scripts are plain Java
 
 `packages/cli/tests/skill.test.ts` compiles every code example in the skill, checks every part it names against the
 manifest, and runs its scripts. A renamed component therefore fails `pnpm check` until the skill is corrected.
+
+## Blender
+
+Optional, and never needed to render a finished project. `ms blender` runs a Python script of the project without a window (`packages/cli/src/blender.ts`), with the helper
+`packages/cli/blender/motionstudio.py`. The script gets the size, frame rate and word times of the video as a job file. It leaves `.glb` models and VP9 `.webm` shots in
+`public/blender/`, which `Model3D` and `Footage` show. `blender/made.json` records what each file was made for, so `validate` can tell when it no longer fits.

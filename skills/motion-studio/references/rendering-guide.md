@@ -5,6 +5,7 @@
 | Step | Command | Time |
 |---|---|---|
 | Are the scenes, files and voices all right? | `validate <name>` | seconds |
+| How does a Blender shot look? | `blender <name> <script> --at 0,1.5` | seconds to minutes each |
 | How does this moment look? | `still <name> --at 2,4.5,9` | seconds each. `stills.png` shows them all. `--name before` keeps them for a comparison |
 | Are types and code rules all right? | `check <name>` | a minute |
 | How does one scene move? | `preview <name> --scene <id>` | a minute or so |
@@ -19,7 +20,7 @@ seconds, `render` works in pieces and can be continued after an interruption: ru
 `preview` and `render` write contact sheets and print where they are. Open them. Then pull full-size stills: the first second, every important
 moment, the end of each camera move, the middle of each transition, and the last frame. Check:
 
-1. **First second:** would you keep watching?
+1. **First three seconds:** is frame 0 already the subject? Does it make you ask something? Does it work without sound? Then find the second where you would swipe, and cut there.
 2. **Focus:** in each still, is the most important thing the first thing you see?
 3. **Covered or cut off:** do captions, bubbles or labels cover a face, a hand or each other? Is anything outside the frame by accident?
 4. **Reading:** is all text large enough, long enough on screen, with enough contrast and without spelling mistakes?
@@ -50,6 +51,7 @@ Write down what is wrong, worst first, and fix it. Then look again at what you c
 | A shader did not compile | The line after `>` is the fault. Without this message the shape would only be missing |
 | Music can hardly be heard on a phone | Raise its `volume` or `duckTo`, or choose music with more notes in the middle range |
 | Sound is loud, quiet or may distort | Change the music or effect volumes, not the voice |
+| A Blender file is only a draft, or no longer fits | Run the command it names, before the final `render` |
 | Made with another engine version | Read `CHANGELOG.md`, check the video, then change `project.json` |
 
 ## Deliver

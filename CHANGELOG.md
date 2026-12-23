@@ -2,6 +2,27 @@
 
 The engine version is recorded in each project's `project.json`. `ms validate` warns when it differs.
 
+## 0.11.0 - 2026-12-23
+
+Blender where the engine is not enough, and attention as the core of every storyboard. Nothing that existed has changed, so older projects look the same.
+
+### Engine
+
+- `Model3D`: a .glb model, lit and moved by the engine, with `parts` that turn on a word
+- `Footage`: a rendered shot or a recording, also a transparent one
+
+### Command
+
+- `ms blender <project> <script>` runs a Python script of the project in Blender, if it is installed. The script knows the size of the video and the
+  second of each spoken word. `--at` shows frames, `--draft` is quick, and an interrupted render continues
+- `validate`, `preview` and `render` warn about a shot that is a draft or no longer fits the words
+
+### Skill
+
+- `attention.md`: how to stop, hold and reward a viewer, with what is measured and what is experience. The storyboard now starts from it
+- Sound is planned from what the viewer should feel, with a table for each part of a video, for each moment, and for the mix
+- `blender.md`: when Blender is worth it, and how to use it
+
 ## Skill 0.10.0 - 2026-12-23
 
 The repository is now an installable skill, for Claude Code, Codex and other agents. The engine is still 0.9.0.
