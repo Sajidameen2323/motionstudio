@@ -2,6 +2,12 @@
 
 The engine version is recorded in each project's `project.json`. `ms validate` warns when it differs.
 
+## Unreleased
+
+- `ms sound <project>` makes music and sound effects with ElevenLabs from the project's `sounds.json`. `--check` shows what it would cost, every take is kept, and
+  `ms sound` alone says whether ElevenLabs is available
+- Skill: with the storyboard, the agent offers music and effects from ElevenLabs if it is available, and makes nothing before a yes
+
 ## 0.12.0 - 2026-12-23
 
 The cast is sculpted in Blender, and every character has an ElevenLabs voice. **Existing projects that use the cast show the new models when rendered

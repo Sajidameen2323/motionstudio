@@ -62,12 +62,53 @@ The user's own recording: put it in `public/` and write `{ text: "Hello.", recor
 
 Give each speaker a clearly different voice: another pitch, accent or speed.
 
+## Music and effects from ElevenLabs
+
+ElevenLabs can also make music and effects from a description. **Offer it whenever it is available, and let the user decide,** because it costs their credits.
+
+1. **Is it there?** `motionstudio.mjs sound` says so, with the plan and the credits left. It costs nothing. If it is not available, do not offer it: use the built-in sounds and tracks,
+   and mention once, at the end, that a key would allow sounds made for the video.
+2. **Offer it with the storyboard,** as one question: what you would make, what for, about how many credits, and that the built-in ones are free. For example:
+   *"ElevenLabs is set up (31,000 credits left). I would make a 40-second score that grows until the lid opens (about 250 credits), its creak and 20 seconds of rain (880). Or I use the
+   built-in sounds for free. Which do you prefer?"* The user may want only the music, or only the effects. If they already asked for it or refused it, do not ask again.
+3. **After a yes** write `sounds.json` in the project, and show the cost with `sound <name> --check`. If it is clearly more than you said, ask again. Then run `sound <name>`.
+4. **Use the files** as any other: `asset("sound/<name>.wav")` in `Sound`, `Ambience`, `music` and the `sounds` of a scene. All rules on this page hold for them.
+
+```json
+{
+  "lid": { "effect": "small wooden chest lid creaks open slowly, close, dry room", "seconds": 2 },
+  "rain": { "effect": "soft steady rain on leaves, distant, no thunder", "seconds": 20, "loop": true },
+  "score": {
+    "music": "warm orchestral score, 90 BPM, plucked strings, felt piano, clarinet",
+    "parts": [
+      { "name": "Calm", "seconds": 14, "styles": ["sparse", "curious"] },
+      { "name": "Tension", "seconds": 16, "styles": ["low pulsing strings", "growing"] },
+      { "name": "Payoff", "seconds": 10, "styles": ["full orchestra", "bright", "ends on a last chord that rings out"] }
+    ]
+  }
+}
+```
+
+- **What to make:** the music, the one sound that is only this story's, places, and things a joke or a turn depends on. For a `pop`, `tick` or `whoosh` the built-in ones are as good.
+- **An effect** says what happens, what it is made of, where, how near, and how often: "once, one shot". 0.5 to 30 seconds, about 40 credits a second, so ask for no more than you need.
+  Effects and loops come at one level, so set `volume` in the scene as for the built-in ones.
+  It starts at once, so give it the time of the contact. `loop` is for `Ambience` and has no seam.
+- **Music** says kind, mood, instruments, tempo and room. Three or four instruments that leave the range of the voice free. Ask for notes that ring in a room with a
+  little reverb: with "dry" and "staccato" they stop dead, and `validate` warns. No names of artists or songs. It has no singer unless you write
+  `"vocals": true`. Do this last, when the voice is recorded: `validate` prints the length of the video and the start of each scene, and the `parts` follow those. A part has at least 3 seconds.
+  Make it as long as the video, because shorter music starts again. Set `fadeOut: 0` in `music` if it ends on its own last chord.
+- **It lands near a word, not on it.** Put the exact hits in `Sound`, and stops in `hush`. A film whose music has to follow single words needs "A score of its own".
+- **Something not right?** Change the description, or add `"take": 2` for another try. Each new take costs again (music took about 350 credits a minute in a small test in December 2026). Earlier ones stay in the project's `sounds/`, and going back to one is free.
+- **You cannot hear any of it.** Give the user the files to listen to before the final render, and say which moments matter. Check the measured levels as always.
+- **Rights:** a free plan does not allow commercial use, and has no music. For paid plans the [music terms](https://elevenlabs.io/music-terms) say what is allowed: tell the user if the video is an
+  advertisement, or for film or television.
+
 ## Sound effects
 
 `show sounds` lists them. Give a `Sound` the same time as the action it belongs to.
 
 - Your own effect: put the file in `public/` and write `<Sound src={asset("door.wav")} at={2} />`. The built-in ones are few and neutral. If a
-  joke depends on a sound, ask the user for a recording, or make a simple one with a script and say that you could not listen to it.
+  joke depends on a sound, offer to make it with ElevenLabs if that is available, ask the user for a recording, or make a simple one with a script and say that you could not listen to it.
 - Sound the actions that matter, at most two or three in a scene. Not every entrance needs a pop.
 - Heavy things are lower: `rate={0.7}`. Small ones higher: `rate={1.3}`.
 - The same sound again and again gets annoying. Vary `rate` and `volume`, or leave it out.
@@ -99,7 +140,7 @@ A sound that plays for a moment and is gone in the next frame is the most common
 
 ### What to use for which moment
 
-The built-in sounds are few. Change them with `rate` and `volume`, lay two together, or ask the user for a recording.
+The built-in sounds are few. Change them with `rate` and `volume`, lay two together, have one made (above), or ask the user for a recording.
 
 | Moment | Made of |
 |---|---|
@@ -175,7 +216,8 @@ For Reels, Shorts, TikTok and other videos on a phone:
 
 ### A score of its own
 
-The built-in tracks are even: good for a calm explainer, too flat for a disaster, a discovery or a twist. For those write a `score.ts` in the
+The built-in tracks are even: good for a calm explainer, too flat for a disaster, a discovery or a twist. If ElevenLabs is available, offer music in `parts` for those. Without it, or if
+the music has to meet single words, write a `score.ts` in the
 project. [examples/two-bombs/score.ts](../examples/two-bombs/score.ts) is the pattern. It uses `@motionstudio/engine/sounds/score.ts`: `readFilm` gives the second of each spoken word, `createBand` the recorded
 instruments and the level of each part against the voice, and `finish` writes the file. With such a score use `music: { src: asset("score.wav"), volume: 1, duckTo: 1, fadeIn: 0, fadeOut: 0 }`.
 

@@ -102,6 +102,9 @@ pnpm ms voice my-video
 - **ElevenLabs:** set the `ELEVENLABS_API_KEY` environment variable. It is then used automatically and
   spends your account's credits. Its free plan does not allow commercial use. Every character of the cast
   and every built-in one already has a fitting voice with an accent, from the Voice Library, which needs a paid plan: `voices: { dave: dave.voice ?? {} }`.
+- **Music and effects:** with the same key, the agent offers to make music and sound effects for the video, and asks before it
+  spends credits. By hand: describe them in the project's `sounds.json`, then `pnpm ms sound my-video --check` and
+  `pnpm ms sound my-video`. `pnpm ms sound` says what is available.
 - **Your own recording:** put the file in `public/` and name it on the line:
   `{ text: "Hello.", recording: "hello.wav" }`.
 

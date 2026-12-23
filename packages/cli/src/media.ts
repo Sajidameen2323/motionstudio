@@ -93,6 +93,24 @@ export const filterAudio = async ({ data, rate }: { data: Float32Array; rate: nu
 export const changeSpeed = async (samples: { data: Float32Array; rate: number }, speed: number) =>
   speed === 1 ? samples : filterAudio(samples, `atempo=${speed}`);
 
+/**
+ * Makes a downloaded sound ready to be placed, and returns its length in seconds. An effect starts at once, so that it lands on the
+ * frame it is given, and ends softly. A loop is not cut, or its seam would be heard.
+ * Both come very loud or almost silent, and a scene can only turn a sound down, so they are brought to one level. Music keeps its own.
+ */
+export const finishSound = async (file: string, kind: "effect" | "loop" | "music", output: string): Promise<number> => {
+  const trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.01";
+  const { integrated, peak } = await measureLoudness(file);
+  // A place goes on, so its loudness counts. Of a short effect it is the peak.
+  const gain = Math.min(40, -3 - peak, kind === "loop" ? -23 - integrated : Infinity);
+  if (kind !== "music" && !Number.isFinite(gain)) throw new UserError(`${path.basename(file)} is silent. Describe the sound differently, or ask for another \`take\`.`);
+  const level = `volume=${gain.toFixed(1)}dB`;
+  // Levelled first, so that a quiet sound is not taken for silence.
+  const filters = { effect: ["-af", `${level},${trim},areverse,${trim},afade=t=in:d=0.08,areverse`], loop: ["-af", level], music: [] }[kind];
+  await capture("ffmpeg", ["-v", "error", "-y", "-i", file, "-vn", ...filters, "-ar", "48000", "-c:a", "pcm_s16le", output]);
+  return Number(await capture("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", output]));
+};
+
 export interface Loudness {
   /** Average loudness of the whole file, in LUFS. */
   integrated: number;
