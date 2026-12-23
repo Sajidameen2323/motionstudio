@@ -52,6 +52,7 @@ For: <audience>, on <platform>. <format>, about <n> seconds.
 Preset and style: ... Why: ...
 Characters and voices: ...
 Music and sound: <what the music does in each part of the story: calm, tension, stop, climax, rest>
+Made by: <built-in, the user's files, or ElevenLabs if it is available and the user agreed: which music and effects>
 Facts to check: <claim>: <source, or "not checked">
 Look to prove first: <the hardest picture and the hardest movement, or "ready parts only">
 

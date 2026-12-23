@@ -13,6 +13,7 @@ import { stillSheet } from "./media.ts";
 import { GALLERY, ID, OUT, projectDir, ROOT, UserError, WORKSPACE } from "./paths.ts";
 import { resolveRange } from "./plan.ts";
 import { withProject } from "./renderer.ts";
+import { makeSounds, soundService } from "./sound.ts";
 import { checkProjectFiles } from "./validate.ts";
 import { chooseProvider } from "./voice/providers.ts";
 import { checkVoiceFiles, makeVoice } from "./voice/voice.ts";
@@ -24,6 +25,8 @@ const HELP = `MotionStudio
   ms voice <project> [--check]       make narration audio, or only show what is missing
                                      ElevenLabs if ELEVENLABS_API_KEY is set, otherwise Kokoro
                                      --provider kokoro|elevenlabs overrides the choice
+  ms sound                           say whether ElevenLabs can make music and effects, and the credits left
+  ms sound <project> [--check]       make what the project's sounds.json asks for, or only show what is missing
   ms preview <project>               half-size render plus inspection
   ms render <project>                full-quality render plus inspection
   ms still <project> --at <seconds>  full-size frames. Several at once, with a sheet of all: --at 2,4.5,9
@@ -207,6 +210,14 @@ const commands: Record<string, (target: string | undefined, detail: string | und
     if (!/voice\.json/.test(readFileSync(path.join(directory, "video.ts"), "utf8"))) {
       console.log('  Add to video.ts: import voice from "./voice.json"; then `voice` in defineVideo.');
     }
+  },
+  sound: async (id) => {
+    if (id === undefined) {
+      console.log((await soundService()).message);
+      return;
+    }
+    const { made, reused, missing } = await makeSounds(projectDir(id), { check: values.check });
+    console.log(values.check ? `  ${missing} to make, ${reused} ready.` : `  ${made} made, ${reused} reused.`);
   },
   preview: (id) => renderCommand(id, "preview"),
   render: (id) => renderCommand(id, "final"),

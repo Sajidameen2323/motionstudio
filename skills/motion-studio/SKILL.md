@@ -20,7 +20,7 @@ Run these from any folder. `<skill>` is the folder of this file.
 | `node <skill>/scripts/inspect-engine.mjs` | Everything the installed engine has, one line each |
 | `node <skill>/scripts/inspect-engine.mjs show Camera bea` | Props, valid names and an example. Also explains one character, style or prop |
 | `node <skill>/scripts/inspect-engine.mjs find rain` | Search. "Nothing" means the engine does not have it |
-| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `create`, `validate`, `voice`, `still`, `preview`, `render`, `check`, `blender`, `cast`. `--help` lists all |
+| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `create`, `validate`, `voice`, `still`, `preview`, `render`, `check`, `blender`, `cast`, `sound`. `--help` lists all |
 
 **The first time**, run `setup`. It installs the engine's packages and checks for FFmpeg. It needs Node 24, and
 downloads several hundred MB, so tell the user before.
@@ -66,6 +66,10 @@ A film about something real also follows "Films about real things" there.
 
 **Show the storyboard to the user and wait for approval before you build.** Skip this only if they
 told you not to ask.
+
+**Offer music and effects from ElevenLabs in the same message.** Run `motionstudio.mjs sound` first, which is free. If it says that ElevenLabs is available, name the music and the
+effects this video needs, and ask whether to make them with it, for credits, or to use the built-in ones, for free. Make nothing before a yes. If it is not available, use the
+built-in ones and do not ask. How: [audio-guidelines.md](references/audio-guidelines.md), "Music and effects from ElevenLabs".
 
 ### 3. Create the project
 
