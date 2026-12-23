@@ -139,7 +139,8 @@ const open = async (directory: string) => {
       publicDir: path.join(directory, "public"),
       outDir,
     });
-    const gl = usesThreeD(directory) ? "angle" : null;
+    // A model comes along when a scene uses a sculpted character of `cast/`.
+    const gl = usesThreeD(directory) || filesIn(outDir).some((file) => file.endsWith(".glb")) ? "angle" : null;
     const start = async () => (browser = await openBrowser("chrome", { chromiumOptions: { gl } }));
     /** A new browser gives back all memory that the old one had collected. */
     const restart = async () => {

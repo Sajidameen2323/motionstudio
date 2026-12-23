@@ -100,7 +100,8 @@ pnpm ms voice my-video
   computer. Its 720 MB model is downloaded the first time, and it needs about 5 to 10 seconds per second of speech.
   The recordings in `cast/voices/` need the credit that `ms voice` prints.
 - **ElevenLabs:** set the `ELEVENLABS_API_KEY` environment variable. It is then used automatically and
-  spends your account's credits. Its free plan does not allow commercial use.
+  spends your account's credits. Its free plan does not allow commercial use. Every character of the cast
+  and every built-in one already has a fitting voice with an accent, from the Voice Library, which needs a paid plan: `voices: { dave: dave.voice ?? {} }`.
 - **Your own recording:** put the file in `public/` and name it on the line:
   `{ text: "Hello.", recording: "hello.wav" }`.
 
@@ -142,6 +143,9 @@ rules of the action, on every character:
   design. It becomes a `CharacterDesign` that can do everything the built-in characters can.
   Finished ones live in `cast/`, so every project can use them. Give each a `manner` and a `voice`
   with an `accent`, so they also move and sound like themselves.
+- **Sculpted:** add `model: { src: new URL("./models/<id>.glb", import.meta.url).href }` to a design in `cast/`
+  and run `pnpm ms cast <id>`. Blender builds a 3D body from the design in about 15 seconds. The cast is made this
+  way. Blender is not needed to render it. `look="drawn"` on a `Character` shows the drawing instead.
 - **As they are:** use `PictureCharacter` with images that have a transparent background, one per
   pose. Add a version with an open mouth for talking and one with closed eyes for blinking.
 

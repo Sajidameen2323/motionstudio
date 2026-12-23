@@ -1,4 +1,4 @@
-import { defineVideo } from "@motionstudio/engine";
+import { characters, defineVideo } from "@motionstudio/engine";
 import { Setup } from "./scenes/Setup";
 import { Turn } from "./scenes/Turn";
 import voice from "./voice.json";
@@ -9,7 +9,7 @@ export const video = defineVideo({
   format: "landscape",
   preset: "comedy",
   voice,
-  voices: { juno: { kokoro: "af_sarah", speed: 1.05 }, otto: { kokoro: "bm_fable" } },
+  voices: { juno: characters.juno.voice ?? {}, otto: characters.otto.voice ?? {} },
   scenes: [
     {
       id: "setup", seconds: "narration", component: Setup,

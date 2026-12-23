@@ -101,7 +101,7 @@ export { doings } from "./characters/doing";
 export type { Doing, DoingName, Thing, ThingPoint } from "./characters/doing";
 export { characters, extendCharacter, landmarksOf } from "./characters/design";
 export type { Landmarks } from "./characters/paint";
-export type { CharacterChanges, CharacterDesign, CharacterName, HairDrawing, HairName, HairPaint, HairSide } from "./characters/design";
+export type { CharacterChanges, CharacterDesign, CharacterModel, CharacterName, HairDrawing, HairName, HairPaint, HairSide } from "./characters/design";
 export { expressions, gestures } from "./characters/pose";
 export type { ExpressionName, GestureName, HandShape, Point, Pose } from "./characters/pose";
 export { Character } from "./characters/character";

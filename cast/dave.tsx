@@ -21,7 +21,8 @@ const swept: HairDrawing = ({ hair, light, ink, line }) => {
 export const dave = extendCharacter("juno", {
   id: "dave",
   description: "Easy-going software engineer in a blue zip hoodie, dark tee, jeans and clear aviator glasses.",
-  voice: { kokoro: "am_michael", speed: 1.02 },
+  voice: { kokoro: "am_michael", elevenlabs: "ZRwrL4id6j1HPGFkeCzO", speed: 1.02 },
+  model: { src: new URL("./models/dave.glb", import.meta.url).href, hair: "swept", iris: "#5B3419" },
   manner: { energy: 1.1, pace: 1.1, posture: {} },
   colors: {
     skin: "#BC7C50", hair: "#1D1926", top: "#4F7CB8", trim: "#2A2A38", bottom: "#39425F", shoes: "#F3EFE6", hat: "#262733", ink: "#231A30",
@@ -33,11 +34,12 @@ export const dave = extendCharacter("juno", {
 });
 
 /** The same work clothes with the black cap. */
-export const daveCap = extendCharacter(dave, { id: "dave-cap", outfit: { hat: "cap" } });
+export const daveCap = extendCharacter(dave, { id: "dave-cap", model: { src: new URL("./models/dave-cap.glb", import.meta.url).href, hair: "swept", iris: "#5B3419" }, outfit: { hat: "cap" } });
 
 /** Day off, as in the photos: camo tee, rolled joggers, sandals, cap and dark glasses. */
 export const daveCasual = extendCharacter(dave, {
   id: "dave-casual",
+  model: { src: new URL("./models/dave-casual.glb", import.meta.url).href, hair: "swept", iris: "#5B3419" },
   colors: { top: "#7E879A", bottom: "#5A636E", shoes: "#23222C" },
   face: { lenses: "dark" },
   outfit: { pattern: "camo", sleeves: "short", bottom: "cropped", shoes: "sandals", hat: "cap" },

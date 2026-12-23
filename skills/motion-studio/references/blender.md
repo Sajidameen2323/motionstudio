@@ -17,7 +17,8 @@ Ask this in the storyboard. Blender costs minutes to hours where the engine take
 |---|---|
 | Boxes, balls, letters, logos, simple products | The engine: `Solid`, `Extrude`, `Text3D` |
 | Streets, rooms, people, haze and film light | The engine: `Film3D`, `Builder`, `Figure` |
-| Flat drawings, charts, characters who talk | The engine. 3D would not make them better |
+| Flat drawings, charts | The engine. 3D would not make them better |
+| Characters who talk | The engine. `cast` sculpts them from their design, see [character-animation.md](character-animation.md) |
 | **A shape of its own:** rounded, cut out, bent, with many parts, or a model file of the user | Blender makes a **model**, `Model3D` shows it |
 | **Glass, liquid, real reflections, soft light from lamps, cloth, smoke, thousands of pieces, a camera through a lens** | Blender renders a **shot**, `Footage` plays it |
 

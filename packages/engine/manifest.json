@@ -1,5 +1,5 @@
 {
-  "engineVersion": "0.11.0",
+  "engineVersion": "0.12.0",
   "entries": [
     {
       "name": "Builder",
@@ -1145,7 +1145,7 @@
       "name": "Character",
       "kind": "component",
       "system": "characters",
-      "description": "A drawn character that acts. Give it directions with `acting` and lines with `speaker`; blinking,\nbreathing, walking feet, trailing hair and lip sync are worked out for you. Use it inside `Stage`.\nIt turns from the front to almost side-on with `facing`, and by itself when it walks or looks to a side.\nThere is no view from behind.",
+      "description": "A character that acts: drawn, or sculpted if its design has a `model`. Give it directions with `acting` and lines with `speaker`; blinking,\nbreathing, walking feet, trailing hair and lip sync are worked out for you. Use it inside `Stage`.\nIt turns from the front to almost side-on with `facing`, and by itself when it walks or looks to a side.\nThere is no view from behind.",
       "fields": [
         {
           "name": "design",
@@ -1194,6 +1194,12 @@
           "type": "boolean | undefined",
           "required": false,
           "description": "Shadow on the ground. Default true."
+        },
+        {
+          "name": "look",
+          "type": "\"model\" | \"drawn\" | undefined",
+          "required": false,
+          "description": "\"drawn\" shows the flat drawing of a design that has a sculpted `model`. Default: the model, but the drawing in styles with\nhand-drawn lines, such as whiteboard."
         }
       ],
       "example": "<Character design=\"juno\" x={600} y={950} speaker=\"juno\" acting={[{ at: 0, expression: \"happy\" }, { at: 1.2, action: \"wave\" }]} />",
@@ -1228,6 +1234,12 @@
           "type": "VoiceChoice | undefined",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "model",
+          "type": "CharacterModel | undefined",
+          "required": false,
+          "description": "Never taken over from the character you start from: a changed look needs a model of its own."
         },
         {
           "name": "colors",
@@ -1292,6 +1304,12 @@
           "description": "Their voice and accent. Pass it on in `voices` of `defineVideo`."
         },
         {
+          "name": "model",
+          "type": "CharacterModel | undefined",
+          "required": false,
+          "description": "A sculpted body. Without one the character is drawn."
+        },
+        {
           "name": "colors",
           "type": "{ skin: string; hair: string; top: string; trim: string; bottom: string; shoes: string; hat: string; ink: string; }",
           "required": true,
@@ -1320,6 +1338,32 @@
           "type": "{ pattern: \"plain\" | \"stripe\" | \"buttons\" | \"tie\" | \"apron\" | \"camo\" | \"hoodie\" | \"suit\" | \"print\" | \"varsity\"; sleeves: \"short\" | \"long\"; collar: \"turtleneck\" | \"crew\" | \"shirt\"; bottom: \"trousers\" | \"cropped\" | \"skirt\"; shoes: \"sneakers\" | \"high-tops\" | \"sandals\"; hat: \"none\" | \"cap\"; badge: string; chain: boolean; pencil: boolean; }",
           "required": true,
           "description": ""
+        }
+      ]
+    },
+    {
+      "name": "CharacterModel",
+      "kind": "type",
+      "system": "characters",
+      "description": "A sculpted body for a design, made in Blender by `ms cast`. It acts, talks and holds things exactly as the drawing does.",
+      "fields": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": true,
+          "description": "The .glb file. In a file of `cast/`: `new URL(\"./models/dave.glb\", import.meta.url).href`."
+        },
+        {
+          "name": "hair",
+          "type": "HairName | \"swept\" | undefined",
+          "required": false,
+          "description": "Sculpted hair for a design whose hair is a drawing of its own. Default: the same style as `hair`."
+        },
+        {
+          "name": "iris",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour of the eyes, as \"#rrggbb\". Default a dark brown."
         }
       ]
     },
@@ -1415,6 +1459,12 @@
           "type": "boolean | undefined",
           "required": false,
           "description": "Shadow on the ground. Default true."
+        },
+        {
+          "name": "look",
+          "type": "\"model\" | \"drawn\" | undefined",
+          "required": false,
+          "description": "\"drawn\" shows the flat drawing of a design that has a sculpted `model`. Default: the model, but the drawing in styles with\nhand-drawn lines, such as whiteboard."
         }
       ]
     },
@@ -8521,7 +8571,7 @@
           "name": "elevenlabs",
           "type": "string | undefined",
           "required": false,
-          "description": "ElevenLabs voice id. Used when the ELEVENLABS_API_KEY environment variable is set."
+          "description": "ElevenLabs voice id. Used when the ELEVENLABS_API_KEY environment variable is set. The accent is the voice's own, so choose one that has it.\nVoices of the Voice Library need a paid plan."
         },
         {
           "name": "expressive",

@@ -2,22 +2,13 @@ import type { ReactNode } from "react";
 import { brightness, tint } from "../core/color";
 import type { CharacterDesign } from "./design";
 import { Head } from "./head";
-import { paintOf, placeHand, stretch, type Paint } from "./paint";
+import { paintOf, stretch, type Paint } from "./paint";
 import { mixPoint, type Aim, type HandShape, type Point, type Pose } from "./pose";
-import { jointsOf } from "./anchors";
+import { bendArm, bendLeg, limbsOf } from "./limbs";
 import { isThing, type Thing } from "./doing";
 import { around, bend, radians } from "./turn";
 
 const WHITE = "#FFFDF7";
-
-
-/** Two equal bones. Returns the middle joint. `flip` is which way it bends, from -1 to 1. */
-const joint = (a: Point, b: Point, bone: number, flip: number): Point => {
-  const [dx, dy] = [b.x - a.x, b.y - a.y];
-  const distance = Math.max(1, Math.hypot(dx, dy));
-  const bend = Math.sqrt(Math.max(0, bone * bone - (distance / 2) ** 2)) * flip;
-  return { x: (a.x + b.x) / 2 + (dy / distance) * bend, y: (a.y + b.y) / 2 - (dx / distance) * bend };
-};
 
 /** A tube with an outline: the same curve drawn twice. */
 const Tube = ({ d, width, color, paint }: { d: string; width: number; color: string; paint: Paint }) => (
@@ -117,33 +108,7 @@ const Arm = ({ tucked, front, ...arm }: ArmProps) =>
 const ArmPart = ({ shoulder, hand, side, shape, front, reach, yaw, exact, drag, swing, design, paint, holding, camo, tilt, aim, time, tucked }: ArmProps) => {
   const palmSize = 0.4 + 0.6 * design.proportions.limbs;
   const [dx, dy] = [hand.x - shoulder.x, hand.y - shoulder.y];
-  const shorten = Math.min(1, reach / Math.max(1, Math.hypot(dx, dy)));
-  // Elbows point outwards. Passing shoulder height the arm goes through straight, so it never snaps.
-  // A hand raised in front of the body keeps its elbow down, lower, so the forearm does not cross the face.
-  const inside = Math.min(1, Math.max(0, (side * (shoulder.x - hand.x) - 10) / 40));
-  const raised = Math.min(1, Math.max(-1, (dy + 10) / 50));
-  const straightOn = side * (raised < 0 ? raised * (1 - 0.6 * inside) : raised);
-  // Turned to one side, both elbows point backwards and down.
-  const aside = Math.min(1, Math.max(0, (Math.abs(yaw) - 0.2) / 0.3));
-  // A raised hand behind the shoulder would turn that elbow up, so there it bends the other way.
-  const behind = Math.min(1, Math.max(0, (-Math.sign(yaw) * dx - 10) / 50)) * Math.min(1, Math.max(0, (90 - dy) / 60));
-  const flip = straightOn * (1 - aside) - Math.sign(yaw) * aside * (1 - 2 * behind);
-  const near = Math.sign(yaw) !== side;
-  const elbow = (to: Point): Point => {
-    const middle = joint(shoulder, to, reach / 2, flip);
-    return { x: middle.x * 1.6 - (shoulder.x + to.x) * 0.3, y: middle.y * 1.6 - (shoulder.y + to.y) * 0.3 };
-  };
-  let end = { x: shoulder.x + dx * shorten, y: shoulder.y + dy * shorten };
-  // The wrist stops short, so that the middle of the palm is exactly at the place. How short depends on the forearm.
-  for (let i = 0; exact > 0 && i < 8; i++) {
-    const from = elbow(end);
-    const long = Math.max(1, Math.hypot(end.x - from.x, end.y - from.y));
-    const palm = exact * 34 * palmSize;
-    const wrist = { x: hand.x - ((end.x - from.x) / long) * palm, y: hand.y - ((end.y - from.y) / long) * palm };
-    const far = Math.max(1, Math.hypot(wrist.x - shoulder.x, wrist.y - shoulder.y));
-    end = mixPoint(shoulder, wrist, Math.min(1, reach / far));
-  }
-  const control = elbow(end);
+  const { control, end, aside, near } = bendArm({ shoulder, hand, side, reach, yaw, exact, design });
   // A hand in front of the body brings its forearm along. Beside the body only the cuff and hand are
   // in front, so a hanging sleeve tucks behind without a visible join.
   const { bodyWidth, belly } = design.proportions;
@@ -245,12 +210,7 @@ const Leg = ({ hip, foot, side, heading, bodyFacing, design, paint }: {
   hip: Point; foot: Point; side: number; heading: number; bodyFacing: number; design: CharacterDesign; paint: Paint;
 }) => {
   const { proportions, colors, outfit } = design;
-  const ankle = { x: foot.x, y: foot.y - 44 };
-  const walking = Math.abs(heading);
-  // Knees point outwards when standing and forwards when walking.
-  const bend = side * 0.8 * (1 - walking) - heading * 0.9;
-  const knee = joint(hip, ankle, (122 * proportions.legs - 28) / 2, bend);
-  const forward = Math.max(-1, Math.min(1, heading + bodyFacing * 1.3));
+  const { ankle, knee, forward } = bendLeg({ hip, foot, side, heading, bodyFacing, design });
   const facing = side * (1 - Math.abs(forward)) + forward;
   // Laces and soles must show on white shoes too.
   const laces = brightness(colors.shoes) > 215 ? tint(colors.shoes, paint.ink, 0.28) : tint(colors.shoes, WHITE, 0.85);
@@ -430,37 +390,20 @@ const STILL = { left: 0, right: 0, swingLeft: 0, swingRight: 0 };
 export const Rig = ({ design, pose, hair, press, outline, id, holding, trail = STILL, time = 0 }: RigProps) => {
   const paint = paintOf(design.colors.ink, outline);
   const { proportions, outfit, colors } = design;
-  const { body, hip, yaw, neck, shoulder } = jointsOf(pose, design);
+  const { joints: { body, hip, yaw, neck }, arms: placed, legs } = limbsOf(pose, design);
   const [ahead, across] = [Math.sin(yaw), Math.cos(yaw)];
-  /** A hand seen straight on, brought round with the body. Raised hands are further in front of it. */
-  const turnHand = ({ x, y }: Point): Point => {
-    const raised = Math.min(1, Math.max(0, (-y + body.hip + 10) / 130));
-    const turned = Math.min(1, Math.abs(ahead) * 1.8);
-    // Arms that hang stay close to the shoulders, and almost straight.
-    return { x: x * across * (1 - 0.34 * turned * (1 - raised)) + (12 + 124 * raised) * ahead * proportions.arms, y: y + 20 * turned * (1 - raised) };
-  };
   const scaleY = 1 + pose.squash;
   const camo = `${id}-camo`;
   const limbs = [
-    { side: -1, hand: pose.handL, shape: pose.shapeL, held: holding.left, reach: pose.reachL, target: pose.targetL, tilt: pose.tiltL, aim: pose.aimL, drag: trail.left, swing: trail.swingLeft },
-    { side: 1, hand: pose.handR, shape: pose.shapeR, held: holding.right, reach: pose.reachR, target: pose.targetR, tilt: pose.tiltR, aim: pose.aimR, drag: trail.right, swing: trail.swingRight },
+    { ...placed[0], shape: pose.shapeL, held: holding.left, tilt: pose.tiltL, aim: pose.aimL, drag: trail.left, swing: trail.swingLeft },
+    { ...placed[1], shape: pose.shapeR, held: holding.right, tilt: pose.tiltR, aim: pose.aimR, drag: trail.right, swing: trail.swingRight },
   ];
   // The arm on the far side is drawn first.
   const ordered = yaw > 0 ? limbs.toReversed() : limbs;
   const arms = (front: boolean) =>
-    ordered.map(({ side, hand, shape, held, reach, target, tilt, aim, drag, swing }) => (
-      <Arm
-        key={side} side={side} shape={shape} front={front} holding={held} reach={body.reach} design={design} paint={paint} camo={camo}
-        yaw={yaw} exact={reach} drag={drag} swing={swing}
-        shoulder={shoulder(side)} tilt={tilt} aim={aim} time={time}
-        tucked={reach < 0.2 && Math.abs(yaw) > 0.4 && Math.sign(yaw) === side && hand.y > -200}
-        hand={mixPoint(turnHand(placeHand(hand, design, body)), target, reach)}
-      />
+    ordered.map(({ held, ...arm }) => (
+      <Arm key={arm.side} {...arm} front={front} holding={held} reach={body.reach} design={design} paint={paint} camo={camo} yaw={yaw} time={time} />
     ));
-  // Hips turn with the walk, which brings the legs together.
-  const hips = body.hipX * Math.min(1 - 0.6 * Math.abs(pose.heading), 0.35 + 0.65 * across);
-  // The leg on the far side is drawn first.
-  const feet = [[-1, pose.footL], [1, pose.footR]] as const;
   return (
     <g transform={`translate(${pose.x} ${pose.y}) scale(${1 / scaleY} ${scaleY})`}>
       {outfit.pattern === "camo" ? (
@@ -478,8 +421,9 @@ export const Rig = ({ design, pose, hair, press, outline, id, holding, trail = S
         </pattern>
       ) : null}
       {arms(false)}
-      {(pose.heading + pose.facing < 0 ? feet : feet.toReversed()).map(([side, foot]) => (
-        <Leg key={side} side={side} foot={{ x: foot.x * (Math.abs(pose.heading) + (1 - Math.abs(pose.heading)) * (0.3 + 0.7 * across)), y: foot.y }} bodyFacing={pose.facing * (1 - Math.abs(pose.heading))} hip={{ x: hip.x + side * hips, y: hip.y - 8 }} heading={pose.heading} design={design} paint={paint} />
+      {/* The leg on the far side is drawn first. */}
+      {(pose.heading + pose.facing < 0 ? legs : legs.toReversed()).map((leg) => (
+        <Leg key={leg.side} {...leg} design={design} paint={paint} />
       ))}
       <g transform={`rotate(${pose.lean} ${hip.x} ${hip.y}) translate(${hip.x} ${hip.y})`}>
         {outfit.bottom === "skirt" ? (

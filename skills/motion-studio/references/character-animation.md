@@ -103,5 +103,18 @@ For a series of people, vary silhouette first (height, width, hair), then colour
 voice with an `accent`, so they also move and sound like themselves. Draw them as individuals, never as a stereotype.
 One video only: keep it in the project. Several: put it in `cast/`.
 
+**Sculpted or drawn.** The cast has 3D bodies that Blender has built from the designs. Acting, contacts and lip sync are the same, and hand-drawn styles such as
+`whiteboard` still show the drawing. `look="drawn"` on `Character` asks for it anywhere. Keep one look for all characters of a scene: beside Juno, Otto or
+Bea, who are drawn, use `look="drawn"` for the cast too.
+
+To sculpt a new character of `cast/`, give it a model and run `motionstudio.mjs cast <id>`, if Blender is installed:
+
+```ts
+model: { src: new URL("./models/nora.glb", import.meta.url).href, iris: "#5A3218" },
+```
+
+Hair of your own drawing needs the closest sculpted style as well, for example `hair: "swept"`. Run it again whenever the design changes. `extendCharacter` does not
+pass a model on, because the new design looks different.
+
 From a photo or drawing the user gives you: pick out three or four things that make the person recognisable, look at the result next to the
 picture, and ask the user. Use pictures of real people only when the user may use them, and never to mock or mislead.
