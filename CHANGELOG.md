@@ -2,6 +2,28 @@
 
 The engine version is recorded in each project's `project.json`. `ms validate` warns when it differs.
 
+## 0.12.0 - 2026-12-23
+
+The cast is sculpted in Blender, and every character has an ElevenLabs voice. **Existing projects that use the cast show the new models when rendered
+again.** Put `look="drawn"` on a `Character` to keep the drawing.
+
+### Engine
+
+- A `CharacterDesign` can have a `model`. `Character` then shows the sculpted body, with the same acting, lip sync, contacts and held things
+- Styles with hand-drawn lines, such as `whiteboard`, still use the drawing. `look` chooses one or the other
+- Juno, Otto and Bea have a `voice`: Australian, Austrian and Southern American. They are still drawn
+- Accents `southern`, `australian` and `german` for the free voices
+
+### Cast
+
+- Models of Dave (three outfits), Adaeze, Isla, Marcus and Percival in `cast/models/`
+- An ElevenLabs voice for each, chosen by character and with their accent: Isla is Scottish, Marcus African American, Adaeze Nigerian, Percival
+  upper-class English and Dave Californian. Used when `ELEVENLABS_API_KEY` is set. These are from the Voice Library, which needs a paid plan
+
+### Command
+
+- `ms cast [character...]` sculpts the characters of `cast/` that have a `model`, if Blender is installed
+
 ## 0.11.0 - 2026-12-23
 
 Blender where the engine is not enough, and attention as the core of every storyboard. Nothing that existed has changed, so older projects look the same.

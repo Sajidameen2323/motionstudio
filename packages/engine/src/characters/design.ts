@@ -36,6 +36,16 @@ export interface Manner {
   posture: Partial<Record<"lean" | "headTilt" | "nod" | "smile" | "browL" | "browR" | "browAngle", Pose["lean"]>>;
 }
 
+/** A sculpted body for a design, made in Blender by `ms cast`. It acts, talks and holds things exactly as the drawing does. */
+export interface CharacterModel {
+  /** The .glb file. In a file of `cast/`: `new URL("./models/dave.glb", import.meta.url).href`. */
+  src: string;
+  /** Sculpted hair for a design whose hair is a drawing of its own. Default: the same style as `hair`. */
+  hair?: HairName | "swept";
+  /** Colour of the eyes, as "#rrggbb". Default a dark brown. */
+  iris?: string;
+}
+
 /** A character as data: colours, proportions and features. The same acting works on every design. */
 export interface CharacterDesign {
   id: string;
@@ -45,6 +55,8 @@ export interface CharacterDesign {
   manner?: Manner;
   /** Their voice and accent. Pass it on in `voices` of `defineVideo`. */
   voice?: VoiceChoice;
+  /** A sculpted body. Without one the character is drawn. */
+  model?: CharacterModel;
   /** Written as "#rrggbb", so darker and lighter shades can be worked out. */
   colors: {
     skin: string;
@@ -114,6 +126,8 @@ export interface CharacterChanges {
   description?: string;
   manner?: Partial<Manner>;
   voice?: VoiceChoice;
+  /** Never taken over from the character you start from: a changed look needs a model of its own. */
+  model?: CharacterModel;
   colors?: Partial<CharacterDesign["colors"]>;
   proportions?: Partial<CharacterDesign["proportions"]>;
   hair?: CharacterDesign["hair"];
@@ -124,6 +138,7 @@ export interface CharacterChanges {
 const juno: CharacterDesign = {
   id: "juno",
   description: "Curious young maker with a big purple quiff and a pencil in it.",
+  voice: { kokoro: "af_sarah", elevenlabs: "b8gbDO0ybjX1VA89pBdX", accent: "australian", speed: 1.05 },
   colors: { skin: "#C67C52", hair: "#5B1A7A", top: "#3BCEAC", trim: "#FFF8E7", bottom: "#43386B", shoes: "#EE4266", hat: "#2B2B36", ink: "#2B1B3D" },
   proportions: { head: 1, headWidth: 1, headHeight: 1, bodyWidth: 1, bodyHeight: 1, legs: 1, arms: 1, limbs: 1, belly: 0 },
   hair: "quiff",
@@ -134,6 +149,7 @@ const juno: CharacterDesign = {
 const otto: CharacterDesign = {
   id: "otto",
   description: "Tall, thin, precise older neighbour with round glasses and a grand moustache.",
+  voice: { kokoro: "bm_fable", elevenlabs: "zZp9y0VzL7J3DmI1Z0U6", accent: "german" },
   colors: { skin: "#F0B690", hair: "#F3EFE6", top: "#3C6FB4", trim: "#FFE08A", bottom: "#7A4A35", shoes: "#3A2740", hat: "#2B2B36", ink: "#2B1B3D" },
   proportions: { head: 0.86, headWidth: 0.86, headHeight: 1.12, bodyWidth: 0.8, bodyHeight: 1.2, legs: 1.6, arms: 1.12, limbs: 0.82, belly: 0 },
   hair: "tufts",
@@ -144,6 +160,7 @@ const otto: CharacterDesign = {
 const bea: CharacterDesign = {
   id: "bea",
   description: "Warm, broad baker with a red bun and an apron. Takes up space and enjoys it.",
+  voice: { kokoro: "af_bella", elevenlabs: "c4TutCiAuWP4vwb1xebb", accent: "southern" },
   colors: { skin: "#8A4F36", hair: "#C8371F", top: "#FFF3DC", trim: "#E4572E", bottom: "#2E6F73", shoes: "#F2B134", hat: "#2B2B36", ink: "#2B1B3D" },
   proportions: { head: 0.94, headWidth: 1.06, headHeight: 0.94, bodyWidth: 1.32, bodyHeight: 1.06, legs: 0.95, arms: 1.04, limbs: 1.14, belly: 0.7 },
   hair: "bun",
@@ -216,6 +233,7 @@ export const extendCharacter = (base: CharacterName | CharacterDesign, changes: 
     description: changes.description ?? source.description,
     manner,
     voice: changes.voice ?? source.voice,
+    ...(changes.model ? { model: changes.model } : {}),
     colors,
     proportions,
     hair: changes.hair ?? source.hair,

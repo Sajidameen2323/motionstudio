@@ -214,6 +214,8 @@ export const elevenlabs = (key: string, request: typeof fetch = fetch): VoicePro
     });
     if (!response.ok) {
       const reason = {
+        402: `Your plan may not use voice "${voice}". Voices of the Voice Library, which the cast has, need a paid plan. `
+          + "Use `--provider kokoro` for free voices with the same accents, or set a standard voice in `voices`.",
         401: "The key was refused. Check ELEVENLABS_API_KEY and its permissions.",
         404: `Voice "${voice}" was not found. Set an id from your account in \`voices\`.`,
         429: "Too many requests. Wait a moment and run the command again.",

@@ -32,6 +32,7 @@ const HELP = `MotionStudio
   ms blender                         say whether Blender is installed, and which version
   ms blender <project> <script>      run blender/<script>.py of the project: models and rendered shots
                                      --at 0,1.5 only shows frames.  --draft is fast, small and rough
+  ms cast [character...]             sculpt the characters of cast/ in Blender: cast/models/<id>.glb
   ms studio <project>                open the interactive preview
   ms gallery [preview]               render engine previews
   ms manifest [--check]              rebuild the engine catalogue
@@ -253,6 +254,11 @@ const commands: Record<string, (target: string | undefined, detail: string | und
     const { made, look } = await runBlender(plan, directory, { script, draft: values.draft, at });
     for (const file of made) console.log(`  Made ${show(file)}: asset("blender/${path.basename(file)}")${values.draft && file.endsWith(".webm") ? ", a draft" : ""}`);
     for (const file of look) console.log(`Look at: ${show(file)}`);
+  },
+  cast: async () => {
+    // Loaded here, because nothing else needs its tools.
+    const { makeCast } = await import("./cast.ts");
+    await makeCast(positionals.slice(1));
   },
   studio: (id) => {
     const directory = projectDir(id);

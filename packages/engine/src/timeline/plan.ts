@@ -29,7 +29,7 @@ export interface NarrationLine {
  * How the local voice pronounces English. "english-upper" is classic upper-class English.
  * ElevenLabs ignores this: there, pick a voice that has the accent.
  */
-export type AccentName = "scottish" | "english-upper" | "nigerian" | "african-american";
+export type AccentName = "scottish" | "english-upper" | "nigerian" | "african-american" | "southern" | "australian" | "german";
 
 /** Which voice a speaker has. Each provider uses its own field, so both can be set at once. */
 export interface VoiceChoice {
@@ -44,7 +44,10 @@ export interface VoiceChoice {
   liveliness?: number;
   /** Kokoro voice name, for example "af_heart". Runs on this computer and needs no key. */
   kokoro?: string;
-  /** ElevenLabs voice id. Used when the ELEVENLABS_API_KEY environment variable is set. */
+  /**
+   * ElevenLabs voice id. Used when the ELEVENLABS_API_KEY environment variable is set. The accent is the voice's own, so choose one that has it.
+   * Voices of the Voice Library need a paid plan.
+   */
   elevenlabs?: string;
   /**
    * ElevenLabs only: the livelier model, which reads all lines of a scene in one take, so that they flow into each other.

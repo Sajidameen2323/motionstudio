@@ -34,6 +34,21 @@ const ACCENTS: Record<AccentName, Accent> = {
     language: "en-us",
     changes: [[/(?<!ˈ)ɪŋ(?=\s|$)/g, "ɪn"], [/ɚ(?=\s|$)/g, "ə"], [/aɪ(?=[mnvzdl]|\s|$)/g, "aː"]],
   },
+  // Of the American South: a long, flat "i", "pen" like "pin", and -in' for unstressed -ing.
+  southern: {
+    language: "en-us",
+    changes: [[/(?<!ˈ)ɪŋ(?=\s|$)/g, "ɪn"], [/ɛ(?=[mn])/g, "ɪ"], [/aɪ(?=[mnvzdlbɡ]|\s|$)/g, "aː"]],
+  },
+  // The long vowels start lower and further back. "i" goes first, or "day" would change twice.
+  australian: { language: "en-gb", changes: [[/aɪ/g, "ɒɪ"], [/eɪ/g, "æɪ"], [/əʊ/g, "ɐʊ"], [/aʊ/g, "æʊ"], [/ɑː/g, "aː"]] },
+  // v for w, s and z for the two th sounds, and hard last consonants.
+  german: {
+    language: "en-gb",
+    changes: [
+      [/v(?=\s|$)/g, "f"], [/w/g, "v"], [/θ/g, "s"], [/ð/g, "z"], [/z(?=\s|$)/g, "s"], [/d(?=\s|$)/g, "t"], [/ɡ(?=\s|$)/g, "k"], [/b(?=\s|$)/g, "p"],
+      [/əʊ/g, "oː"], [/eɪ/g, "eː"], [/æ/g, "ɛ"],
+    ],
+  },
 };
 
 /** The sounds of a sentence in an accent, with its punctuation kept for the rhythm. */

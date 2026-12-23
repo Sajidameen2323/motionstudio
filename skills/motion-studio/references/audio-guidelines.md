@@ -53,7 +53,10 @@ each other. Before you record a whole film, let the user choose between two or t
 On the free plan the voices of the Voice Library do not work, and commercial use is not allowed: tell the user.
 
 With `ELEVENLABS_API_KEY` set in the environment, ElevenLabs speaks instead. It costs the user's credits and needs an `elevenlabs` voice id for each
-speaker. Run `voice <name> --check` first. `--provider kokoro` stays free. Never ask for the key in chat and never write it to a file.
+speaker. The cast and the built-in characters have one that fits them, so pass on their `voice`. With ElevenLabs the accent comes from the voice
+itself, and `accent` changes nothing. These voices are from the Voice Library: on a free plan ElevenLabs answers 402. Then use `--provider kokoro`, which has the
+same accents, or a standard voice: bIHbv24MWmeRgasZH58o (relaxed American man), CwhRBWXzGAHq8TQ4Fs17 (laid-back American man),
+onwK4e9ZLuTAKqWW03F9 (formal British man), Xb7hH8MSUJpSbSDYk0k2 (clear British woman), hpp4J3VqNfWAUOO0d1Us (warm American woman). Run `voice <name> --check` first. `--provider kokoro` stays free. Never ask for the key in chat and never write it to a file.
 
 The user's own recording: put it in `public/` and write `{ text: "Hello.", recording: "hello.wav" }`.
 

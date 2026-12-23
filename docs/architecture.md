@@ -76,6 +76,11 @@ that a standing foot never moves.
 For lip sync, `ms voice` turns each word into sounds with eSpeak NG, groups them into nine mouth shapes
 and takes the opening from the loudness of the audio. This works the same for every voice provider.
 
+A design with a `model` is shown by `SculptedRig` instead of `Rig`. `ms cast` runs `packages/cli/blender/character.py`, which sculpts the design in the units of the drawing
+and saves each part around its own joint. `limbs.ts` decides how arms and legs bend for both, so a hand is at the same place in either look.
+`sculpt-actor.ts` poses the parts and draws them with one shared WebGL renderer into a canvas inside the SVG. A held thing is still SVG: it lies between a canvas
+with the body and one with the fingers.
+
 `PictureCharacter` uses the same acting, but applies only the parts that make sense for a flat image.
 
 ## Sound
