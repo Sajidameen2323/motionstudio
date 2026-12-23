@@ -1,11 +1,19 @@
 node_modules/
-out/
 .cache/
 *.log
 .DS_Store
 Thumbs.db
 
-# ElevenLabs narration is not redistributed. Make it again with: pnpm ms voice <name>
-projects/two-hours/public/voice/
-projects/too-big-to-see/public/voice/
-projects/two-bombs/public/voice/
+# Videos are the user's work, not part of the skill. They stay on disk and out of the repository.
+/projects/
+/out/
+/cast/*
+!/cast/adaeze.ts
+!/cast/dave.tsx
+!/cast/isla.ts
+!/cast/marcus.ts
+!/cast/percival.ts
+!/cast/voices/
+
+# Private notes
+/ROADMAP.md

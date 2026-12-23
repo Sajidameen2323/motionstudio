@@ -187,6 +187,11 @@ export async function* grayFrames(file: string, info: MediaInfo): AsyncGenerator
   }
 }
 
+// By file on Windows: FFmpeg builds there often have no Fontconfig setup, so finding a font by name fails.
+const LABEL_FONT = process.platform === "win32"
+  ? `fontfile='${path.join(process.env.SystemRoot ?? "C:\\Windows", "Fonts", "arial.ttf").replaceAll("\\", "/").replaceAll(":", "\\:")}'`
+  : "font=Arial";
+
 const COLUMNS = 5;
 const ROWS_PER_PAGE = 6;
 
@@ -194,7 +199,7 @@ const ROWS_PER_PAGE = 6;
 export const stillSheet = async (stills: readonly { file: string; at: number }[], tall: boolean, output: string): Promise<string> => {
   const columns = Math.min(stills.length, tall ? 6 : 3);
   const each = stills.map(({ at }, i) =>
-    `[${i}:v]scale=${tall ? 320 : 640}:-2,setsar=1,drawtext=font=Arial:text='${at.toFixed(2)}s':x=8:y=8:fontsize=22:` +
+    `[${i}:v]scale=${tall ? 320 : 640}:-2,setsar=1,drawtext=${LABEL_FONT}:text='${at.toFixed(2)}s':x=8:y=8:fontsize=22:` +
     `fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=5[s${i}]`);
   const joined = `${stills.map((_, i) => `[s${i}]`).join("")}concat=n=${stills.length}:v=1,tile=${columns}x${Math.ceil(stills.length / columns)}:padding=6:color=0x222222[sheet]`;
   await capture("ffmpeg", [
@@ -227,7 +232,7 @@ export const contactSheets = async (
       const select = [...new Set(picks)].map((frame) => `eq(n\\,${frame})`).join("+");
       return (
         `[in${i}]select='${select}',scale=${tile}:-2,` +
-        `drawtext=font=Arial:text='%{pts\\:flt\\:${startSeconds}}':x=8:y=8:fontsize=20:` +
+        `drawtext=${LABEL_FONT}:text='%{pts\\:flt\\:${startSeconds}}':x=8:y=8:fontsize=20:` +
         `fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=5,` +
         `tile=${COLUMNS}x1:padding=6:color=0x222222[row${i}]`
       );

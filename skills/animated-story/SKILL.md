@@ -1,0 +1,45 @@
+---
+name: animated-story
+description: Makes an animated short story with a beginning, a difficulty and a change, in paper-cutout or cartoon looks, rendered to MP4 with MotionStudio. Use when the user asks for an animated story, a tale or fable, a children's or bedtime story, or a short film with invented characters.
+---
+
+# Animated story
+
+A kind of video made with MotionStudio. **First read [the main skill](../motion-studio/SKILL.md) and follow all its steps**,
+approvals and sound rules included. This page only settles what it leaves open.
+
+## Choices
+
+| | |
+|---|---|
+| Preset | `storytelling` |
+| Style | `paper-cutout` |
+| Format | landscape |
+| Length | 45 to 75 seconds |
+
+```
+node <skill>/scripts/motionstudio.mjs create <name> --preset storytelling --style paper-cutout --format <format>
+```
+
+`<skill>` is the folder `motion-studio` beside this one. What the user asks for goes before these choices.
+
+## Shape
+
+1. Somebody wants something. Show it before the narrator says it.
+2. A difficulty that a kind trick or luck cannot remove.
+3. A choice that costs something, and changes them.
+4. A last quiet picture that rhymes with the first.
+
+## Craft
+
+- Few words. Take out each sentence that the picture already tells.
+- Let places carry the mood: `Environment` with its time and weather changes as the feeling changes.
+- Design the hero with `extendCharacter`: one clear shape and one colour that nothing else has.
+- Plan the music as part of the story, with one moment of near silence.
+
+Read [character-animation.md](../motion-studio/references/character-animation.md) and [audio-guidelines.md](../motion-studio/references/audio-guidelines.md) before you build.
+
+## Check as well
+
+- Do the pictures tell the story without the narration?
+- Is the hero easy to find in every still?

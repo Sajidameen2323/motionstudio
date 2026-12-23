@@ -1,6 +1,6 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { engineVersion, ID, PROJECTS, UserError } from "./paths.ts";
+import { engineVersion, ID, PROJECTS, prepareWorkspace, UserError } from "./paths.ts";
 
 export interface CreateOptions {
   id: string | undefined;
@@ -30,6 +30,7 @@ export const createProject = (
   if (!id || !ID.test(id)) {
     throw new UserError('Give a kebab-case name, for example "gravity-explained".');
   }
+  if (root === PROJECTS) prepareWorkspace();
   const directory = path.join(root, id);
   const there = existsSync(directory) ? readdirSync(directory) : [];
   if (there.some((name) => !name.endsWith(".md"))) {

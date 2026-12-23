@@ -2,6 +2,18 @@
 
 The engine version is recorded in each project's `project.json`. `ms validate` warns when it differs.
 
+## Skill 0.10.0 - 2026-12-23
+
+The repository is now an installable skill, for Claude Code, Codex and other agents. The engine is still 0.9.0.
+
+- Eight kinds of video as skills of their own, such as `motion-studio:2d-character` and `motion-studio:animated-explainer`
+- Projects, characters, renders and models live in a workspace outside the engine, `~/motion-studio` unless `MOTIONSTUDIO_WORKSPACE` says
+  otherwise. A checkout that already has a `projects/` folder goes on using it
+- The skill no longer changes the engine while it makes a video
+- `setup` installs what the engine needs. `check <project>` checks one video. `install.mjs codex` installs for Codex
+- The example projects are no longer in the repository. The code of `two-bombs` stays as an example of a serious film
+- **Fixed:** `ms still`, `preview` and `render` failed on Windows when FFmpeg could not find a font for the time labels
+
 ## 0.9.0 - 2026-12-22
 
 Serious 3D films with people, taken from `two-bombs`.

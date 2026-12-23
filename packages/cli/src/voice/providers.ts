@@ -5,7 +5,7 @@ import path from "node:path";
 import type { VoiceChoice } from "../../../engine/src/timeline/plan.ts";
 import { timeWords, wordsOf, type SpokenWord } from "../../../engine/src/timeline/speech.ts";
 import { changeSpeed, decodeAudio } from "../media.ts";
-import { ROOT, UserError } from "../paths.ts";
+import { CACHE, UserError, WORKSPACE } from "../paths.ts";
 import { pronounce } from "./accents.ts";
 import { loadChatterbox, type Speaker } from "./chatterbox.ts";
 import { join, tighten, trimSilence, voicedSpans, type Samples } from "./samples.ts";
@@ -59,15 +59,15 @@ export const kokoro = (): VoiceProvider => {
   const load = async () => {
     const { env } = await import("@huggingface/transformers");
     const { KokoroTTS } = await import("kokoro-js");
-    env.cacheDir = path.join(ROOT, ".cache/models");
+    env.cacheDir = path.join(CACHE, "models");
     return KokoroTTS.from_pretrained(KOKORO, { dtype: "q8", device: "cpu" });
   };
   let model: ReturnType<typeof load> | undefined;
   let cloner: ReturnType<typeof loadChatterbox> | undefined;
   const speakers = new Map<string, Promise<Speaker>>();
   const recordingOf = (like: string) => {
-    const file = path.resolve(ROOT, like);
-    if (!file.startsWith(ROOT + path.sep) || !existsSync(file)) throw new UserError(`The voice recording "${like}" does not exist inside the MotionStudio folder.`);
+    const file = path.resolve(WORKSPACE, like);
+    if (!file.startsWith(WORKSPACE + path.sep) || !existsSync(file)) throw new UserError(`The voice recording "${like}" does not exist inside ${WORKSPACE}.`);
     return file;
   };
   const settings = (choice: VoiceChoice): ReturnType<VoiceProvider["settings"]> => (choice.like === undefined ? {

@@ -9,7 +9,7 @@ import { createProject } from "./create.ts";
 import { inspectVideo, type RenderRecord } from "./inspect.ts";
 import { updateManifest } from "./manifest.ts";
 import { stillSheet } from "./media.ts";
-import { GALLERY, ID, OUT, projectDir, ROOT, UserError } from "./paths.ts";
+import { GALLERY, ID, OUT, projectDir, ROOT, UserError, WORKSPACE } from "./paths.ts";
 import { resolveRange } from "./plan.ts";
 import { withProject } from "./renderer.ts";
 import { checkProjectFiles } from "./validate.ts";
@@ -31,6 +31,9 @@ const HELP = `MotionStudio
   ms studio <project>                open the interactive preview
   ms gallery [preview]               render engine previews
   ms manifest [--check]              rebuild the engine catalogue
+
+  Projects, renders and downloaded models are in ${WORKSPACE}
+  Set MOTIONSTUDIO_WORKSPACE to use another folder
 
   preview and render: --scene <id>  or  --from <seconds> --to <seconds>
                       --scale <0.1-1> --concurrency <n>
@@ -70,7 +73,7 @@ const number = (name: "from" | "to" | "scale" | "concurrency" | "piece"): number
   return raw === undefined ? undefined : parse(name, raw);
 };
 
-const show = (file: string) => path.relative(ROOT, file).replaceAll("\\", "/");
+const show = (file: string) => path.relative(process.cwd(), file).startsWith("..") ? file : path.relative(process.cwd(), file).replaceAll("\\", "/");
 
 /** Prints findings and fails the command if any is an error. */
 const report = (findings: Finding[]): number => {

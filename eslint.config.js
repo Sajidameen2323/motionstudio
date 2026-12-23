@@ -43,9 +43,9 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   // Scripts that run in Node: the skill's, and helpers inside a project.
-  { files: ["skill/**/*.mjs", "projects/**/*.mjs"], languageOptions: { globals: { process: "readonly", console: "readonly", Buffer: "readonly", URL: "readonly" } } },
+  { files: ["skills/**/*.mjs", "projects/**/*.mjs"], languageOptions: { globals: { process: "readonly", console: "readonly", Buffer: "readonly", URL: "readonly" } } },
   {
-    files: ["packages/engine/**/*.{ts,tsx}", "projects/**/*.{ts,tsx}", "cast/**/*.{ts,tsx}"],
+    files: ["packages/engine/**/*.{ts,tsx}", "projects/**/*.{ts,tsx}", "cast/**/*.{ts,tsx}", "skills/**/*.{ts,tsx}"],
     ignores: ["**/tests/**"],
     plugins: { "@remotion": remotion, "react-hooks": reactHooks },
     rules: {

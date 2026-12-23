@@ -1,18 +1,21 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import ts from "typescript";
 import { afterAll, describe, expect, it } from "vitest";
 import { ENGINE, ROOT } from "../src/paths.ts";
 
-const SKILL = path.join(ROOT, "skill/motionstudio");
+const SKILLS = path.join(ROOT, "skills");
+const SKILL = path.join(SKILLS, "motion-studio");
+const kinds = readdirSync(SKILLS).filter((name) => name !== "motion-studio");
 const scratch = mkdtempSync(path.join(tmpdir(), "motionstudio-skill-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const main = readFileSync(path.join(SKILL, "SKILL.md"), "utf8");
 const references = readdirSync(path.join(SKILL, "references"));
 const pages = new Map([["SKILL.md", main], ...references.map((name) => [name, readFileSync(path.join(SKILL, "references", name), "utf8")] as const)]);
+const kindPages = new Map(kinds.map((name) => [name, readFileSync(path.join(SKILLS, name, "SKILL.md"), "utf8").replaceAll("\r\n", "\n")]));
 const { entries } = JSON.parse(readFileSync(path.join(ENGINE, "manifest.json"), "utf8")) as {
   entries: { name: string; options?: string[]; fields?: { name: string; type: string }[] }[];
 };
@@ -25,12 +28,15 @@ const run = (script: string, args: string[], env: Record<string, string> = {}) =
 
 describe("skill text", () => {
   it("follows the Agent Skills format", () => {
-    const [, head = ""] = /^---\n([\s\S]*?)\n---\n/.exec(main.replaceAll("\r\n", "\n")) ?? [];
-    expect(/^name: (.+)$/m.exec(head)?.[1]).toBe(path.basename(SKILL));
-    const description = /^description: (.+)$/m.exec(head)?.[1] ?? "";
-    expect(description.length).toBeGreaterThan(100);
-    expect(description.length).toBeLessThanOrEqual(1024);
-    expect(description).not.toMatch(/[<>]|: /);
+    for (const [name, text] of [["motion-studio", main.replaceAll("\r\n", "\n")] as const, ...kindPages]) {
+      const [, head = ""] = /^---\n([\s\S]*?)\n---\n/.exec(text) ?? [];
+      expect(/^name: (.+)$/m.exec(head)?.[1]).toBe(name);
+      expect(name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      const description = /^description: (.+)$/m.exec(head)?.[1] ?? "";
+      expect(description.length).toBeGreaterThan(100);
+      expect(description.length).toBeLessThanOrEqual(1024);
+      expect(description).not.toMatch(/[<>]|: /);
+    }
     expect(main.split("\n").length).toBeLessThan(500);
   });
 
@@ -40,9 +46,30 @@ describe("skill text", () => {
     expect(new Set(links.map((link) => path.basename(link)))).toEqual(new Set(references));
   });
 
+  it("lists every kind of video, and each leads to pages, a preset and a style that exist", () => {
+    const listed = [...main.matchAll(/\]\(\.\.\/([a-z0-9-]+)\/SKILL\.md\) \| .*`([a-z0-9-]+)` preset, `([a-z0-9-]+)` style/g)];
+    expect(listed.map(([, name]) => name).toSorted()).toEqual(kinds.toSorted());
+    const optionsOf = (name: string) => entries.find((entry) => entry.name === name)?.options ?? [];
+    for (const [, name = "", preset = "", style = ""] of listed) {
+      const text = kindPages.get(name) ?? "";
+      expect(text).toContain(`--preset ${preset} --style ${style} `);
+      expect(optionsOf("presets")).toContain(preset);
+      expect(optionsOf("styles")).toContain(style);
+      const links = [...text.matchAll(/\]\((\.\.\/[^)]+)\)/g)].map(([, link = ""]) => link);
+      expect(links).toContain("../motion-studio/SKILL.md");
+      for (const link of links) expect(existsSync(path.join(SKILLS, name, link)), `${name}: ${link}`).toBe(true);
+    }
+  });
+
+  it("is a plugin whose name is the namespace of the skills", () => {
+    const read = (file: string) => JSON.parse(readFileSync(path.join(ROOT, ".claude-plugin", file), "utf8")) as { name: string; plugins?: { name: string }[] };
+    expect(read("plugin.json").name).toBe("motion-studio");
+    expect(read("marketplace.json").plugins?.map(({ name }) => name)).toEqual(["motion-studio"]);
+  });
+
   it("names only parts that the engine has", () => {
     const known = new Set(entries.map(({ name }) => name));
-    for (const [page, text] of pages) {
+    for (const [page, text] of [...pages, ...kindPages]) {
       const prose = text.replaceAll(/```[\s\S]*?```/g, "");
       for (const [, name = ""] of prose.matchAll(/`<?((?:[A-Z][a-z]+\w*|use[A-Z]\w+))/g)) {
         if (["Cup", "Math", "Date", "Clock", "useFrame", "useId", "useMemo"].includes(name)) continue; // An example, what lint forbids, and React itself.
@@ -126,14 +153,34 @@ describe("skill scripts", { timeout: 30_000 }, () => {
     expect(run("motionstudio.mjs", ["--help"], { MOTIONSTUDIO_HOME: scratch })).toMatchObject({ status: 1 });
   });
 
+  it("keeps projects in a workspace outside the engine", () => {
+    const workspace = path.join(scratch, "work");
+    const env = { MOTIONSTUDIO_WORKSPACE: workspace };
+    expect(run("motionstudio.mjs", ["create", "demo", "--preset", "comedy"], env)).toMatchObject({ status: 0 });
+    for (const file of ["projects/demo/video.ts", "cast/dave.tsx", "node_modules/@motionstudio/engine/package.json"]) expect(existsSync(path.join(workspace, file)), file).toBe(true);
+    // An update of the skill moves the engine, and leaves a link that leads nowhere.
+    const link = path.join(workspace, "node_modules");
+    unlinkSync(link);
+    symlinkSync(path.join(scratch, "gone"), link, "junction");
+    const good = run("motionstudio.mjs", ["check", "demo"], env);
+    expect(good.output).toContain("PASS types");
+    expect(good.output).toContain("PASS lint");
+    writeFileSync(path.join(workspace, "projects/demo/scenes/Bad.tsx"), 'import { dave } from "../../../cast/dave";\nexport const wrong: number = dave.id;\nexport const luck = Math.random();\n');
+    const bad = run("motionstudio.mjs", ["check", "demo"], env);
+    expect(bad.status).toBe(1);
+    expect(bad.output).toContain("FAIL types");
+    expect(bad.output).toContain("Frames would flicker");
+  }, 90_000);
+
   it("installs as a link that still finds the engine, and never replaces anything", () => {
     const folder = path.join(scratch, "skills");
     expect(run("install.mjs", [folder]).output).toContain("Installed");
     expect(run("install.mjs", [folder]).output).toContain("Already installed");
-    const installed = spawnSync(process.execPath, [path.join(folder, "motionstudio/scripts/inspect-engine.mjs")], { cwd: scratch, encoding: "utf8" });
+    const installed = spawnSync(process.execPath, [path.join(folder, "motion-studio/scripts/inspect-engine.mjs")], { cwd: scratch, encoding: "utf8" });
     expect(installed.stdout).toContain("MotionStudio engine");
+    for (const kind of kinds) expect(existsSync(path.join(folder, kind, "SKILL.md")), kind).toBe(true);
     const taken = path.join(scratch, "taken");
-    mkdirSync(path.join(taken, "motionstudio"), { recursive: true });
+    mkdirSync(path.join(taken, "motion-studio"), { recursive: true });
     expect(run("install.mjs", [taken])).toMatchObject({ status: 1 });
   });
 });

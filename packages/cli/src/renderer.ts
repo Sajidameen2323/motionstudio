@@ -16,7 +16,7 @@ import { measureBalance, Recording, type Closest } from "./balance.ts";
 import { measureEnds, type Effect } from "./ends.ts";
 import type { Finding } from "./analyse.ts";
 import { decodeAudio, joinPieces, levelSound, probe } from "./media.ts";
-import { ENGINE, engineVersion, ROOT, UserError } from "./paths.ts";
+import { CACHE, ENGINE, engineVersion, prepareWorkspace, ROOT, UserError, WORKSPACE } from "./paths.ts";
 import { splitRange, type Range } from "./plan.ts";
 
 const GB = 1024 ** 3;
@@ -115,8 +115,9 @@ const fingerprint = (bundled: string, settings: unknown): string => {
 };
 
 const open = async (directory: string) => {
+  prepareWorkspace();
   await ensureBrowser();
-  const cache = path.join(ROOT, ".cache");
+  const cache = CACHE;
   mkdirSync(cache, { recursive: true });
   // An interrupted run leaves its bundle behind. After a day, no run can still be using it.
   for (const name of readdirSync(cache).filter((entry) => entry.startsWith("bundle-"))) {
@@ -151,7 +152,7 @@ const open = async (directory: string) => {
       const found = compositions.find((composition) => composition.id === id);
       if (found) return found;
       throw new UserError(
-        `No video "${id}" in ${path.relative(ROOT, directory)}. Found: ${compositions.map((c) => c.id).join(", ")}.`,
+        `No video "${id}" in ${path.relative(WORKSPACE, directory)}. Found: ${compositions.map((c) => c.id).join(", ")}.`,
       );
     };
 

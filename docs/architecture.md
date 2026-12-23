@@ -154,7 +154,14 @@ never picks up old ones. Sound is made in one go and added at the end.
 
 ## The skill
 
-`skill/motionstudio` knows how to make a video, not what the engine contains. For that it reads
+The repository is a plugin: `.claude-plugin` names it, and `skills/` holds the main skill, `motion-studio`, and one small skill
+for each kind of video. Those only settle preset, style and shape, and send the reader to the main skill for everything else.
+
+The user's work is kept apart in the workspace: projects, characters, renders and downloaded models. An update of the plugin replaces
+its folder, so nothing of the user's may be in there. `prepareWorkspace` in `packages/cli/src/paths.ts` makes the workspace and links its
+`node_modules` to the engine's, so that projects find the engine and there is a single React.
+
+`skills/motion-studio` knows how to make a video, not what the engine contains. For that it reads
 `packages/engine/manifest.json` through `inspect-engine.mjs`, and it works through the `ms` command. These two are its only
 links to the engine, so either side can change alone. Its scripts are plain JavaScript without dependencies.
 

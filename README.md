@@ -1,41 +1,59 @@
 # MotionStudio
 
-A reusable animation engine, with a command-line tool for checking and rendering videos. It is
-designed to be driven by AI coding agents.
-
-Status: all seven milestones are complete. See [ROADMAP.md](ROADMAP.md) for what exists and what does not.
-
-## See what it can do
-
-Render a demonstration with `pnpm ms render <name>`. Each folder in `projects/` has its storyboard.
-
-| Project | Kind | Length |
-|---|---|---|
-| `smart-kettle` | Character comedy | 35 s, landscape |
-| `why-astronauts-float` | Science explainer | 52 s, landscape |
-| `all-the-water` | Animated infographic | 39 s, vertical |
-| `motionstudio-launch` | 3D motion graphics | 24 s, landscape |
-| `little-lighthouse` | Short story | 55 s, landscape |
-
-## Use it through Claude
-
-The skill in `skill/motionstudio` teaches Claude to plan, build, check and render videos with this engine.
-Make it available in every Claude Code session:
-
-```
-node skill/motionstudio/scripts/install.mjs
-```
-
-Start a new session and ask, for example: "Make a 30-second vertical video about why cats purr." Claude shows you a
-storyboard first. The command adds a link, so the skill is always the version in this folder. To remove it, delete the
-link `motionstudio` in `.claude/skills` in your home folder. If you move this folder, remove the link and install again.
+A skill that lets a coding agent make animated videos, from idea to finished MP4. It works in Claude Code, Codex and other agents that
+read [Agent Skills](https://agentskills.io). The animation engine and the command that renders are part of it.
 
 ## Requirements
 
-- Node 24 or later, and pnpm 10
+- Node 24 or later
 - FFmpeg and ffprobe on the PATH
 
 Remotion downloads its own headless Chrome the first time you render.
+
+## Install
+
+**Claude Code**, as a plugin:
+
+```
+/plugin marketplace add Sajidameen2323/motionstudio
+/plugin install motion-studio@motionstudio
+```
+
+**Codex**, or Claude Code from a checkout:
+
+```
+git clone https://github.com/Sajidameen2323/motionstudio
+cd motionstudio
+node skills/motion-studio/scripts/motionstudio.mjs setup
+node skills/motion-studio/scripts/install.mjs codex
+```
+
+Leave out `codex` for Claude Code, or give the skills folder of another agent instead. This adds links, so do not move the checkout
+afterwards. Start a new session of your agent.
+
+## Use
+
+Ask, for example: "Make a 30-second vertical video about why cats purr." The agent shows you a storyboard first. Or choose the kind of video:
+
+| Claude Code | Codex | Makes |
+|---|---|---|
+| `/motion-studio:animated-explainer` | `$animated-explainer` | One question answered with moving diagrams |
+| `/motion-studio:2d-character` | `$2d-character` | Cartoon characters who talk and act |
+| `/motion-studio:whiteboard-lesson` | `$whiteboard-lesson` | A lesson drawn step by step |
+| `/motion-studio:infographic` | `$infographic` | Charts and numbers that tell a story |
+| `/motion-studio:kinetic-typography` | `$kinetic-typography` | Words that move with voice or music |
+| `/motion-studio:motion-graphics` | `$motion-graphics` | Launches, adverts, logos and openers |
+| `/motion-studio:animated-story` | `$animated-story` | An invented short story |
+| `/motion-studio:documentary-film` | `$documentary-film` | A serious film about something real |
+| `/motion-studio:motion-studio` | `$motion-studio` | Anything else |
+
+## Where your videos are
+
+In a workspace apart from the skill, so that updates never touch them: `motion-studio` in your home folder, with `projects/`, `out/` for renders
+and `cast/` for your characters. Set `MOTIONSTUDIO_WORKSPACE` to use another folder. A checkout that has a `projects/` folder of its own uses that,
+and git ignores it.
+
+The rest of this page is for using the engine by hand, from a checkout.
 
 ## Make a video
 
@@ -63,7 +81,7 @@ pnpm ms create my-video --preset comedy
 | `motion-graphics` | `motion-graphics` |
 
 Any preset works with any style. The others are `minimal-vector`, `isometric`, `infographic` and
-`kinetic`. Render `projects/style-test` to see the same scene in all ten.
+`kinetic`. `pnpm ms gallery styles` draws the same scene in all ten.
 
 ## Add a voice
 
@@ -131,8 +149,6 @@ const fall = bakePhysics({ seconds: 4, bodies: [floor, ball] });
 <Scene3D shots={[{ at: 0, position: [0, 2, 10] }]}><Text3D>HELLO</Text3D></Scene3D>
 ```
 
-`projects/night-sky-test` uses all of them together.
-
 ## Add charts and labels
 
 ```tsx
@@ -170,11 +186,11 @@ example. It is generated from the source, and `pnpm check` fails if it is out of
 |---|---|
 | `packages/engine` | Reusable animation code, gallery and manifest |
 | `packages/cli` | The `ms` command |
-| `projects/<name>` | One video: storyboard, scenes and assets |
-| `skill/motionstudio` | The Claude skill: instructions, references and scripts |
-| `cast` | Your own characters, shared by all projects |
+| `skills/motion-studio` | The main skill: instructions, references, scripts and an example film |
+| `skills/<kind>` | One kind of video each |
+| `.claude-plugin` | Makes the repository a plugin for Claude Code |
+| `cast` | Characters that every new workspace starts with |
 | `docs` | Architecture and the reasons behind key decisions |
-| `out` | Renders. Not in version control |
 
 ## Check changes
 

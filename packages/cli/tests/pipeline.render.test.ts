@@ -1,88 +1,59 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
+import { createProject, templates } from "../src/create.ts";
 import { inspectVideo } from "../src/inspect.ts";
 import { decodeAudio } from "../src/media.ts";
-import { GALLERY, OUT, PROJECTS } from "../src/paths.ts";
+import { GALLERY, PROJECTS, ROOT } from "../src/paths.ts";
 import { withProject } from "../src/renderer.ts";
 
-const directory = path.join(OUT, "tests");
-const hash = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
+const directory = path.join(ROOT, "out/tests");
 const pixels = (file: string) =>
   execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 2 ** 27 });
 
-it("renders the same frame identically, whatever was rendered before it", async () => {
-  await withProject(path.join(PROJECTS, "foundation-test"), async (project) => {
-    const still = (frame: number, name: string) =>
-      project.still("foundation-test", frame, path.join(directory, `${name}.png`), 0.5);
-    const first = hash(await still(40, "first"));
-    await still(250, "other");
-    expect(hash(await still(40, "second"))).toBe(first);
-  });
-});
+const made = path.join(directory, "projects");
+/** A new project from the examples of a preset, so the tests also prove that those render. */
+const fresh = (preset: string) => {
+  rmSync(path.join(made, `test-${preset}`), { recursive: true, force: true });
+  return createProject({ id: `test-${preset}`, format: "landscape", preset }, made);
+};
+const largestStep = (a: Buffer, b: Buffer) => a.reduce((most, value, i) => Math.max(most, Math.abs(value - (b[i] ?? 0))), 0);
 
-// The graphics card may round a pixel up or down by one step of 255, which nobody can see.
-it("renders the same 3D, physics and weather frame again, whatever was rendered before it", async () => {
-  await withProject(path.join(PROJECTS, "night-sky-test"), async (project) => {
-    for (const frame of [90, 480, 720]) {
-      const still = (at: number, name: string) =>
-        project.still("night-sky-test", at, path.join(directory, `${name}.png`), 0.5);
-      const first = pixels(await still(frame, "first"));
-      const other = pixels(await still(frame + 60, "other"));
-      const second = pixels(await still(frame, "second"));
-      const largest = (a: Buffer, b: Buffer) => a.reduce((most, value, i) => Math.max(most, Math.abs(value - (b[i] ?? 0))), 0);
-      expect(second.length).toBe(first.length);
-      expect(largest(first, second), `frame ${frame}`).toBeLessThanOrEqual(2);
-      expect(largest(first, other), `frame ${frame} against another`).toBeGreaterThan(50);
-    }
-  });
-});
-
-it("renders every style's frame again exactly, whatever was rendered before it", async () => {
-  await withProject(path.join(PROJECTS, "style-test"), async (project) => {
-    const { scenes } = project.planOf("style-test");
-    const middles = scenes.map(({ from, durationInFrames }) => from + Math.floor(durationInFrames / 2));
-    const still = async (frame: number, name: string) => pixels(await project.still("style-test", frame, path.join(directory, `${name}.png`), 0.25));
+// The graphics card rounds some pixels up or down now and then, by at most 3 steps of 255 in what we measured. Nobody can see that.
+it.each(templates())("renders the frames of a new %s project again exactly, whatever was rendered before them", async (preset) => {
+  await withProject(fresh(preset), async (project) => {
+    const id = `test-${preset}`;
+    const middles = project.planOf(id).scenes.map(({ from, durationInFrames }) => from + Math.floor(durationInFrames / 2));
+    const still = async (frame: number, name: string) => pixels(await project.still(id, frame, path.join(directory, `${name}.png`), 0.25));
     const first: Buffer[] = [];
-    for (const frame of middles) first.push(await still(frame, "style-first"));
+    for (const frame of middles) first.push(await still(frame, "first"));
     // Backwards, so that every frame follows a different one.
     for (const [i, frame] of [...middles.entries()].reverse()) {
-      const again = await still(frame, "style-again");
-      const largest = again.reduce((most, value, at) => Math.max(most, Math.abs(value - (first[i]?.[at] ?? 0))), 0);
-      expect(largest, `style ${scenes[i]?.id}`).toBeLessThanOrEqual(2);
+      expect(largestStep(await still(frame, "again"), first[i] ?? Buffer.alloc(0)), `frame ${frame}`).toBeLessThanOrEqual(4);
     }
+    expect(largestStep(first[0] ?? Buffer.alloc(0), first[1] ?? Buffer.alloc(0))).toBeGreaterThan(50);
   });
 });
 
-it("joins a video rendered in pieces without losing a frame", async () => {
+it("joins a range across a transition, rendered in pieces, without losing a frame", async () => {
   const output = path.join(directory, "pieces.mp4");
-  const id = "night-sky-test";
-  const record = await withProject(path.join(PROJECTS, id), async (project) => {
-    const range = { from: 560, to: 640 };
+  const id = "test-motion-graphics";
+  const record = await withProject(fresh("motion-graphics"), async (project) => {
+    const plan = project.planOf(id);
+    const range = { from: 90, to: 170 };
     await project.render(id, { range, scale: 0.25, crf: 28, output, pieceFrames: 27 });
-    return { plan: project.planOf(id), range, scale: 0.25 };
-  });
-  const { info, findings } = await inspectVideo(output, record);
-  expect(info).toMatchObject({ frames: 80, fps: 30, hasAudio: true });
-  expect(findings.filter(({ level }) => level === "error")).toEqual([]);
-});
-
-it("renders a range across a transition that passes inspection", async () => {
-  const output = path.join(directory, "range.mp4");
-  const record = await withProject(path.join(PROJECTS, "foundation-test"), async (project) => {
-    const plan = project.planOf("foundation-test");
-    const range = { from: 180, to: 225 };
-    await project.render("foundation-test", { range, scale: 0.25, crf: 28, output });
     return { plan, range, scale: 0.25 };
   });
   const { info, findings } = await inspectVideo(output, record);
-  expect(info).toMatchObject({ width: 480, height: 270, fps: 30, frames: 45 });
+  expect(info).toMatchObject({ width: 480, height: 270, frames: 80, fps: 30, hasAudio: true });
   expect(findings.filter(({ level }) => level === "error")).toEqual([]);
 });
 
-it("reports what the scenes play, also when it renders in pieces", async () => {
+// These two need recorded sound, which is not in the repository. They run where the projects are.
+const has = (id: string) => existsSync(path.join(PROJECTS, id, "index.ts"));
+
+it.runIf(has("vanished-sea"))("reports what the scenes play, also when it renders in pieces", async () => {
   const id = "vanished-sea";
   const balance = await withProject(path.join(PROJECTS, id), async (project) => {
     const scene = project.planOf(id).scenes.find((entry) => entry.id === "salt");
@@ -105,7 +76,7 @@ it("renders every gallery preview", async () => {
   });
 });
 
-it("plays narration at the planned moment, at a safe level", async () => {
+it.runIf(has("motion-library-test"))("plays narration at the planned moment, at a safe level", async () => {
   const id = "motion-library-test";
   const output = path.join(directory, "narration.mp4");
   const project = path.join(PROJECTS, id);

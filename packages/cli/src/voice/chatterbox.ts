@@ -5,12 +5,12 @@ import type { ReadableStream } from "node:stream/web";
 import { pipeline } from "node:stream/promises";
 import { InferenceSession, Tensor } from "onnxruntime-node";
 import { decodeAudio } from "../media.ts";
-import { ROOT, UserError } from "../paths.ts";
+import { CACHE, UserError } from "../paths.ts";
 import type { Samples } from "./samples.ts";
 
 /** Speaks like a recording does, accent included. MIT licence, runs on this computer. */
 const MODEL = "ResembleAI/chatterbox-turbo-ONNX";
-const FOLDER = path.join(ROOT, ".cache/models", MODEL);
+const FOLDER = path.join(CACHE, "models", MODEL);
 const PARTS = ["speech_encoder", "embed_tokens", "language_model", "conditional_decoder"] as const;
 type Part = (typeof PARTS)[number];
 
@@ -71,7 +71,7 @@ export interface Cloner {
 export const loadChatterbox = async (): Promise<Cloner> => {
   for (const part of PARTS) for (const end of ["onnx", "onnx_data"]) await download(`onnx/${part}_q4.${end}`);
   const { AutoTokenizer, env } = await import("@huggingface/transformers");
-  env.cacheDir = path.join(ROOT, ".cache/models");
+  env.cacheDir = path.join(CACHE, "models");
   const tokenizer = await AutoTokenizer.from_pretrained(MODEL);
   const sessions = new Map<Part, InferenceSession>();
   const session = async (part: Part) => {

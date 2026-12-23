@@ -1,0 +1,11 @@
+{
+  "name": "motionstudio",
+  "owner": { "name": "Sajid Ahmed" },
+  "plugins": [
+    {
+      "name": "motion-studio",
+      "source": "./",
+      "description": "Makes animated videos in code, from idea to finished MP4."
+    }
+  ]
+}

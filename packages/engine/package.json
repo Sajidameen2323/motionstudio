@@ -6,7 +6,8 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./manifest.json": "./manifest.json"
+    "./manifest.json": "./manifest.json",
+    "./sounds/*": "./sounds/*"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders": "5.3.1",
