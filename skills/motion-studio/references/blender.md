@@ -17,9 +17,10 @@ Ask this in the storyboard. Blender costs minutes to hours where the engine take
 |---|---|
 | Boxes, balls, letters, logos, simple products | The engine: `Solid`, `Extrude`, `Text3D` |
 | Streets, rooms, people, haze and film light | The engine: `Film3D`, `Builder`, `Figure` |
-| Flat drawings, charts | The engine. 3D would not make them better |
+| Flat drawings, charts, hand-drawn styles | The engine. 3D would not make them better |
 | Characters who talk | The engine. `cast` sculpts them from their design, see [character-animation.md](character-animation.md) |
 | **A shape of its own:** rounded, cut out, bent, with many parts, or a model file of the user | Blender makes a **model**, `Model3D` shows it |
+| **A thing that comes apart** into parts with shapes of their own | Blender makes the parts, the scene moves them: "Taking a thing apart" |
 | **Glass, liquid, real reflections, soft light from lamps, cloth, smoke, thousands of pieces, a camera through a lens** | Blender renders a **shot**, `Footage` plays it |
 
 Prefer a model to a shot: it renders at once, follows the words by itself when the voice changes, and you can still move the camera. Often one shot of three seconds, the payoff, is
@@ -132,6 +133,97 @@ export const Drop = () => (
 - **`look="flat"`** in `ms.reset` keeps colours exactly as written, for flat styles. The default is softer, like film.
 - **Text, labels and captions stay in the engine.** They must be sharp, and change without a new render.
 - **Sound is not in it.** Add it in the scene.
+
+## Taking a thing apart
+
+An exploded view, for a breakdown or to show how something works. Blender makes the parts, closed as in life, each one an object with its own name. The scene moves them, so
+the timing follows the words. Parts that are only boxes and cylinders do not need Blender: move a `Solid` in the same way.
+
+```python
+import math
+import bpy
+import motionstudio as ms
+
+ms.reset()
+
+
+def turned(name, height, outline, material, sides=96):
+    """A round part: `outline` is (radius, height) from the axis at the bottom, along the outside, to the axis at the top."""
+    points = [(r * math.cos(2 * math.pi * k / sides), r * math.sin(2 * math.pi * k / sides), z) for r, z in outline for k in range(sides)]
+    faces = [(i * sides + k, i * sides + (k + 1) % sides, (i + 1) * sides + (k + 1) % sides, (i + 1) * sides + k)
+             for i in range(len(outline) - 1) for k in range(sides)]
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(points, [], faces)
+    part = bpy.data.objects.new(name, mesh)
+    part.location.z = height
+    bpy.context.scene.collection.objects.link(part)
+    ms.give(part, material, smooth=True)
+    mesh.set_sharp_from_angle(angle=0.7)
+    return part
+
+
+dark = ms.material("Dark", "#2B2F3A", rough=0.45)
+black = ms.material("Black", "#15171C", rough=0.6)
+steel = ms.material("Steel", "#C9CED6", rough=0.25, metal=1)
+green = ms.material("Green", "#1E7F5C", rough=0.5)
+orange = ms.material("Orange", "#F28C28", rough=0.4)
+
+turned("Shell", 0, [(0.001, 0), (0.46, 0), (0.5, 0.04), (0.5, 0.36), (0.46, 0.36), (0.46, 0.05), (0.001, 0.05)], dark)
+turned("Battery", 0.06, [(0.001, 0), (0.34, 0), (0.36, 0.02), (0.36, 0.07), (0.34, 0.09), (0.001, 0.09)], orange)
+board = turned("Board", 0.17, [(0.001, 0), (0.42, 0), (0.42, 0.02), (0.001, 0.02)], green)
+for x, y, size in ((0, 0, 0.18), (0.24, 0.1, 0.1), (-0.22, -0.14, 0.12), (0.05, -0.27, 0.09)):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, 0.035))
+    chip = bpy.context.object
+    chip.scale, chip.parent = (size, size, 0.03), board
+    ms.give(chip, black)
+turned("Driver", 0.22, [(0.001, 0), (0.2, 0), (0.2, 0.05), (0.4, 0.11), (0.42, 0.13), (0.38, 0.13), (0.12, 0.06), (0.08, 0.09), (0.001, 0.1)], steel)
+turned("Grille", 0.36, [(0.001, 0), (0.5, 0), (0.5, 0.03), (0.46, 0.06), (0.3, 0.08), (0.001, 0.09)], dark)
+
+ms.model("speaker")
+```
+
+```tsx
+import { asset, Backdrop, Callout, Model3D, motionAt, Scene3D, screenPointAt, Stage, useClock, useCue, useFormat, type Shot3D } from "@motionstudio/engine";
+
+const shots: Shot3D[] = [{ at: 0, position: [0, 2, 3.4], target: [0, 0.25, 0] }, { at: 1.6, position: [0, 2.4, 6.4], target: [0, 1.1, 0] }];
+/** From the outside in. `lift`: how far it goes up. `edge`: where its label points when the thing is closed. */
+const PARTS = [
+  { name: "Grille", lift: 1.9, edge: [0.48, 0.4, 0] },
+  { name: "Driver", lift: 1.4, edge: [-0.4, 0.34, 0] },
+  { name: "Board", lift: 0.95, edge: [0.42, 0.18, 0] },
+  { name: "Battery", lift: 0.5, edge: [-0.36, 0.1, 0] },
+] as const;
+
+export const Speaker = () => {
+  const { time } = useClock();
+  const format = useFormat();
+  const opens = useCue("opens");
+  const named = [undefined, useCue("driver"), useCue("board"), useCue("battery")];
+  const parts = PARTS.map(({ name, lift, edge: [x, y, z] }, i) => {
+    const up = lift * motionAt(time, { from: 0, to: 1, at: opens + i * 0.08, duration: 0.8, ease: "glide" });
+    return { name, up, side: Math.sign(x), label: screenPointAt(time, shots, [x, y + up, z], format) };
+  });
+  return (
+    <>
+      <Backdrop />
+      <Scene3D floor={0} shots={shots}>
+        <Model3D src={asset("blender/speaker.glb")} parts={Object.fromEntries(parts.map(({ name, up }) => [name, { move: [0, up, 0] as const }]))} />
+      </Scene3D>
+      <Stage background="transparent">
+        {parts.map(({ name, side, label }, i) => named[i] === undefined ? null : (
+          <Callout key={name} x={label.x} y={label.y} at={named[i]} offset={[side * 110, -50]}>{name}</Callout>
+        ))}
+      </Stage>
+    </>
+  );
+};
+```
+
+- **Whatever is farthest out goes first and farthest.** Then nothing passes through anything.
+- **Small things that belong to a part** (chips, screws) are its children: `chip.parent = board`. They go along with it.
+- **One number moves part and label,** so the label never slides off. Closing again is the same number back to 0.
+- **Origins of the parts do not matter** while they only move. A part that also turns needs its origin on its axis.
+- **A model file of the user** may be a single piece. Look at its names first. In Blender, "separate by loose parts" often divides it: `bpy.ops.mesh.separate(type="LOOSE")` in edit mode.
 
 ## The helper
 

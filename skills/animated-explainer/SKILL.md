@@ -34,7 +34,7 @@ Fill it with what [attention.md](../motion-studio/references/attention.md) asks 
 
 ## Craft
 
-- A machine, an organ or an object with real parts: build it in Blender as a model and take it apart with `parts`, if Blender is there.
+- A machine, an organ or an object with real parts: take it apart, as "Taking a thing apart" in [blender.md](../motion-studio/references/blender.md) shows. Simple parts are `Solid`. Parts with shapes of their own come from Blender, if Blender is there.
 - Draw the mechanism itself, large. `Callout` names a part at the word that names it, `Camera` goes to the part being explained.
 - Something with depth, such as a planet or a machine, works better in `Scene3D` with the style `3d-motion`. Systems and cities work well in `isometric`.
 - A character is a guide, not the subject: at the edge of the frame, looking at what is explained.

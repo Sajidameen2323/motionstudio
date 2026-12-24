@@ -27,7 +27,7 @@ export const video = defineVideo({
   preset: "science",
   style: "paper-cutout", // optional: replaces the preset's
   captions: true, // optional, like music: the preset decides otherwise
-  music: { src: tracks.romp, volume: 0.38 },
+  music: { src: tracks.romp },
   voice,
   voices: { bea: { kokoro: "af_bella" } },
   scenes: [

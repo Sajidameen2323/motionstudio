@@ -1,6 +1,6 @@
 ---
 name: motion-studio
-description: Makes animated videos in code with the MotionStudio engine, from idea to finished MP4. Covers cartoon characters that talk and act, explainers, whiteboard lessons, animated infographics and charts, kinetic typography, 3D and 2D motion graphics, serious 3D films with sculpted human figures, isometric, paper-cutout and cinematic stories, anime-style game lore, with voice, music, captions and sound effects, in landscape, vertical or square. Use when the user asks to make, plan, storyboard, edit, fix or render an animated video, reel, short, explainer, advert, cartoon or animated story, or mentions MotionStudio or one of its projects.
+description: Makes animated videos in code with the MotionStudio engine, from idea to finished MP4. Covers cartoon characters that talk and act, explainers, whiteboard lessons, animated infographics and charts, kinetic typography, 3D and 2D motion graphics, product breakdowns, serious 3D films with sculpted human figures, isometric, paper-cutout and cinematic stories, anime-style game lore, with voice, music, captions and sound effects, in landscape, vertical or square. Use when the user asks to make, plan, storyboard, edit, fix or render an animated video, reel, short, explainer, advert, cartoon or animated story, or mentions MotionStudio or one of its projects.
 ---
 
 # MotionStudio
@@ -47,6 +47,7 @@ Each kind has a page that settles preset, style, format, story shape and extra c
 | [infographic](../infographic/SKILL.md) | Animated infographic: `educational` preset, `infographic` style |
 | [kinetic-typography](../kinetic-typography/SKILL.md) | Kinetic typography: `motion-graphics` preset, `kinetic` style |
 | [motion-graphics](../motion-graphics/SKILL.md) | Motion graphics promo: `motion-graphics` preset, `motion-graphics` style |
+| [product-breakdown](../product-breakdown/SKILL.md) | A product that comes apart in 3D: `motion-graphics` preset, `3d-motion` style |
 | [animated-story](../animated-story/SKILL.md) | Animated story: `storytelling` preset, `paper-cutout` style |
 | [documentary-film](../documentary-film/SKILL.md) | Documentary film: `documentary` preset, `cinematic` style |
 | [game-lore](../game-lore/SKILL.md) | Lore of a video game, drawn as anime: `lore` preset, `anime` style |
@@ -114,7 +115,7 @@ Read the reference for what the scene needs:
 | Characters, and above all characters that use or touch anything | [character-animation.md](references/character-animation.md) |
 | Anime art, or characters and places of a game | [anime-art.md](references/anime-art.md) |
 | Serious 3D: human figures, crowds, film light, your own shapes and shaders | [figures-and-film.md](references/figures-and-film.md) |
-| A 3D shape the engine does not have, a model file, glass, liquid, real reflections, or a shot that has to look photographed | [blender.md](references/blender.md) |
+| A 3D shape the engine does not have, a model file, a thing that comes apart, glass, liquid, real reflections, or a shot that has to look photographed | [blender.md](references/blender.md) |
 | A camera move, parallax or 3D | [camera-system.md](references/camera-system.md) |
 | A style to choose, mix or change | [visual-styles.md](references/visual-styles.md) |
 | Voice, music or sound effects | [audio-guidelines.md](references/audio-guidelines.md) |
@@ -141,7 +142,7 @@ need checking, and anything that did not turn out as planned.
 
 These hold in every video. Sound is planned with the story, in the storyboard: what the viewer should feel, then the sound that does it. [audio-guidelines.md](references/audio-guidelines.md) says how.
 
-- **The voice comes first.** While someone speaks, background (wind, sea, rain, a crowd) stays at least 20 dB below the voice, and music 8 to 12 dB.
+- **The voice comes first.** While someone speaks, background (wind, sea, rain, a crowd) stays at least 20 dB below the voice, and music about 10 dB. The engine measures and sets the music: give it no `volume`.
 - **Background goes in `Ambience`, events go in `Sound`.** `Ambience` fades and moves below speech by itself. A long noise in `Sound` does not.
 - **Music is heard.** A film has music, not a rumour of it: over 16 dB below the voice nobody hears it, and phones play next to nothing below
   170 Hz. Carry it with notes in the middle range, and let it rise in every gap.

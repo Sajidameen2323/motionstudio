@@ -218,7 +218,7 @@ Three jobs, one place for each. When two sounds want the same place at the same 
 |---|---|---|---|
 | Voice | The reference. Everything is set against it | 150 to 5000 Hz, clearest at 2000 to 4000 | Whenever somebody speaks |
 | Effects | About 6 dB below under speech, equal alone, up to 6 dB above for the one big hit | Short, in the gaps between words | On the action |
-| Music | 8 to 12 dB below under speech, up to equal without | Moving part at 200 to 2000 Hz, away from the clearest range of the voice | Between the lines |
+| Music | About 10 dB below under speech, 5 dB more without. Always there | Moving part at 200 to 2000 Hz, away from the clearest range of the voice | Between the lines |
 | Place | 20 dB or more below | Mostly below 400 Hz | Never |
 
 - **At most two or three things at a time.** The film editor Walter Murch worked by a rule of two and a half: with more layers of one kind, the ear hears a mass and no parts.
@@ -226,16 +226,22 @@ Three jobs, one place for each. When two sounds want the same place at the same 
 - **Mix in this order:** voice alone until each word is clear. Then the big moment, as loud as it may be. Then the effects. Music last, up until it is felt and still not in
   the way. Then take one thing out.
 - **Move before you turn up.** An effect that cannot be heard under a word belongs in the gap 0.2 seconds later, with its picture, not 6 dB louder.
+- **Music never disappears.** A tune that sinks to nothing at each sentence and jumps back sounds like a fault, and the film loses its pulse. Leave the level to the engine:
+  it measures each line and keeps the music 10 dB below the voice, and holds it steady in short pauses. For a calm lesson or older listeners `under: 13`, for a fast reel `under: 8`.
+- **An effect does not push the music away.** It gets its place by timing and pitch: in a gap, on a beat, where the music is thin. `preview` and `render` warn when a hit is so loud
+  that everything else dips with it. Only one moment of the film may stop the music, and that is a `hush`, on purpose.
 - **Loud is a budget.** The loudest second belongs to the payoff. Write down which second it is. `preview` and `render` print the loudest effects: is it at the top?
 - **Music with much in the range of the voice** (guitars, singing, bright pads) covers words even when it is quiet. Choose something without a singer, or
-  make room in the user's own file: `ffmpeg -i song.mp3 -af "highpass=f=40,equalizer=f=2800:t=q:w=0.9:g=-5" public/song.wav`.
+  write `makeRoom: 6` in `music`: it takes 6 dB out of exactly that range, only while someone speaks. Better than turning the whole track down. Not needed for `ember` or `dusk`.
+- **A voice belongs to its place.** `space: "hall"` on a scene gives its characters the echo of a `room`, a `hall` or a `cave`. The narrator stays outside. Use it where the place matters:
+  a church, a tunnel, an empty house. Never under fast talk, and not in every scene. One line can differ: `space: "none"`, or `"cave"` for a thought or a memory.
 - **Everything has to pass three listeners:** a phone on a table (are the hits still there without bass?), earphones (does anything hurt?), and no sound at all (do captions and
   pictures carry it?). You can only plan for them. Ask the user to try the first two.
 
 ## Music
 
-`show tracks` lists the built-in ones, and "Casting" says which story each is for. In `video.ts`: `music: { src: tracks.dusk, volume: 0.38 }`. The music becomes quieter under speech by itself. With narration start
-at a `volume` of 0.38 (`dusk`: 0.5, because much of it is low), then follow what `validate` says. It warns if the music covers the voice, and if nobody would hear it. Use `music: false` if the mood needs silence. The user's own music goes through `asset("song.mp3")`, if they may use it.
+`show tracks` lists the built-in ones, and "Casting" says which story each is for. In `video.ts`: `music: { src: tracks.dusk }`, without a `volume`. `validate`, `preview` and `render` then measure track and voice and set the level, see "The mix".
+Studio plays a guess. Write `volume` and `duckTo` only for a score that has its own loud and quiet parts: that turns the measuring off, and `validate` warns if the music covers the voice, or if nobody would hear it. Use `music: false` if the mood needs silence. The user's own music goes through `asset("song.mp3")`, if they may use it.
 
 `pulse` has a beat every 0.5 seconds. Place hits on it, and count from the start of the **video**: a scene starts at the sum of the earlier
 scenes minus their transitions. `validate <name>` prints each start.
@@ -283,5 +289,7 @@ instruments and the level of each part against the voice, and `finish` writes th
 
 Checked in December 2026. Growing sounds draw and hold attention: [experiment with looming sounds](https://pmc.ncbi.nlm.nih.gov/articles/PMC6345893), with simple tones, not films. TikTok reports that 88% of
 its users call sound essential ([its own study with Kantar](https://ads.tiktok.com/business/id/blog/kantar-report-how-brands-are-making-noise-and-driving-impact-with-sound-on-tiktok)), and in a survey of 2019 most people in the
-United States watched videos on phones without sound ([summary](https://www.3playmedia.com/blog/verizon-media-and-publicis-media-find-viewers-want-captions/)). Both are true of somebody, so plan for both. Murch's rule is a working habit
+United States watched videos on phones without sound ([summary](https://www.3playmedia.com/blog/verizon-media-and-publicis-media-find-viewers-want-captions/)). Both are true of somebody, so plan for both. How far below the voice: in a listening test with 22 people,
+commentary needed at least 10 dB over music and 15 dB over ambience, tastes differed widely, and people who are not sound engineers wanted about 4 dB more ([Torcoli and others, 2019](https://salford-repository.worktribe.com/OutputFile/1489990)).
+Slow returns against pumping are common advice of sound engineers ([Sound on Sound](https://www.soundonsound.com/techniques/duck-tales)). No study was found for `makeRoom`: it is craft. Murch's rule is a working habit
 ([on his rules](https://wrightonfilm.com/2010/10/28/rules-and-anarchy/)). Levels and tables here are craft and what the tools of this skill measure.

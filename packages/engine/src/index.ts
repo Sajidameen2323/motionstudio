@@ -94,6 +94,8 @@ export { Ambience, Sound } from "./audio/sound";
 export type { AmbienceProps, SoundProps } from "./audio/sound";
 export { sounds, tracks } from "./audio/library";
 export type { SoundName } from "./audio/library";
+export { spaces } from "./audio/mix";
+export type { SpaceName } from "./audio/mix";
 export { actions, performanceAt } from "./characters/acting";
 export type { ActionName, Beat, FacingName, LookName, Performance, Reach } from "./characters/acting";
 export type { BodyPlace } from "./characters/anchors";

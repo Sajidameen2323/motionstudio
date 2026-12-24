@@ -61,5 +61,5 @@ export const Planet = () => {
 
 - A tall frame sees less to the sides. Stack things above each other there, and move the camera back.
 - Check that what you say is what you show: the direction of a tilt, of light, of a rotation.
-- The engine has basic solids, flat shapes with thickness and letters. It does not load 3D models.
+- The engine has basic solids, flat shapes with thickness and letters. `Model3D` shows any other shape, from a file or built in Blender: [blender.md](blender.md).
 - At most two `Scene3D` at once. More slows the machine and may fail.

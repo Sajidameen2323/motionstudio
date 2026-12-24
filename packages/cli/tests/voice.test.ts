@@ -48,7 +48,7 @@ describe("samples", () => {
 });
 
 const line = (id: string, text: string, extra: Partial<PlannedLine> = {}): PlannedLine => ({
-  id, text, say: text, speaker: "narrator", at: 0, seconds: 1, measured: false, file: null, recording: null, words: [], mouth: [], ...extra,
+  id, text, say: text, speaker: "narrator", at: 0, seconds: 1, measured: false, file: null, recording: null, space: null, words: [], mouth: [], ...extra,
 });
 const planOf = (...lines: PlannedLine[]) =>
   ({ fps: 30, voices: { narrator: { kokoro: "af_heart" } }, scenes: [{ id: "a", from: 0, durationInFrames: 90, narration: lines }] }) as unknown as VideoPlan;

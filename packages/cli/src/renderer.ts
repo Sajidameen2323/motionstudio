@@ -12,10 +12,11 @@ import {
 } from "@remotion/renderer";
 import type { HeardSound } from "../../engine/src/audio/heard.tsx";
 import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
-import { measureBalance, Recording, type Closest } from "./balance.ts";
+import { measureBalance, Recording, settleMusic, type Closest } from "./balance.ts";
 import { measureEnds, type Effect } from "./ends.ts";
 import type { Finding } from "./analyse.ts";
 import { decodeAudio, joinPieces, levelSound, probe } from "./media.ts";
+import { mixFor } from "./mixing.ts";
 import { CACHE, ENGINE, engineVersion, prepareWorkspace, ROOT, UserError, WORKSPACE } from "./paths.ts";
 import { splitRange, type Range } from "./plan.ts";
 
@@ -26,7 +27,9 @@ export const trimCache = (folder: string, limit: number) => {
   if (!existsSync(folder)) return;
   const caches = readdirSync(folder).flatMap((kind) => readdirSync(path.join(folder, kind)).map((name) => {
     const cache = path.join(folder, kind, name);
-    const files = readdirSync(cache, { recursive: true, encoding: "utf8" }).map((file) => statSync(path.join(cache, file)));
+    const files = readdirSync(cache, { recursive: true, encoding: "utf8" })
+      // Another run may just be replacing its files.
+      .flatMap((file) => statSync(path.join(cache, file), { throwIfNoEntry: false }) ?? []);
     return { cache, size: files.reduce((sum, { size }) => sum + size, 0), used: Math.max(0, ...files.map(({ mtimeMs }) => mtimeMs)) };
   }));
   let total = 0;
@@ -35,6 +38,12 @@ export const trimCache = (folder: string, limit: number) => {
     if (total > limit) rmSync(cache, { recursive: true, force: true });
   }
 };
+/** More than this many dB held down at once can be heard: music and voice dip with the hit. */
+const HELD = 7;
+export const heldFindings = (held: number): Finding[] => (held <= HELD ? [] : [{
+  level: "warning",
+  message: `The loudest moment is ${held.toFixed(0)} dB too loud, so music and voice are pushed down with it. Lower the \`volume\` of the loudest effect, or place effects that fall together 0.1 seconds apart.`,
+}]);
 /** As in the engine's audio/heard.tsx, which Node cannot load. */
 const HEARD = "motionstudio-heard/";
 
@@ -158,18 +167,39 @@ const open = async (directory: string) => {
     };
 
     /** A sound by the address that the browser uses for it, or by its path in `public/`. Null for one from the internet. */
-    const load = async (src: string): Promise<Recording | null> => {
+    const fileOf = (src: string): string | undefined => {
       const address = decodeURIComponent(new URL(src, "http://localhost/").pathname);
-      const file = [path.join(outDir, address), path.join(outDir, "public", address)].find((candidate) => existsSync(candidate));
+      return [path.join(outDir, address), path.join(outDir, "public", address)].find((candidate) => existsSync(candidate));
+    };
+    const load = async (src: string): Promise<Recording | null> => {
+      const file = fileOf(src);
       return file ? new Recording(await decodeAudio(file, 16_000), 16_000, builtInName(file)) : null;
+    };
+
+    /** Settles the sound before anything is rendered: what the video asks for with `makeRoom` and `space`, and the level of the music. */
+    const mix = async (plan: VideoPlan) => {
+      const { used, music } = await mixFor(plan, path.join(outDir, "public"), fileOf);
+      const loadMixed = async (src: string) => {
+        if (music === null || src !== plan.music?.src) return load(src);
+        return new Recording(await decodeAudio(music, 16_000), 16_000, (await load(src))?.name);
+      };
+      const level = await settleMusic(plan, loadMixed);
+      return {
+        inputProps: { ...(used ? { mixed: true } : {}), ...(level ? { music: level } : {}) },
+        loadMixed,
+        settled: { ...plan, music: plan.music && { ...plan.music, ...level } } satisfies VideoPlan,
+      };
     };
 
     return {
       close,
       /** Compares the music with the voice, without rendering. */
-      musicBalance: (id: string) => measureBalance(find(id).props.plan as VideoPlan, [], load),
+      musicBalance: async (id: string) => {
+        const { settled, loadMixed } = await mix(find(id).props.plan as VideoPlan);
+        return measureBalance(settled, [], loadMixed);
+      },
       /** Finds places where the music stops dead, without rendering. */
-      musicEnds: (id: string) => measureEnds(find(id).props.plan as VideoPlan, [], load),
+      musicEnds: async (id: string) => measureEnds((await mix(find(id).props.plan as VideoPlan)).settled, [], load),
       ids: compositions.map(({ id }) => id),
       planOf: (id: string) => find(id).props.plan as VideoPlan,
       still: async (id: string, frame: number, output: string, scale = 1): Promise<string> => {
@@ -198,14 +228,16 @@ const open = async (directory: string) => {
         const sampler = setInterval(() => (lowest = Math.min(lowest, os.freemem())), 250);
         const started = performance.now();
         const composition = find(id);
+        const { inputProps, loadMixed, settled } = await mix(composition.props.plan as VideoPlan);
         const heard: HeardSound[] = [];
+        let held = 0;
         const onArtifact = ({ filename, content }: { filename: string; content: string | Uint8Array }) => {
           if (filename.startsWith(HEARD)) heard.push(JSON.parse(content.toString()) as HeardSound);
         };
         const shaders = watchShaders();
         const shared = {
           logLevel: "error" as const, onBrowserLog: shaders.onBrowserLog,
-          serveUrl, composition, inputProps: {}, concurrency, overwrite: true,
+          serveUrl, composition, inputProps, concurrency, overwrite: true,
           timeoutInMilliseconds: PATIENCE,
           metadata: { comment: `MotionStudio engine ${engineVersion()}` },
         };
@@ -231,7 +263,7 @@ const open = async (directory: string) => {
             shaders.check();
           } else {
             const parts = path.join(cache, "pieces");
-            const name = `${id}-${fingerprint(outDir, { id, from, to, piece, picture })}`;
+            const name = `${id}-${fingerprint(outDir, { id, from, to, piece, picture, inputProps })}`;
             const folder = path.join(parts, name);
             mkdirSync(folder, { recursive: true });
             for (const other of readdirSync(parts)) {
@@ -261,7 +293,7 @@ const open = async (directory: string) => {
             const sound = await once("sound.wav", "sound", async (outputLocation) => {
               puppeteerInstance = await restart();
               // Nothing is seen here, so 3D pictures are not drawn (Scene3D).
-              await renderMedia({ ...shared, inputProps: { soundOnly: true }, puppeteerInstance, codec: "wav", frameRange: [from, to - 1], outputLocation, onArtifact });
+              await renderMedia({ ...shared, inputProps: { ...inputProps, soundOnly: true }, puppeteerInstance, codec: "wav", frameRange: [from, to - 1], outputLocation, onArtifact });
               writeFileSync(path.join(folder, "heard.json"), JSON.stringify(heard));
             });
             // Also right if the sound was ready from an earlier run.
@@ -269,13 +301,13 @@ const open = async (directory: string) => {
             await joinPieces(files, sound, options.output, shared.metadata.comment);
             rmSync(folder, { recursive: true, force: true });
           }
-          if ((await probe(options.output)).hasAudio) await levelSound(options.output);
+          if ((await probe(options.output)).hasAudio) held = await levelSound(options.output);
         } finally {
           clearInterval(sampler);
         }
         const seconds = (performance.now() - started) / 1000;
-        const balance = await measureBalance(composition.props.plan as VideoPlan, heard, load, options.range);
-        const { effects, findings } = await measureEnds(composition.props.plan as VideoPlan, heard, load, options.range);
+        const balance = await measureBalance(settled, heard, loadMixed, options.range);
+        const { effects, findings } = await measureEnds(settled, heard, load, options.range);
         return {
           seconds,
           concurrency,
@@ -283,7 +315,7 @@ const open = async (directory: string) => {
           memoryGb: (freeBefore - lowest) / GB,
           balance,
           effects,
-          soundEnds: findings,
+          soundEnds: [...findings, ...heldFindings(held)],
         };
       },
     };

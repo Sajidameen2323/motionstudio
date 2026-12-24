@@ -34,6 +34,7 @@ Fill it with what [attention.md](../motion-studio/references/attention.md) asks 
 ## Craft
 
 - A product with its own shape, glass or metal: a model or one hero shot from Blender, if Blender is there. Ask the user for a model file first.
+- If the inside of the product is the story, use [product-breakdown](../product-breakdown/SKILL.md).
 - Ask for the logo, the brand colours and the exact claim. Put colours into the style with `extendStyle`, once.
 - The music sets the grid: cuts and hits fall on a beat.
 - `Scene3D`, `Solid`, `Extrude` and `Text3D` for objects and logos, with the style `3d-motion`. One hero object, lit well.

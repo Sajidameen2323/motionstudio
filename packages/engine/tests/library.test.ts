@@ -108,7 +108,7 @@ describe("cameraAt", () => {
 });
 
 describe("music", () => {
-  const music = { src: "", volume: 0.4, duckTo: 0.25, fadeIn: 1, fadeOut: 1 };
+  const music = { src: "", volume: 0.4, duckTo: 0.25, ducks: null, fadeIn: 1, fadeOut: 1 };
   const at = (time: number, speech: [number, number][] = [[4, 6], [6.8, 8]]) => musicVolumeAt(time, 20, music, speech);
   it("fades at both ends and ducks under speech without pumping between lines", () => {
     expect(at(0)).toBe(0);
@@ -117,6 +117,27 @@ describe("music", () => {
     expect(at(5)).toBeCloseTo(0.1);
     expect(at(6.4)).toBeCloseTo(0.1);
     expect(at(12)).toBeCloseTo(0.4);
+  });
+  it("gives each line its own level, and glides from one to the next", () => {
+    const own = (time: number) => musicVolumeAt(time, 20, { ...music, ducks: [0.5, 0.25] }, [[4, 6], [6.8, 8]]);
+    expect([own(5), own(7.4)]).toEqual([expect.closeTo(0.2), expect.closeTo(0.1)]);
+    expect(own(6.4)).toBeCloseTo(0.15);
+    expect(own(12)).toBeCloseTo(0.4);
+  });
+  it("is measured, unless the video sets its level by hand", () => {
+    const musicOf = (music?: Parameters<typeof plan>[1]) => plan([scene("a")], { preset: "science", ...music }).music;
+    expect(musicOf()).toMatchObject({ measured: true, under: 10, makeRoom: 0, ducks: null });
+    expect(musicOf({ music: { src: "x", under: 14 } })).toMatchObject({ measured: true, under: 14 });
+    expect(musicOf({ music: { src: "x", volume: 1, duckTo: 1 } })).toMatchObject({ measured: false, volume: 1, duckTo: 1 });
+    expect(() => musicOf({ music: { src: "x", volume: 1, under: 10 } })).toThrow(/not both/);
+    expect(() => musicOf({ music: { src: "x", under: 3 } })).toThrow(/6 to 20/);
+    expect(() => musicOf({ music: { src: "x", makeRoom: 20 } })).toThrow(/0 to 12/);
+  });
+  it("puts characters into the space of their scene, and leaves the narrator outside", () => {
+    const narration = [{ text: "One." }, { text: "Two.", speaker: "bea" }, { text: "Three.", speaker: "bea", space: "none" as const }, { text: "Four.", space: "cave" as const }];
+    expect(plan([scene("a", { seconds: 9, space: "hall", narration })]).scenes[0]?.narration.map(({ space }) => space)).toEqual([null, "hall", null, "cave"]);
+    expect(plan([scene("a", { space: "hall", narration: "One." })]).warnings.join()).toContain("the narrator stays outside");
+    expect(() => plan([scene("a", { space: "moon" as "hall" })])).toThrow(/Valid: room, hall, cave/);
   });
   it("almost stops in a hush, from a time or a spoken word", () => {
     const planned = plan([scene("a"), scene("b", { seconds: 8, narration: "one two three", hush: [{ from: "two", to: 5 }, { from: 6 }] })]);
