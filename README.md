@@ -44,6 +44,7 @@ Ask, for example: "Make a 30-second vertical video about why cats purr." The age
 | `/motion-studio:infographic` | `$infographic` | Charts and numbers that tell a story |
 | `/motion-studio:kinetic-typography` | `$kinetic-typography` | Words that move with voice or music |
 | `/motion-studio:motion-graphics` | `$motion-graphics` | Launches, adverts, logos and openers |
+| `/motion-studio:product-breakdown` | `$product-breakdown` | A product that comes apart, part by part |
 | `/motion-studio:animated-story` | `$animated-story` | An invented short story |
 | `/motion-studio:documentary-film` | `$documentary-film` | A serious film about something real |
 | `/motion-studio:game-lore` | `$game-lore` | The lore of a video game, drawn as anime |
@@ -123,7 +124,7 @@ pnpm ms blender my-video chest --at 0,1.5
 pnpm ms blender my-video chest
 ```
 
-[blender.md](skills/motion-studio/references/blender.md) has two complete examples. Set `BLENDER` to its program file if it is not found.
+[blender.md](skills/motion-studio/references/blender.md) has three complete examples. Set `BLENDER` to its program file if it is not found.
 
 ## Add a character
 

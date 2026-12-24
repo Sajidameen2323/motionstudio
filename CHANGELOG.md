@@ -18,6 +18,8 @@ The engine version is recorded in each project's `project.json`. `ms validate` w
 - Skill `game-lore`, with `anime-art.md`: how to look at real pictures of a game, write down what makes it recognisable, and draw it anew
 - `ms sound <project>` makes music and sound effects with ElevenLabs from the project's `sounds.json`. `--check` shows what it would cost, every take is kept, and
   `ms sound` alone says whether ElevenLabs is available
+- Skill `product-breakdown`: a product comes apart in 3D and its parts are named. It uses engine shapes, a model of the user, or Blender, whichever is enough
+- `blender.md`: "Taking a thing apart", a complete exploded view. The storyboard now says what 3D objects are made with, and why
 - Skill: with the storyboard, the agent offers music and effects from ElevenLabs if it is available, and makes nothing before a yes
 
 ## 0.12.0 - 2026-12-23

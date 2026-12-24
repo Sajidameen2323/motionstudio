@@ -55,6 +55,7 @@ Characters and voices: ...
 Music and sound: <what the music does in each part of the story: calm, tension, stop, climax, rest>
 Made by: <built-in, the user's files, or ElevenLabs if it is available and the user agreed: which music and effects>
 Facts to check: <claim>: <source, or "not checked">
+3D objects: <engine shapes, a file of the user, or a model or shot from Blender, and why nothing simpler is enough. Leave out if there are none>
 Look to prove first: <the hardest picture and the hardest movement, or "ready parts only">
 
 ## 1. <scene-id>, about <n> s, from <0:00> to <0:00>
