@@ -35,6 +35,12 @@ A map, not documentation. Confirm every name and its props with `inspect-engine.
 | A silent joke or thought | `SpeechBubble` |
 | Guide the eye | `Spotlight`, `Ripple`, `Burst`, or a `Camera` move |
 | Light, smoke, sparks, confetti | `Glow`, `Particles` |
+| An anime face with moods and hair in the wind | `AnimePortrait`. See [anime-art.md](anime-art.md) |
+| Ink line, hard shadow and edge of light on your own drawing | `Cel` |
+| A whole anime person in a pose, with a weapon | `AnimeFigure` |
+| A painted sky with moon, clouds and mountains | `AnimeSky` |
+| A blow, a cut, sudden speed | `ImpactFrame`, `Slash`, `SpeedLines` |
+| A finished painting that should live | `Plate` |
 | Speed | `MotionBlur`, `Echo`. They draw their content several times, so use them for a moment only |
 | Surface and mood | `Backdrop`, `Vignette`, `Grain`. Most styles bring their own already |
 | Your own drawing in the style's material | `Piece` |

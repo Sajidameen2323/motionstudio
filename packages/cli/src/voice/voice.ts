@@ -103,7 +103,12 @@ export const makeVoice = async (
   if (unknown.length > 0) log(`  WARNING No line is spoken by: ${unknown.join(", ")}.`);
   const unassigned = [...new Set(jobs.filter(({ line }) => line.recording === null).map(({ line }) => line.speaker))]
     .filter((speaker) => !(provider.name === "kokoro" && plan.voices[speaker]?.like) && !plan.voices[speaker]?.[provider.name as "kokoro" | "elevenlabs"]);
-  if (unassigned.length > 0) log(`  No ${provider.name} voice chosen for ${unassigned.join(", ")}: using the default.`);
+  if (unassigned.length > 0) {
+    const missing = `No ${provider.name} voice chosen for ${unassigned.join(", ")}`;
+    // The stock voice of a service fits a story only by accident, and here it costs money.
+    if (provider.paid && !check) throw new UserError(`${missing}. Set \`${provider.name}\` in \`voices\` of video.ts: \`ms voices\` lists what the account has. Or use --provider kokoro.`);
+    log(`  ${missing}${provider.paid ? ": choose one before you make them." : ": using the default."}`);
+  }
 
   const folder = path.join(directory, "public/voice");
   const soundFile = (key: string) => path.join(folder, `${key}.wav`);

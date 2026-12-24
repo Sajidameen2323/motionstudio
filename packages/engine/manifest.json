@@ -606,6 +606,1197 @@
       "preview": "film-lights"
     },
     {
+      "name": "AnimeFigure",
+      "kind": "component",
+      "system": "anime",
+      "description": "A whole person in anime style, seven heads high, from the front or from behind: real proportions, clothes with hard shadows, hair,\nscarf, coat and cloak in the wind, and a weapon that lies in the hands. Takes the same design as `AnimePortrait`. `silhouette` turns\nanybody into an outline. For creatures and armour that nobody else has, draw your own with `Cel`. Use inside a `Stage`.",
+      "fields": [
+        {
+          "name": "design",
+          "type": "PortraitDesign",
+          "required": true,
+          "description": "Who it is: the same design as for `AnimePortrait`, so that every shot shows the same person."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "required": true,
+          "description": "Middle between the feet, in pixels of the stage."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "required": true,
+          "description": "Ground under the feet, in pixels of the stage."
+        },
+        {
+          "name": "scale",
+          "type": "number | undefined",
+          "required": false,
+          "description": "1 is a grown person 980 pixels high. Default 0.8."
+        },
+        {
+          "name": "pose",
+          "type": "\"stand\" | \"walk\" | \"guard\" | \"ready\" | \"strike\" | \"raise\" | \"lowered\" | \"kneel\" | undefined",
+          "required": false,
+          "description": "Default \"stand\"."
+        },
+        {
+          "name": "view",
+          "type": "\"front\" | \"back\" | undefined",
+          "required": false,
+          "description": "Seen from the front or from behind. Default \"front\"."
+        },
+        {
+          "name": "flip",
+          "type": "boolean | undefined",
+          "required": false,
+          "description": "Faces to the left. Scars, and which hand holds the weapon, stay on their side. Default false."
+        },
+        {
+          "name": "weapon",
+          "type": "ReactNode",
+          "required": false,
+          "description": "What they carry, along the x axis and held at 0, 0 if you draw your own. Default: nothing."
+        },
+        {
+          "name": "silhouette",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Shows only the outline in this colour, with `rim` along its edge: an enemy, a memory, a legend."
+        },
+        {
+          "name": "light",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where the light comes from, in degrees, as in `Cel`. Default: above, from the side they face."
+        },
+        {
+          "name": "chest",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Your own drawing on the chest, such as armour or straps: the neck is at 0, 0 and the belt at 0, 300."
+        },
+        {
+          "name": "wind",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Strength of the wind in hair and scarf. 0 is still, 1 a storm. Below 0 it blows to the left. Default 0.3."
+        },
+        {
+          "name": "rim",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Light from behind, along the edge. Default: none."
+        },
+        {
+          "name": "speaker",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Speaker of the narration whose words move the mouth. Default: the mouth stays shut."
+        },
+        {
+          "name": "look",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where the eyes go, from -1 to 1. Default: the same way as the face."
+        },
+        {
+          "name": "moods",
+          "type": "readonly { at: number; mood: \"calm\" | \"stern\" | \"rage\" | \"sorrow\" | \"shock\" | \"smirk\" | \"closed\"; }[] | undefined",
+          "required": false,
+          "description": "Changes of mood, in time order. Default: stern."
+        }
+      ],
+      "example": "<AnimeFigure design={{ hair: { cut: \"topknot\" }, outfit: { main: \"#8C3524\", sash: \"#2E4A4A\" }, scarf: \"#E2D3A8\" }} pose=\"guard\" weapon=\"katana\" x={700} y={960} rim=\"#CFE0F2\" />",
+      "preview": "anime-figures"
+    },
+    {
+      "name": "AnimeFigureProps",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "fields": [
+        {
+          "name": "design",
+          "type": "PortraitDesign",
+          "required": true,
+          "description": "Who it is: the same design as for `AnimePortrait`, so that every shot shows the same person."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "required": true,
+          "description": "Middle between the feet, in pixels of the stage."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "required": true,
+          "description": "Ground under the feet, in pixels of the stage."
+        },
+        {
+          "name": "scale",
+          "type": "number | undefined",
+          "required": false,
+          "description": "1 is a grown person 980 pixels high. Default 0.8."
+        },
+        {
+          "name": "pose",
+          "type": "\"stand\" | \"walk\" | \"guard\" | \"ready\" | \"strike\" | \"raise\" | \"lowered\" | \"kneel\" | undefined",
+          "required": false,
+          "description": "Default \"stand\"."
+        },
+        {
+          "name": "view",
+          "type": "\"front\" | \"back\" | undefined",
+          "required": false,
+          "description": "Seen from the front or from behind. Default \"front\"."
+        },
+        {
+          "name": "flip",
+          "type": "boolean | undefined",
+          "required": false,
+          "description": "Faces to the left. Scars, and which hand holds the weapon, stay on their side. Default false."
+        },
+        {
+          "name": "weapon",
+          "type": "ReactNode",
+          "required": false,
+          "description": "What they carry, along the x axis and held at 0, 0 if you draw your own. Default: nothing."
+        },
+        {
+          "name": "silhouette",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Shows only the outline in this colour, with `rim` along its edge: an enemy, a memory, a legend."
+        },
+        {
+          "name": "light",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where the light comes from, in degrees, as in `Cel`. Default: above, from the side they face."
+        },
+        {
+          "name": "chest",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Your own drawing on the chest, such as armour or straps: the neck is at 0, 0 and the belt at 0, 300."
+        },
+        {
+          "name": "wind",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Strength of the wind in hair and scarf. 0 is still, 1 a storm. Below 0 it blows to the left. Default 0.3."
+        },
+        {
+          "name": "rim",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Light from behind, along the edge. Default: none."
+        },
+        {
+          "name": "speaker",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Speaker of the narration whose words move the mouth. Default: the mouth stays shut."
+        },
+        {
+          "name": "look",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where the eyes go, from -1 to 1. Default: the same way as the face."
+        },
+        {
+          "name": "moods",
+          "type": "readonly { at: number; mood: \"calm\" | \"stern\" | \"rage\" | \"sorrow\" | \"shock\" | \"smirk\" | \"closed\"; }[] | undefined",
+          "required": false,
+          "description": "Changes of mood, in time order. Default: stern."
+        }
+      ]
+    },
+    {
+      "name": "AnimePortrait",
+      "kind": "component",
+      "system": "anime",
+      "description": "A head and shoulders in anime style: ink lines, one hard shadow, hair and scarf in the wind, moods, blinking and a mouth\nthat speaks. The design holds what makes a character of a game recognisable. Go close with a `Camera` for a shot of the eyes.\nUse inside a `Stage`.",
+      "fields": [
+        {
+          "name": "design",
+          "type": "PortraitDesign",
+          "required": true,
+          "description": "Who it is."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "required": true,
+          "description": "Middle of the face, in pixels of the stage."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "required": true,
+          "description": "Middle of the face, in pixels of the stage."
+        },
+        {
+          "name": "scale",
+          "type": "number | undefined",
+          "required": false,
+          "description": "1 is a head 440 pixels high. Default 1."
+        },
+        {
+          "name": "moods",
+          "type": "readonly { at: number; mood: \"calm\" | \"stern\" | \"rage\" | \"sorrow\" | \"shock\" | \"smirk\" | \"closed\"; }[] | undefined",
+          "required": false,
+          "description": "Changes of mood, in time order. Default: stern."
+        },
+        {
+          "name": "turn",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where the face points, from -1, left, to 1, right. Default 0.45."
+        },
+        {
+          "name": "look",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where the eyes go, from -1 to 1. Default: the same way as the face."
+        },
+        {
+          "name": "speaker",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Speaker of the narration whose words move the mouth. Default: the mouth stays shut."
+        },
+        {
+          "name": "wind",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Strength of the wind in hair and scarf. 0 is still, 1 a storm. Below 0 it blows to the left. Default 0.3."
+        },
+        {
+          "name": "shadow",
+          "type": "\"none\" | \"left\" | \"right\" | undefined",
+          "required": false,
+          "description": "Which side of the face is in shadow. Default \"right\"."
+        },
+        {
+          "name": "rim",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Light from behind, along the edge. Default: none."
+        }
+      ],
+      "example": "<AnimePortrait design={{ hair: { cut: \"spiky\", color: \"#D8D3E6\" }, eyes: { color: \"#E0A030\", glow: true }, scarf: \"#8E2A22\" }} x={960} y={500} moods={[{ at: 0, mood: \"stern\" }]} rim=\"#FF9A5C\" />",
+      "preview": "anime-portraits"
+    },
+    {
+      "name": "AnimePortraitProps",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "fields": [
+        {
+          "name": "design",
+          "type": "PortraitDesign",
+          "required": true,
+          "description": "Who it is."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "required": true,
+          "description": "Middle of the face, in pixels of the stage."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "required": true,
+          "description": "Middle of the face, in pixels of the stage."
+        },
+        {
+          "name": "scale",
+          "type": "number | undefined",
+          "required": false,
+          "description": "1 is a head 440 pixels high. Default 1."
+        },
+        {
+          "name": "moods",
+          "type": "readonly { at: number; mood: \"calm\" | \"stern\" | \"rage\" | \"sorrow\" | \"shock\" | \"smirk\" | \"closed\"; }[] | undefined",
+          "required": false,
+          "description": "Changes of mood, in time order. Default: stern."
+        },
+        {
+          "name": "turn",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where the face points, from -1, left, to 1, right. Default 0.45."
+        },
+        {
+          "name": "look",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where the eyes go, from -1 to 1. Default: the same way as the face."
+        },
+        {
+          "name": "speaker",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Speaker of the narration whose words move the mouth. Default: the mouth stays shut."
+        },
+        {
+          "name": "wind",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Strength of the wind in hair and scarf. 0 is still, 1 a storm. Below 0 it blows to the left. Default 0.3."
+        },
+        {
+          "name": "shadow",
+          "type": "\"none\" | \"left\" | \"right\" | undefined",
+          "required": false,
+          "description": "Which side of the face is in shadow. Default \"right\"."
+        },
+        {
+          "name": "rim",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Light from behind, along the edge. Default: none."
+        }
+      ]
+    },
+    {
+      "name": "AnimeSky",
+      "kind": "component",
+      "system": "anime",
+      "description": "A painted anime background: sky, moon or sun, clouds, mountains in mist, and ink wash. Take its colours from pictures\nof the game. Use inside a `Stage`, below everything else. Inside a `Camera` its parts move at different speeds.",
+      "fields": [
+        {
+          "name": "top",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour at the top of the sky. Default \"#141A33\"."
+        },
+        {
+          "name": "bottom",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour at the horizon, usually the lightest or warmest one. Default \"#C4574A\"."
+        },
+        {
+          "name": "orb",
+          "type": "{ x: number; y: number; r: number; color?: string | undefined; } | undefined",
+          "required": false,
+          "description": "A large moon or sun behind the subject, as shares of the frame, with `r` as a share of the short side."
+        },
+        {
+          "name": "clouds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Clouds with a hard lit edge. 0 to 1 is how much of the sky they fill. Default 0.5."
+        },
+        {
+          "name": "ridges",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Rows of mountains that fade into the mist. Default 3, at most 6."
+        },
+        {
+          "name": "ridgeColor",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour of the nearest mountains. The others fade towards `bottom`. Default \"#1B1830\"."
+        },
+        {
+          "name": "wash",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Brush marks and stains of ink wash over the sky, 0 to 1. Default 0.35."
+        },
+        {
+          "name": "horizon",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Height of the horizon, as a share of the frame. Default 0.72."
+        },
+        {
+          "name": "seed",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Change it to get other mountains and clouds. Default \"a\"."
+        }
+      ],
+      "example": "<AnimeSky top=\"#1A2238\" bottom=\"#D9793F\" orb={{ x: 0.5, y: 0.4, r: 0.3 }} />",
+      "preview": "anime"
+    },
+    {
+      "name": "AnimeSkyProps",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "fields": [
+        {
+          "name": "top",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour at the top of the sky. Default \"#141A33\"."
+        },
+        {
+          "name": "bottom",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour at the horizon, usually the lightest or warmest one. Default \"#C4574A\"."
+        },
+        {
+          "name": "orb",
+          "type": "{ x: number; y: number; r: number; color?: string | undefined; } | undefined",
+          "required": false,
+          "description": "A large moon or sun behind the subject, as shares of the frame, with `r` as a share of the short side."
+        },
+        {
+          "name": "clouds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Clouds with a hard lit edge. 0 to 1 is how much of the sky they fill. Default 0.5."
+        },
+        {
+          "name": "ridges",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Rows of mountains that fade into the mist. Default 3, at most 6."
+        },
+        {
+          "name": "ridgeColor",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour of the nearest mountains. The others fade towards `bottom`. Default \"#1B1830\"."
+        },
+        {
+          "name": "wash",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Brush marks and stains of ink wash over the sky, 0 to 1. Default 0.35."
+        },
+        {
+          "name": "horizon",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Height of the horizon, as a share of the frame. Default 0.72."
+        },
+        {
+          "name": "seed",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Change it to get other mountains and clouds. Default \"a\"."
+        }
+      ]
+    },
+    {
+      "name": "AnimeWeaponName",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "signature": "\"katana\" | \"sword\" | \"greatsword\" | \"spear\" | \"staff\""
+    },
+    {
+      "name": "Cel",
+      "kind": "component",
+      "system": "anime",
+      "description": "Turns flat shapes into an anime cel: an ink line, one hard shadow and an edge of light, all worked out from the outline.\nDraw plain colours and wrap each form that has a volume of its own (head, arm, cloak) in one. Use inside a `Stage`.",
+      "fields": [
+        {
+          "name": "light",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where the light comes from, in degrees: -90 is above, -135 the upper left, 0 the right. Default -125."
+        },
+        {
+          "name": "shade",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Width of the hard shadow on the side away from the light, in the units of the drawing. 0 leaves it out. Default 26."
+        },
+        {
+          "name": "shadeColor",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour the shadow is multiplied with. Cold and violet for skin and cloth, never grey. Default \"#7A6A9C\"."
+        },
+        {
+          "name": "ink",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Thickness of the ink line around the outside, in the units of the drawing. 0 leaves it out. Default 5."
+        },
+        {
+          "name": "inkColor",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour of the ink line. Default: the style's line."
+        },
+        {
+          "name": "rim",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour of a thin, hard edge of light from behind. It lifts a dark figure off a dark picture. Default: none."
+        },
+        {
+          "name": "rimFrom",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where that light comes from, in degrees. Default: opposite `light`."
+        },
+        {
+          "name": "rimWidth",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Width of the edge of light. Default 6."
+        },
+        {
+          "name": "flat",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Fills the whole outline with this colour, details and all: a figure that is only a shape."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "example": "<Cel light={-60} rim=\"#FF9A5C\"><path d={cloak} fill=\"#8E2A22\" /></Cel>",
+      "preview": "anime"
+    },
+    {
+      "name": "CelProps",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "fields": [
+        {
+          "name": "light",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where the light comes from, in degrees: -90 is above, -135 the upper left, 0 the right. Default -125."
+        },
+        {
+          "name": "shade",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Width of the hard shadow on the side away from the light, in the units of the drawing. 0 leaves it out. Default 26."
+        },
+        {
+          "name": "shadeColor",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour the shadow is multiplied with. Cold and violet for skin and cloth, never grey. Default \"#7A6A9C\"."
+        },
+        {
+          "name": "ink",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Thickness of the ink line around the outside, in the units of the drawing. 0 leaves it out. Default 5."
+        },
+        {
+          "name": "inkColor",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour of the ink line. Default: the style's line."
+        },
+        {
+          "name": "rim",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour of a thin, hard edge of light from behind. It lifts a dark figure off a dark picture. Default: none."
+        },
+        {
+          "name": "rimFrom",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Where that light comes from, in degrees. Default: opposite `light`."
+        },
+        {
+          "name": "rimWidth",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Width of the edge of light. Default 6."
+        },
+        {
+          "name": "flat",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Fills the whole outline with this colour, details and all: a figure that is only a shape."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "HaircutName",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "signature": "\"none\" | \"short\" | \"long\" | \"spiky\" | \"topknot\""
+    },
+    {
+      "name": "haircuts",
+      "kind": "constant",
+      "system": "anime",
+      "description": "Haircuts for `AnimePortrait`. Change one with your own `locks`, or write one from pictures of the character.\n- `spiky`: short and wild. Young fighters.\n- `topknot`: pulled back and tied, with loose strands. Samurai and shinobi.\n- `long`: a parted fringe and long strands to the chest. Nobles, mages, villains.\n- `short`: close to the head. Soldiers.\n- `none`: bald, or hidden by a helmet or hood that you draw.",
+      "options": [
+        "spiky",
+        "topknot",
+        "long",
+        "short",
+        "none"
+      ],
+      "example": "<AnimePortrait design={{ hair: { cut: \"topknot\", color: \"#1B1A22\" } }} x={960} y={520} />",
+      "preview": "anime-portraits"
+    },
+    {
+      "name": "ImpactFrame",
+      "kind": "component",
+      "system": "anime",
+      "description": "Shows whatever is inside in two hard colours for a few frames, the way anime marks a blow. Put it around the `Camera`\nor `Stage`. Once or twice in a video: it does not flicker by itself, and several in a row can harm people with epilepsy.",
+      "fields": [
+        {
+          "name": "at",
+          "type": "number",
+          "required": true,
+          "description": "Seconds into the scene at which the blow lands."
+        },
+        {
+          "name": "seconds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How long the picture stays in two colours. Default 0.13, four frames. At most 0.3: longer reads as a fault."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "required": false,
+          "description": "What was light becomes this. Default: the style's ink."
+        },
+        {
+          "name": "dark",
+          "type": "string | undefined",
+          "required": false,
+          "description": "What was dark becomes this. Default: the style's line colour."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "example": "<ImpactFrame at={strike}><Stage>...</Stage></ImpactFrame>",
+      "preview": "anime-action"
+    },
+    {
+      "name": "ImpactFrameProps",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "fields": [
+        {
+          "name": "at",
+          "type": "number",
+          "required": true,
+          "description": "Seconds into the scene at which the blow lands."
+        },
+        {
+          "name": "seconds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How long the picture stays in two colours. Default 0.13, four frames. At most 0.3: longer reads as a fault."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "required": false,
+          "description": "What was light becomes this. Default: the style's ink."
+        },
+        {
+          "name": "dark",
+          "type": "string | undefined",
+          "required": false,
+          "description": "What was dark becomes this. Default: the style's line colour."
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": false,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "Lock",
+      "kind": "type",
+      "system": "anime",
+      "description": "A strand of hair: where it grows, where its tip hangs, how wide it is at the root, and how far it bows to the side.",
+      "signature": "readonly [rootX: number, rootY: number, tipX: number, tipY: number, width: number, bow?: number | undefined]"
+    },
+    {
+      "name": "MoodName",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "signature": "\"calm\" | \"stern\" | \"rage\" | \"sorrow\" | \"shock\" | \"smirk\" | \"closed\""
+    },
+    {
+      "name": "moods",
+      "kind": "constant",
+      "system": "anime",
+      "description": "Moods of `AnimePortrait`.\n- `calm`: level and quiet. - `stern`: narrow eyes, set mouth. The resting face of most game heroes.\n- `rage`: brows down, small iris, teeth. - `sorrow`: brows up in the middle, heavy lids.\n- `shock`: wide eyes, tiny iris. - `smirk`: sure of winning. - `closed`: eyes shut, for death, prayer and memory.",
+      "options": [
+        "calm",
+        "stern",
+        "rage",
+        "sorrow",
+        "shock",
+        "smirk",
+        "closed"
+      ],
+      "example": "<AnimePortrait design={wolf} x={960} y={520} moods={[{ at: 0, mood: \"closed\" }, { at: 1.2, mood: \"stern\" }]} />",
+      "preview": "anime-portraits"
+    },
+    {
+      "name": "Plate",
+      "kind": "component",
+      "system": "anime",
+      "description": "Brings a finished painting to life: a slow push, depth and breathing. For art that the user has, or that an image generator\nmade. Several on top of each other, from far to near, give a shot with depth. Place it beside a `Stage`, not inside it.",
+      "fields": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": true,
+          "description": "A finished picture in `public/`: `asset(\"art/castle.png\")`."
+        },
+        {
+          "name": "figure",
+          "type": "{ x: number; y: number; height: number; } | undefined",
+          "required": false,
+          "description": "A figure with a transparent background: its height in pixels, and where the middle of its lower edge stands.\nDefault: the picture fills the frame."
+        },
+        {
+          "name": "focus",
+          "type": "readonly [number, number] | undefined",
+          "required": false,
+          "description": "The point of a full picture that always stays in view, as shares of the picture. Default [0.5, 0.5]."
+        },
+        {
+          "name": "push",
+          "type": "readonly [number, number] | undefined",
+          "required": false,
+          "description": "Size at the start and the end of the scene. A slow push gives a still picture time to be read. Default [1.04, 1.12]."
+        },
+        {
+          "name": "depth",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Inside a `Camera`: 0 is fixed to the screen, 0.3 far away, 1 the subject, 1.4 close to the lens. Default 1."
+        },
+        {
+          "name": "life",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Breathing and wind for a figure, 0 to 1. Default 0 for a full picture, 0.5 for a figure."
+        }
+      ],
+      "example": "<Camera shots={shots}><Plate src={asset(\"art/valley.png\")} depth={0.3} /><Plate src={asset(\"art/hero.png\")} figure={{ x: 960, y: 1120, height: 980 }} /></Camera>",
+      "preview": "anime-plate"
+    },
+    {
+      "name": "PlateProps",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "fields": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": true,
+          "description": "A finished picture in `public/`: `asset(\"art/castle.png\")`."
+        },
+        {
+          "name": "figure",
+          "type": "{ x: number; y: number; height: number; } | undefined",
+          "required": false,
+          "description": "A figure with a transparent background: its height in pixels, and where the middle of its lower edge stands.\nDefault: the picture fills the frame."
+        },
+        {
+          "name": "focus",
+          "type": "readonly [number, number] | undefined",
+          "required": false,
+          "description": "The point of a full picture that always stays in view, as shares of the picture. Default [0.5, 0.5]."
+        },
+        {
+          "name": "push",
+          "type": "readonly [number, number] | undefined",
+          "required": false,
+          "description": "Size at the start and the end of the scene. A slow push gives a still picture time to be read. Default [1.04, 1.12]."
+        },
+        {
+          "name": "depth",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Inside a `Camera`: 0 is fixed to the screen, 0.3 far away, 1 the subject, 1.4 close to the lens. Default 1."
+        },
+        {
+          "name": "life",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Breathing and wind for a figure, 0 to 1. Default 0 for a full picture, 0.5 for a figure."
+        }
+      ]
+    },
+    {
+      "name": "PortraitDesign",
+      "kind": "type",
+      "system": "anime",
+      "description": "Who an `AnimePortrait` shows. Take every value from pictures of the character. What is left out is a plain traveller.",
+      "fields": [
+        {
+          "name": "skin",
+          "type": "string | undefined",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "hair",
+          "type": "{ cut?: \"none\" | \"short\" | \"long\" | \"spiky\" | \"topknot\" | undefined; color?: string | undefined; shine?: string | undefined; locks?: readonly Lock[] | undefined; backLocks?: readonly Lock[] | undefined; } | undefined",
+          "required": false,
+          "description": "Strands are drawn from `cut`. `locks` adds more in front, `backLocks` behind: [rootX, rootY, tipX, tipY, width, bow]."
+        },
+        {
+          "name": "eyes",
+          "type": "{ color?: string | undefined; glow?: boolean | undefined; } | undefined",
+          "required": false,
+          "description": "`glow` lights the iris, for spirits, curses and power."
+        },
+        {
+          "name": "face",
+          "type": "\"soft\" | \"sharp\" | \"gaunt\" | undefined",
+          "required": false,
+          "description": "\"sharp\" is a grown fighter, \"soft\" is young, with larger eyes, \"gaunt\" is old or ill. Default \"sharp\"."
+        },
+        {
+          "name": "outfit",
+          "type": "{ main?: string | undefined; trim?: string | undefined; under?: string | undefined; sash?: string | undefined; legs?: string | undefined; boots?: string | undefined; coat?: \"none\" | \"short\" | \"long\" | undefined; leftArm?: string | undefined; rightArm?: string | undefined; } | undefined",
+          "required": false,
+          "description": "Colours of the clothes: coat, edge of its collar, and for `AnimeFigure` also what is under it, the sash, trousers and boots.\n`coat` is its length. `leftArm` and `rightArm` colour a bare, bandaged or iron forearm: the character's own left and right.\n\"none\" is an arm that is lost."
+        },
+        {
+          "name": "cape",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Cloak from the shoulders, for `AnimeFigure`."
+        },
+        {
+          "name": "scarf",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Cloth around the neck that moves in the wind."
+        },
+        {
+          "name": "marks",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn on the skin, under the hair: scars, paint, a beard, wrinkles. The face reaches from -135 to 135 and from -140 to 212, eyes at y 28."
+        },
+        {
+          "name": "behind",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn behind the head: a hood, a sword on the back, a halo."
+        },
+        {
+          "name": "body",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn over the coat and below the head: armour, straps. The shoulders are at y 330, 330 to each side."
+        },
+        {
+          "name": "over",
+          "type": "ReactNode",
+          "required": false,
+          "description": "Drawn over everything: a helmet, a mask, a hand on a hilt."
+        }
+      ]
+    },
+    {
+      "name": "Slash",
+      "kind": "component",
+      "system": "anime",
+      "description": "The bright trace of a blade: there almost at once, then it thins out. Use inside a `Stage`, on the frame of the sound.",
+      "fields": [
+        {
+          "name": "from",
+          "type": "readonly [number, number]",
+          "required": true,
+          "description": "Where the blade enters, in pixels: [x, y]."
+        },
+        {
+          "name": "to",
+          "type": "readonly [number, number]",
+          "required": true,
+          "description": "Where it leaves."
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "required": true,
+          "description": "Seconds into the scene at which it cuts."
+        },
+        {
+          "name": "bend",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How far the path bows to the side, in pixels. 0 is straight. Default 120."
+        },
+        {
+          "name": "width",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Greatest thickness, in pixels. Default 26."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour of the glow around the white middle. Default: the style's accent."
+        },
+        {
+          "name": "seconds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds until it is gone. The cut itself takes a quarter of that. Default 0.45."
+        }
+      ],
+      "example": "<Slash from={[300, 900]} to={[1650, 160]} at={strike} />",
+      "preview": "anime-action"
+    },
+    {
+      "name": "SlashProps",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "fields": [
+        {
+          "name": "from",
+          "type": "readonly [number, number]",
+          "required": true,
+          "description": "Where the blade enters, in pixels: [x, y]."
+        },
+        {
+          "name": "to",
+          "type": "readonly [number, number]",
+          "required": true,
+          "description": "Where it leaves."
+        },
+        {
+          "name": "at",
+          "type": "number",
+          "required": true,
+          "description": "Seconds into the scene at which it cuts."
+        },
+        {
+          "name": "bend",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How far the path bows to the side, in pixels. 0 is straight. Default 120."
+        },
+        {
+          "name": "width",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Greatest thickness, in pixels. Default 26."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Colour of the glow around the white middle. Default: the style's accent."
+        },
+        {
+          "name": "seconds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds until it is gone. The cut itself takes a quarter of that. Default 0.45."
+        }
+      ]
+    },
+    {
+      "name": "SpeedLines",
+      "kind": "component",
+      "system": "anime",
+      "description": "Lines of speed and force, drawn anew twelve times a second as in anime. For one strong moment, not as wallpaper. Use inside a `Stage`.",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "\"side\" | \"focus\" | undefined",
+          "required": false,
+          "description": "\"focus\" runs to a point and leaves it free, \"side\" flies past behind a moving figure. Default \"focus\"."
+        },
+        {
+          "name": "x",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Point that stays free, in pixels. Default: the middle of the frame."
+        },
+        {
+          "name": "y",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Vertical position of that point. Default: the middle of the frame."
+        },
+        {
+          "name": "clear",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Radius that stays free around the point, in pixels. Default: 38% of the short side."
+        },
+        {
+          "name": "at",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds into the scene at which they appear. Default 0."
+        },
+        {
+          "name": "seconds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How long they are seen, in seconds. Default: until the scene ends."
+        },
+        {
+          "name": "count",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Default 90."
+        },
+        {
+          "name": "angle",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Direction of \"side\" lines in degrees. Default 0, level."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Default: the style's ink."
+        },
+        {
+          "name": "opacity",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Default 0.9."
+        }
+      ],
+      "example": "<SpeedLines x={960} y={480} at={strike} seconds={0.6} />",
+      "preview": "anime-action"
+    },
+    {
+      "name": "SpeedLinesProps",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "\"side\" | \"focus\" | undefined",
+          "required": false,
+          "description": "\"focus\" runs to a point and leaves it free, \"side\" flies past behind a moving figure. Default \"focus\"."
+        },
+        {
+          "name": "x",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Point that stays free, in pixels. Default: the middle of the frame."
+        },
+        {
+          "name": "y",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Vertical position of that point. Default: the middle of the frame."
+        },
+        {
+          "name": "clear",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Radius that stays free around the point, in pixels. Default: 38% of the short side."
+        },
+        {
+          "name": "at",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds into the scene at which they appear. Default 0."
+        },
+        {
+          "name": "seconds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How long they are seen, in seconds. Default: until the scene ends."
+        },
+        {
+          "name": "count",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Default 90."
+        },
+        {
+          "name": "angle",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Direction of \"side\" lines in degrees. Default 0, level."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "required": false,
+          "description": "Default: the style's ink."
+        },
+        {
+          "name": "opacity",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Default 0.9."
+        }
+      ]
+    },
+    {
+      "name": "StanceName",
+      "kind": "type",
+      "system": "anime",
+      "description": "",
+      "signature": "\"stand\" | \"walk\" | \"guard\" | \"ready\" | \"strike\" | \"raise\" | \"lowered\" | \"kneel\""
+    },
+    {
+      "name": "stances",
+      "kind": "constant",
+      "system": "anime",
+      "description": "How an `AnimeFigure` stands. All face to the right, and `flip` turns them round.\n- `stand`: upright, arms down. - `walk`: a slow step. - `guard`: weapon before the body, both hands.\n- `ready`: low, hand on the hilt, about to draw. - `strike`: a long step into the blow. - `raise`: weapon above the head.\n- `lowered`: weapon out, point to the ground: before or after a fight. - `kneel`: on one knee, leaning on the weapon. Defeat, grief, an oath.",
+      "options": [
+        "stand",
+        "walk",
+        "guard",
+        "ready",
+        "strike",
+        "raise",
+        "lowered",
+        "kneel"
+      ],
+      "example": "<AnimeFigure design={wolf} pose=\"ready\" x={700} y={960} />",
+      "preview": "anime-figures"
+    },
+    {
       "name": "Ambience",
       "kind": "component",
       "system": "audio",
@@ -722,7 +1913,7 @@
       "name": "sounds",
       "kind": "constant",
       "system": "audio",
-      "description": "Built-in sound effects. Made by the engine, partly from recorded instruments in the public domain, so they need no licence or credit.\n`lead` is the time from the start of the file to the moment that should match the picture.\n- `whoosh`: fast movement, camera moves, transitions.\n- `pop`: something small appears.\n- `tick`: a counter step, a pointer, a detail.\n- `thud`: something heavy lands.\n- `chime`: success, an answer, an idea.\n- `riser`: tension before a reveal, which is where it ends.\n- `scribble`: a line drawing itself.\n- `clink`: a cup or glass is put down or touched.\n- `step`: one footstep. `pour`: 1.6 seconds of liquid into a cup. `sip`: a drink.\n- `sting`: three low notes that go down. A joke that lands, a plan that fails.",
+      "description": "Built-in sound effects. Made by the engine, partly from recorded instruments in the public domain, so they need no licence or credit.\n`lead` is the time from the start of the file to the moment that should match the picture.\n- `whoosh`: fast movement, camera moves, transitions.\n- `pop`: something small appears.\n- `tick`: a counter step, a pointer, a detail.\n- `thud`: something heavy lands.\n- `chime`: success, an answer, an idea.\n- `riser`: tension before a reveal, which is where it peaks.\n- `scribble`: a line drawing itself.\n- `clink`: a cup or glass is put down or touched.\n- `step`: one footstep. `pour`: 1.6 seconds of liquid into a cup. `sip`: a drink.\n- `sting`: three low notes that go down. A joke that lands, a plan that fails.",
       "options": [
         "whoosh",
         "pop",
@@ -743,12 +1934,14 @@
       "name": "tracks",
       "kind": "constant",
       "system": "audio",
-      "description": "Built-in music: our own tunes, played on recorded instruments. Loops without a seam.\n- `drift`: piano and marimba over warm strings. Explainers. 96 beats a minute, 40 seconds.\n- `romp`: plucked strings, tuba, clarinet and bassoon, in good humour. Comedy. 132 beats a minute, 29 seconds.\n- `ember`: slow piano over strings. Documentaries and stories. 66 beats a minute, 58 seconds.\n- `pulse`: drums and short, hard strings that grow. Adverts. 120 beats a minute, 32 seconds: a beat every 0.5 seconds.",
+      "description": "Built-in music: our own tunes. Loops without a seam. Choose by the feeling of the story, not by its topic.\n- `drift`: piano and marimba over warm strings. Explainers. 96 beats a minute, 40 seconds.\n- `romp`: plucked strings, tuba, clarinet and bassoon, in good humour. Comedy. 132 beats a minute, 29 seconds.\n- `ember`: slow piano over strings. Documentaries and stories. 66 beats a minute, 58 seconds.\n- `pulse`: drums and short, hard strings that grow. Adverts. 120 beats a minute, 32 seconds: a beat every 0.5 seconds.\n- `dusk`: plucked koto, bamboo flute and low bowed strings. Loss, mystery, old Japan. 72 beats a minute, 53 seconds.\n- `clash`: war drums and driving strings, with a theme from the ninth bar. Battles, rivals. 138 beats a minute, 42 seconds.",
       "options": [
         "drift",
         "romp",
         "ember",
-        "pulse"
+        "pulse",
+        "dusk",
+        "clash"
       ],
       "example": "defineVideo({ music: { src: tracks.drift }, ... })"
     },
@@ -6580,7 +7773,7 @@
         },
         {
           "name": "style",
-          "type": "\"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\"",
+          "type": "\"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\" | \"anime\"",
           "required": true,
           "description": ""
         },
@@ -6627,19 +7820,20 @@
       "kind": "type",
       "system": "presets",
       "description": "",
-      "signature": "\"motion-graphics\" | \"comedy\" | \"educational\" | \"science\" | \"documentary\" | \"storytelling\""
+      "signature": "\"motion-graphics\" | \"comedy\" | \"educational\" | \"science\" | \"documentary\" | \"storytelling\" | \"lore\""
     },
     {
       "name": "presets",
       "kind": "constant",
       "system": "presets",
-      "description": "Starting points for kinds of video: style, music, voice, captions, transitions and pace that suit\neach other. `ms create <name> --preset comedy` makes a project with scenes that show how to use it.\n- `comedy`: set up, pause, surprise. Cartoon style, cuts, a bouncing tune.\n- `educational`: ask, show step by step, repeat. Whiteboard that is drawn along with the voice.\n- `science`: a wrong belief, the mechanism, the evidence. Solid 3D objects with named parts.\n- `documentary`: place and time, people, meaning. Film look, slow fades, names at the bottom.\n- `storytelling`: a wish, a difficulty, a change. Cut paper that moves like stop motion.\n- `motion-graphics`: one promise, one proof, one action. Big words on a beat of 120 a minute.",
+      "description": "Starting points for kinds of video: style, music, voice, captions, transitions and pace that suit\neach other. `ms create <name> --preset comedy` makes a project with scenes that show how to use it.\n- `comedy`: set up, pause, surprise. Cartoon style, cuts, a bouncing tune.\n- `educational`: ask, show step by step, repeat. Whiteboard that is drawn along with the voice.\n- `science`: a wrong belief, the mechanism, the evidence. Solid 3D objects with named parts.\n- `documentary`: place and time, people, meaning. Film look, slow fades, names at the bottom.\n- `storytelling`: a wish, a difficulty, a change. Cut paper that moves like stop motion.\n- `motion-graphics`: one promise, one proof, one action. Big words on a beat of 120 a minute.\n- `lore`: a legend, who they were, what it cost. Anime look, hard cuts, a deep voice that takes its time.",
       "options": [
         "comedy",
         "educational",
         "science",
         "documentary",
         "storytelling",
+        "lore",
         "motion-graphics"
       ],
       "notes": {
@@ -6648,6 +7842,7 @@
         "science": "How something in nature works. A common belief, the mechanism, the evidence.",
         "documentary": "True events and people. Place and time first, then who, then why it matters.",
         "storytelling": "Short stories, also for children. Somebody wants something, it gets difficult, something changes.",
+        "lore": "The story behind a game: a character, a war, an ending. A mystery first, then who, what they did, and what it cost.",
         "motion-graphics": "Adverts, launches and openers without a narrator. One promise, one proof, one thing to do."
       },
       "example": "defineVideo({ id: \"gravity\", preset: \"science\", scenes: [...] })"
@@ -6692,7 +7887,7 @@
       "kind": "function",
       "system": "styles",
       "description": "Make a new style from an existing one, replacing only the fields you name.\nLayer it to combine styles: start from one and take sections from another.",
-      "signature": "(base: StyleDefinition | \"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\", overrides: StyleOverrides): StyleDefinition",
+      "signature": "(base: StyleDefinition | \"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\" | \"anime\", overrides: StyleOverrides): StyleDefinition",
       "example": "const night = extendStyle(\"cartoon\", { id: \"cartoon-night\", palette: { background: \"#1B1035\", ink: \"#FFF8E7\" } })"
     },
     {
@@ -6824,7 +8019,7 @@
       "kind": "type",
       "system": "styles",
       "description": "",
-      "signature": "\"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\""
+      "signature": "\"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\" | \"anime\""
     },
     {
       "name": "StyleOverrides",
@@ -6841,7 +8036,7 @@
       "fields": [
         {
           "name": "style",
-          "type": "StyleDefinition | \"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\"",
+          "type": "StyleDefinition | \"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\" | \"anime\"",
           "required": true,
           "description": "Built-in style name or a custom style."
         },
@@ -6863,7 +8058,7 @@
       "fields": [
         {
           "name": "style",
-          "type": "StyleDefinition | \"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\"",
+          "type": "StyleDefinition | \"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\" | \"anime\"",
           "required": true,
           "description": "Built-in style name or a custom style."
         },
@@ -6890,7 +8085,8 @@
         "isometric",
         "cinematic",
         "infographic",
-        "kinetic"
+        "kinetic",
+        "anime"
       ],
       "notes": {
         "minimal-vector": "Flat shapes, generous space, one accent. Calm explainers and product stories. Colours: background #E9EEF0, ink #12303B, accent #F2542D.",
@@ -6902,7 +8098,8 @@
         "isometric": "Solid blocks on a slanted grid. Systems, cities, technology and how parts connect. Build with `IsoScene`. Colours: background #22305F, ink #EDF2FF, accent #FF8A3D.",
         "cinematic": "Low light, warm glow, film grain, slow moves. Trailers, history and serious stories. Colours: background #12262D, ink #F7E9CF, accent #F0A23B.",
         "infographic": "Newspaper graphics: clear type, quiet background, the data is the loudest thing. Facts and reports. Colours: background #FBE9DC, ink #1E1A2B, accent #B0123F.",
-        "kinetic": "The words are the picture: huge condensed letters, hard moves, few colours. Build with `BigWords`. Colours: background #FF4A1C, ink #170A06, accent #FFF4EA."
+        "kinetic": "The words are the picture: huge condensed letters, hard moves, few colours. Build with `BigWords`. Colours: background #FF4A1C, ink #170A06, accent #FFF4EA.",
+        "anime": "Ink lines, hard shadows, glowing edges on night colours. Game lore, legends and fights. Build with `AnimePortrait`, `Cel` and `AnimeSky`. Colours: background #15122A, ink #FFF1DC, accent #F0382B."
       },
       "example": "defineVideo({ style: \"paper-cutout\", ... })",
       "preview": "styles"
@@ -8197,7 +9394,7 @@
         },
         {
           "name": "style",
-          "type": "StyleDefinition | \"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\" | undefined",
+          "type": "StyleDefinition | \"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\" | \"anime\" | undefined",
           "required": false,
           "description": "Use a different style for this scene only."
         },
@@ -8407,13 +9604,13 @@
         },
         {
           "name": "preset",
-          "type": "\"motion-graphics\" | \"comedy\" | \"educational\" | \"science\" | \"documentary\" | \"storytelling\" | undefined",
+          "type": "\"motion-graphics\" | \"comedy\" | \"educational\" | \"science\" | \"documentary\" | \"storytelling\" | \"lore\" | undefined",
           "required": false,
           "description": "Kind of video: sets style, music, narrator, captions, transitions and pace."
         },
         {
           "name": "style",
-          "type": "StyleDefinition | \"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\" | undefined",
+          "type": "StyleDefinition | \"minimal-vector\" | \"cartoon\" | \"motion-graphics\" | \"3d-motion\" | \"whiteboard\" | \"paper-cutout\" | \"isometric\" | \"cinematic\" | \"infographic\" | \"kinetic\" | \"anime\" | undefined",
           "required": false,
           "description": "Required without a `preset`."
         },

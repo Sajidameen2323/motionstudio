@@ -14,6 +14,7 @@
 | `cinematic` | History, trailers, serious stories | Places, slow camera, `LowerThird`, little text |
 | `infographic` | Data, reports, news | Charts with one highlight, `Counter` |
 | `kinetic` | Quotes, songs, strong opinions | `BigWords`, `Text` on every word |
+| `anime` | Game lore, legends, fights | `AnimePortrait`, `Cel`, `AnimeSky`, hard cuts. See [anime-art.md](anime-art.md) |
 
 The style shapes everything by itself: characters, charts and places get its line, material, texture and colours. Do not add paper texture or
 grain on top.

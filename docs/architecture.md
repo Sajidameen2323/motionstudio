@@ -118,6 +118,14 @@ A place is a function that returns drawings with a depth. It uses daylight colou
 frame. The camera is set in the same commit as the objects. Letter outlines are baked into
 `packages/engine/fonts` by `build.py`, because the usual loader downloads code while rendering.
 
+## Anime
+
+`anime/` draws figures from flat shapes. `Cel` works out line, shadow and edge of light from the outline with one SVG filter, so a drawing
+needs only plain colours. `AnimePortrait` is a face as data (`PortraitDesign`), with places for own drawings behind, on and over it.
+`AnimeFigure` puts the same head (`AnimeHead`) on a body: a stance says where hands and feet are, and elbows and knees follow from that.
+There is no whole figure: its outline is what players recognise, so a project draws it. Hair and cloth step twelve times a second by
+themselves, while the camera stays smooth, so the style's `medium.rate` is 0.
+
 ## Styles
 
 A style sets palette, type, shape, motion, default transition, medium, scenery and backdrop. Components

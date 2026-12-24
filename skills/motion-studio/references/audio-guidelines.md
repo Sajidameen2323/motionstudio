@@ -37,6 +37,51 @@ Sound tells the viewer **how to feel about** a picture, often before they unders
 - A line that was read too fast: write it again in `say` with "..." where the breath belongs, and run `voice` again. The same number of words keeps exact times.
 - Change the text, and that line needs `voice <name>` again. Only changed lines are made anew.
 
+## Casting: a voice and a track that fit
+
+**The preset's voice and music are a first guess, not a choice.** Choose both for this story, write them with the reason into the storyboard, and let the user hear them. In this order:
+
+1. **Three words for the feeling** the video leaves behind, such as "loss, honour, cold". Not the topic: a game about samurai can be sad, furious or funny.
+2. **Who is telling this?** Somebody who was there, a chronicler, a friend, a teacher. That gives age, sex, accent and pace.
+3. **Find two or three voices** in the table below, or with `motionstudio.mjs voices`, which lists those of the user's ElevenLabs account with what each is made for, for free.
+4. **Hear them on the real script:** `audition <name> --voices bm_george,bm_lewis,am_onyx` speaks the longest line of the project in each free voice and prints pace and pitch. You cannot hear, so give the user the files and ask.
+   For ElevenLabs name the candidates with their descriptions, and make one line in each only after a yes, because it costs credits.
+5. **Then the music,** for the same three words, slower or faster than the voice but never against it.
+
+| The story is | Voice | Pace: `speed` | Music |
+|---|---|---|---|
+| Dark lore, loss, old Japan, a mystery | Low or worn, calm: `bm_george`, `bm_lewis`. ElevenLabs: George, Bill, Brian | 0.88 to 0.95 | `dusk` |
+| A battle, a rivalry, a boss | Low and firm, short sentences: `bm_lewis`, `am_onyx`. ElevenLabs: Harry, Adam, Daniel | 0.95 to 1.02 | `clash` for the fight, silence around the blow |
+| Sad or true, people of our time | Warm, near: `bm_george`, `af_heart`, `bf_emma`. ElevenLabs: Daniel, Lily | 0.9 to 0.95 | `ember` |
+| A tale for children | Bright and warm: `bf_emma`, `af_heart`. ElevenLabs: Lily, Matilda | 0.92 to 1 | `ember`, or `romp` if it is funny |
+| How something works | Clear, awake: `af_heart`, `am_michael`. ElevenLabs: Matilda, Eric, Alice | 1 | `drift` |
+| A joke, a sketch | Quick, with character: `am_puck`, `bm_fable`. ElevenLabs: Liam, Callum | 1.05 | `romp` |
+| A launch, an advert | Sure of itself: `af_bella`, `am_fenrir`. ElevenLabs: Bella, Adam | 1.05 to 1.1 | `pulse` |
+
+Measured on one English line, at speed 1. Lower is graver:
+
+| Pitch | Voices |
+|---|---|
+| Very low, 85 to 90 Hz | `bm_lewis`, `am_onyx` |
+| Middle, 120 to 130 Hz | `am_michael`, `am_puck`, `bm_daniel`, `am_adam`, `bm_fable` |
+| Higher men's voices, 145 to 160 Hz | `bm_george` (slow, 164 words a minute), `am_fenrir` |
+| Women, 190 to 215 Hz | `bf_emma`, `af_bella`, `af_heart`, `af_sarah`, `bf_isabella`. `af_nicole` whispers and is the slowest |
+
+Kokoro's makers rate `af_heart` and `af_bella` best, and `bm_lewis`, `am_onyx`, `am_adam` low: they are deeper, but less clean. Pitch says nothing about beauty, so an audition decides.
+
+**Rules**
+
+- One narrator for the whole film. A second voice only for somebody who speaks in the story, and clearly different in pitch or accent.
+- The accent belongs to the teller, not to the topic: no put-on Japanese or Russian accent for a story from there.
+- Names are the test. Let the audition line contain the hardest name, and correct it with `say`.
+- Music has no singer under a voice, and no happy key under a death. If the feeling changes in the middle, the music has to change too: `hush`, a track of another kind, or a score.
+- `video.ts` takes one track for the whole film. For a story with a quiet part and a fight, take the one for its heart and leave the other feeling to `hush` and effects, or make music in `parts`, or a score.
+- If no built-in track fits, say so and offer one from ElevenLabs. Never take the nearest one in silence. And never the same track as in the user's last video without a reason.
+- With an ElevenLabs key, every speaker needs an `elevenlabs` id. `voice` stops if one is missing, because a stock voice fits only by accident.
+- After recording, check that the pace is right: 130 to 160 words a minute for grave stories, up to 180 for lively ones. Slow down with `speed`, and with fewer words.
+
+**Before you go on, answer in the storyboard:** Would somebody who hears only the voice and the music, and sees nothing, guess what kind of story this is? If not, choose again.
+
 ## Voices
 
 A voice with `like` speaks like a short recording, accent included. It runs on this computer, free of charge, at about 5 to 10 seconds of work per
@@ -45,7 +90,7 @@ of the video and tell the user. For a new voice use only a recording that the us
 
 Without a key, Kokoro speaks on the computer, free of charge. English voices are named `af_…` and `am_…` (American, female and male), `bf_…` and
 `bm_…` (British). Reliable choices: `af_heart`, `af_bella`, `af_sarah`, `am_michael`, `am_fenrir`, `am_puck`, `bf_emma`, `bf_isabella`,
-`bm_george`, `bm_lewis`, `bm_fable`. `speed` 0.9 is grave, 1.1 is brisk. `show VoiceChoice` lists the accents, which are approximations: lighter than a
+`bm_george`, `bm_lewis`, `bm_fable`. Which one: "Casting" above. `speed` 0.9 is grave, 1.1 is brisk. `show VoiceChoice` lists the accents, which are approximations: lighter than a
 native speaker's.
 
 **Sounds stiff?** With ElevenLabs set `expressive: true` on the voice. The livelier model then reads each scene in one take, so lines flow into
@@ -147,7 +192,7 @@ The built-in sounds are few. Change them with `rate` and `volume`, lay two toget
 | Something small arrives | `pop` or `tick`, and for a row of things each a little higher: `rate` 1, 1.06, 1.12 |
 | A number lands | Quiet `tick` steps while it counts, one low `thud` on the final value |
 | Something heavy lands | `thud` at `rate` 0.7, a sharp sound of its material on the same frame, a `Camera` shake |
-| The reveal | `riser` that ends on the frame, or half a second of near silence. Not both |
+| The reveal | `riser` that peaks on the frame, or half a second of near silence. Not both |
 | It is understood | `chime`, once in the video |
 | It goes wrong | `sting` in light videos. In serious ones the music stops and the room goes on |
 | Time runs | A `tick` on the beat that comes closer together, then stops |
@@ -189,8 +234,8 @@ Three jobs, one place for each. When two sounds want the same place at the same 
 
 ## Music
 
-`show tracks` lists the built-in ones. In `video.ts`: `music: { src: tracks.ember, volume: 0.38 }`. The music becomes quieter under speech by itself. With narration start
-at a `volume` of 0.38, then follow what `validate` says. It warns if the music covers the voice, and if nobody would hear it. Use `music: false` if the mood needs silence. The user's own music goes through `asset("song.mp3")`, if they may use it.
+`show tracks` lists the built-in ones, and "Casting" says which story each is for. In `video.ts`: `music: { src: tracks.dusk, volume: 0.38 }`. The music becomes quieter under speech by itself. With narration start
+at a `volume` of 0.38 (`dusk`: 0.5, because much of it is low), then follow what `validate` says. It warns if the music covers the voice, and if nobody would hear it. Use `music: false` if the mood needs silence. The user's own music goes through `asset("song.mp3")`, if they may use it.
 
 `pulse` has a beat every 0.5 seconds. Place hits on it, and count from the start of the **video**: a scene starts at the sum of the earlier
 scenes minus their transitions. `validate <name>` prints each start.

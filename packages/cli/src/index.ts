@@ -4,6 +4,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
 import type { Finding } from "./analyse.ts";
+import { isApart, reportDone, runApart } from "./apart.ts";
 import { balanceFindings, type Closest } from "./balance.ts";
 import { checkBlenderFiles, findBlender, runBlender } from "./blender.ts";
 import { createProject } from "./create.ts";
@@ -16,15 +17,18 @@ import { withProject } from "./renderer.ts";
 import { makeSounds, soundService } from "./sound.ts";
 import { checkProjectFiles } from "./validate.ts";
 import { chooseProvider } from "./voice/providers.ts";
+import { accountVoices, audition } from "./voice/audition.ts";
 import { checkVoiceFiles, makeVoice } from "./voice/voice.ts";
 
 const HELP = `MotionStudio
   ms create <project> [--format landscape|reel|square] [--style <name>]
-                                     --preset comedy|educational|science|documentary|storytelling|motion-graphics
+                                     --preset comedy|educational|science|documentary|storytelling|lore|motion-graphics
   ms validate <project>              check storyboard, assets and engine version
   ms voice <project> [--check]       make narration audio, or only show what is missing
                                      ElevenLabs if ELEVENLABS_API_KEY is set, otherwise Kokoro
                                      --provider kokoro|elevenlabs overrides the choice
+  ms audition <project> --voices a,b  the longest line in several free voices, to choose by ear
+  ms voices                          list the voices of the ElevenLabs account, for free
   ms sound                           say whether ElevenLabs can make music and effects, and the credits left
   ms sound <project> [--check]       make what the project's sounds.json asks for, or only show what is missing
   ms preview <project>               half-size render plus inspection
@@ -63,6 +67,7 @@ const { positionals, values } = parseArgs({
     concurrency: { type: "string" },
     piece: { type: "string" },
     provider: { type: "string" },
+    voices: { type: "string" },
     check: { type: "boolean", default: false },
     draft: { type: "boolean", default: false },
     help: { type: "boolean", short: "h", default: false },
@@ -198,9 +203,7 @@ const commands: Record<string, (target: string | undefined, detail: string | und
     const provider = chooseProvider(values.provider);
     const plan = await withProject(directory, async (project) => project.planOf(path.basename(directory)));
     console.log(`Voice: ${provider.name}`);
-    const { made, reused, missing, paidCharacters } = await makeVoice(plan, directory, provider, {
-      check: values.check,
-    });
+    const { made, reused, missing, paidCharacters } = await makeVoice(plan, directory, provider, { check: values.check });
     if (values.check) {
       const cost = paidCharacters > 0 ? ` (${paidCharacters} paid characters)` : "";
       console.log(`  ${missing} to make${cost}, ${reused} ready.`);
@@ -210,6 +213,20 @@ const commands: Record<string, (target: string | undefined, detail: string | und
     if (!/voice\.json/.test(readFileSync(path.join(directory, "video.ts"), "utf8"))) {
       console.log('  Add to video.ts: import voice from "./voice.json"; then `voice` in defineVideo.');
     }
+  },
+  audition: async (id) => {
+    const directory = projectDir(id);
+    const name = path.basename(directory);
+    const plan = await withProject(directory, async (project) => project.planOf(name));
+    const voices = (values.voices ?? "").split(",").map((voice) => voice.trim()).filter(Boolean);
+    const { text, candidates } = await audition(plan, path.join(OUT, name, "audition"), chooseProvider("kokoro"), voices);
+    console.log(`  "${text}"`);
+    for (const { voice, file, seconds, wordsPerMinute, pitch } of candidates) {
+      console.log(`  ${voice.padEnd(12)} ${seconds.toFixed(1)}s, ${wordsPerMinute.toFixed(0)} words a minute, ${pitch === null ? "no pitch found" : `${pitch.toFixed(0)} Hz`}  Listen to: ${show(file)}`);
+    }
+  },
+  voices: async () => {
+    for (const { id, name, about } of await accountVoices()) console.log(`  ${id}  ${name}: ${about || "nothing said about it"}`);
   },
   sound: async (id) => {
     if (id === undefined) {
@@ -307,6 +324,8 @@ const run =
 if (values.help || !run) {
   console.log(HELP);
   if (!values.help) process.exitCode = 1;
+} else if (process.platform === "win32" && (command === "voice" || command === "audition") && !isApart()) {
+  process.exitCode = await runApart(import.meta.filename, process.argv.slice(2));
 } else {
   try {
     await run(target, detail);
@@ -317,4 +336,5 @@ if (values.help || !run) {
     console.error(expected ? `ERROR ${message.split("\n    at ")[0]}` : error);
     process.exitCode = 1;
   }
+  if (isApart()) await reportDone();
 }

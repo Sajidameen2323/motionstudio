@@ -20,8 +20,8 @@ const contrast = (a: string, b: string) => {
 };
 
 describe("styles", () => {
-  it("has ten, each named after its key, with readable text", () => {
-    expect(Object.keys(styles)).toHaveLength(10);
+  it("has eleven, each named after its key, with readable text", () => {
+    expect(Object.keys(styles)).toHaveLength(11);
     for (const [name, style] of Object.entries(styles)) {
       expect(style.id).toBe(name);
       expect(contrast(style.palette.ink, style.palette.background), name).toBeGreaterThan(5);
@@ -34,8 +34,8 @@ describe("styles", () => {
   it("looks different in every style: no two share a background, headline font or accent", () => {
     for (const pick of [
       (s: (typeof styles)[keyof typeof styles]) => s.palette.background, (s: (typeof styles)[keyof typeof styles]) => s.palette.accent,
-    ]) expect(new Set(Object.values(styles).map(pick)).size).toBe(10);
-    expect(new Set(Object.values(styles).map((s) => s.type.display)).size).toBe(10);
+    ]) expect(new Set(Object.values(styles).map(pick)).size).toBe(11);
+    expect(new Set(Object.values(styles).map((s) => s.type.display)).size).toBe(11);
   });
 
   it("extends medium, scenery and backdrop", () => {

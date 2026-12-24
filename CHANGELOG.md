@@ -4,6 +4,18 @@ The engine version is recorded in each project's `project.json`. `ms validate` w
 
 ## Unreleased
 
+- Style `anime` and preset `lore`, for the story behind a game: ink lines, hard shadows, glowing edges. `ms create <name> --preset lore` makes a working example
+- `AnimePortrait` (haircuts, moods, blinking, speech, wind), `Cel`, `AnimeSky`, `SpeedLines`, `Slash`, `ImpactFrame`, and `Plate` for finished paintings
+- `AnimeFigure`: a whole person from the same design as the portrait, from the front or behind, in eight `stances`, with weapons that lie in the hand, cloak, `silhouette`, and an arm that can be lost
+- Clearer anime faces: larger eyes with a point of light, thicker lines on small heads, a scarf and hair light that look drawn. `Cel` has `flat`
+- Preset `lore` is told by `bm_lewis`, a deep voice, at 0.88 speed
+- Tracks `dusk` (koto, flute, low strings: loss and mystery) and `clash` (war drums: battles), calculated by `sounds/build-tales.ts` without any download. Preset `lore` uses `dusk`
+- **Changed:** the `riser` still peaks at the same moment, but now dies away instead of stopping dead. It is 1.6 seconds long
+- Fixed: on Windows `ms voice` sometimes froze after it had written everything
+- `ms audition <project> --voices a,b` speaks the longest line in several free voices, with pace and pitch. `ms voices` lists the voices of the ElevenLabs account
+- **Changed:** every preset has an ElevenLabs narrator that fits it, and `ms voice` stops before it pays for a speaker without a chosen voice. Before, the stock voice spoke
+- Skill: "Casting", rules for a voice and a track that fit the story, and rules for clear anime pictures
+- Skill `game-lore`, with `anime-art.md`: how to look at real pictures of a game, write down what makes it recognisable, and draw it anew
 - `ms sound <project>` makes music and sound effects with ElevenLabs from the project's `sounds.json`. `--check` shows what it would cost, every take is kept, and
   `ms sound` alone says whether ElevenLabs is available
 - Skill: with the storyboard, the agent offers music and effects from ElevenLabs if it is available, and makes nothing before a yes
