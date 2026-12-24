@@ -200,6 +200,22 @@ const kinetic: StyleDefinition = {
   scenery: { shade: "#FF4A1C", amount: 0.7 },
 };
 
+const anime: StyleDefinition = {
+  ...flat,
+  id: "anime",
+  description: "Ink lines, hard shadows, glowing edges on night colours. Game lore, legends and fights. Build with `AnimePortrait`, `Cel` and `AnimeSky`.",
+  palette: {
+    background: "#15122A", surface: "#262044", ink: "#FFF1DC", muted: "#A79BC2", accent: "#F0382B",
+    series: ["#F2A03D", "#4FB3C8", "#B98AE8", "#D9C7A0"], line: "#0C0914",
+  },
+  type: type("Literata", 800, "Figtree", 600, -0.01, 1),
+  shape: { outline: 5, radius: 2 },
+  motion: { tempo: 1.2, ease: "snap" },
+  transition: { type: "cut", duration: "fast" },
+  scenery: { shade: "#2A1F4A", amount: 0.4 },
+  backdrop: { pattern: "spot", strength: 0.3 },
+};
+
 /**
  * Built-in styles. Each one sets colours, fonts, shapes, speed, the way scenes change, and the
  * medium everything is made of, so the same scene looks and moves differently in each.
@@ -218,6 +234,7 @@ export const styles = {
   cinematic,
   infographic,
   kinetic,
+  anime,
 } satisfies Record<string, StyleDefinition>;
 
 export type StyleName = keyof typeof styles;

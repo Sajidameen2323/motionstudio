@@ -80,7 +80,7 @@ describe("makeVoice", () => {
     const { speak, provider } = fake();
     const plan = planOf(line("a-1", "hello"));
     await makeVoice(plan, directory, provider, quiet);
-    await makeVoice({ ...plan, voices: { narrator: { speed: 1.1 } } }, directory, provider, quiet);
+    await makeVoice({ ...plan, voices: { narrator: { kokoro: "af_heart", speed: 1.1 } } }, directory, provider, quiet);
     expect(speak).toHaveBeenCalledTimes(2);
   });
 

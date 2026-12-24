@@ -27,6 +27,7 @@ Only then choose preset, style, shots and sounds.
 | Explains how something works | `science` | Common belief, mechanism, evidence |
 | Tells what really happened | `documentary` | Place and time, people, meaning |
 | Tells an invented story | `storytelling` | A wish, a difficulty, a change |
+| Tells the story behind a game | `lore` | A mystery, who they were, the blow, what it cost |
 | Sells or announces | `motion-graphics` | One promise, one proof, one action |
 
 A preset sets style, music, narrator, captions, transitions and pace. Any preset works with any style.

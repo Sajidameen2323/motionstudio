@@ -46,6 +46,7 @@ Ask, for example: "Make a 30-second vertical video about why cats purr." The age
 | `/motion-studio:motion-graphics` | `$motion-graphics` | Launches, adverts, logos and openers |
 | `/motion-studio:animated-story` | `$animated-story` | An invented short story |
 | `/motion-studio:documentary-film` | `$documentary-film` | A serious film about something real |
+| `/motion-studio:game-lore` | `$game-lore` | The lore of a video game, drawn as anime |
 | `/motion-studio:motion-studio` | `$motion-studio` | Anything else |
 
 ## Where your videos are
@@ -79,16 +80,18 @@ pnpm ms create my-video --preset comedy
 | `science` | `3d-motion` |
 | `documentary` | `cinematic` |
 | `storytelling` | `paper-cutout` |
+| `lore` | `anime` |
 | `motion-graphics` | `motion-graphics` |
 
 Any preset works with any style. The others are `minimal-vector`, `isometric`, `infographic` and
-`kinetic`. `pnpm ms gallery styles` draws the same scene in all ten.
+`kinetic`. `pnpm ms gallery styles` draws the same scene in all eleven.
 
 ## Add a voice
 
 Write `narration` on a scene in `video.ts`, then run:
 
 ```
+pnpm ms audition my-video --voices bm_george,bm_lewis
 pnpm ms voice my-video --check
 pnpm ms voice my-video
 ```

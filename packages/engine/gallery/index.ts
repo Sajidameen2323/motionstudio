@@ -2,6 +2,7 @@ import { createRoot, defineVideo, transitions, type StyleName, type TransitionNa
 import type { ComponentType } from "react";
 import { registerRoot } from "remotion";
 import { GlitchPreview, Lighting, MotionBlurPreview, ParticlesPreview } from "./previews/AdvancedEffects";
+import { AnimeAction, AnimeFigures, AnimeScene, AnimePlate, AnimePortraits } from "./previews/Anime";
 import { Backdrops } from "./previews/Backdrops";
 import { FootagePreview, Models } from "./previews/Blender";
 import { CameraMove } from "./previews/CameraMove";
@@ -102,6 +103,11 @@ registerRoot(
     preview("expressions", Expressions, "cartoon"),
     preview("gestures", Gestures, "cartoon"),
     preview("actions", Actions, "cartoon"),
+    preview("anime", AnimeScene, "anime"),
+    preview("anime-figures", AnimeFigures, "anime"),
+    preview("anime-portraits", AnimePortraits, "anime"),
+    preview("anime-action", AnimeAction, "anime"),
+    preview("anime-plate", AnimePlate, "anime"),
     pictures,
     captions,
     transitionReel,

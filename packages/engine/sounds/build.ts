@@ -1,5 +1,6 @@
 // Makes the engine's built-in sounds. The tunes are our own, played on recorded instruments that are in the
 // public domain (see instruments.ts), so everything is free to use in any video.
+// The riser, `dusk` and `clash` come from build-tales.ts.
 // Run `node packages/engine/sounds/build.ts` after a change, then listen to the results. It needs FFmpeg, and
 // downloads about 145 MB of recordings the first time.
 import path from "node:path";
@@ -52,10 +53,6 @@ effect("pop", 0.16, 0.7, (n) => {
     phase += (TAU * (320 + 620 * (1 - Math.exp(-t * 45)))) / RATE;
     return Math.sin(phase) * Math.exp(-t * 32);
   });
-});
-effect("riser", 1.2, 0.5, (n) => {
-  const air = band(n, RATE, 23, (t) => 300 * 12 ** (t / 1.2), 3);
-  return air.map((v, i) => v * (i / n) ** 2 * Math.min(1, (n - i) / (RATE * 0.04)));
 });
 effect("scribble", 0.6, 0.4, (n) =>
   band(n, RATE, 31, (t) => 2600 + 900 * Math.sin(TAU * 7 * t), 1.6).map((v, i) => {

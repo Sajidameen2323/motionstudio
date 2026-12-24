@@ -1,6 +1,6 @@
 ---
 name: motion-studio
-description: Makes animated videos in code with the MotionStudio engine, from idea to finished MP4. Covers cartoon characters that talk and act, explainers, whiteboard lessons, animated infographics and charts, kinetic typography, 3D and 2D motion graphics, serious 3D films with sculpted human figures, isometric, paper-cutout and cinematic stories, with voice, music, captions and sound effects, in landscape, vertical or square. Use when the user asks to make, plan, storyboard, edit, fix or render an animated video, reel, short, explainer, advert, cartoon or animated story, or mentions MotionStudio or one of its projects.
+description: Makes animated videos in code with the MotionStudio engine, from idea to finished MP4. Covers cartoon characters that talk and act, explainers, whiteboard lessons, animated infographics and charts, kinetic typography, 3D and 2D motion graphics, serious 3D films with sculpted human figures, isometric, paper-cutout and cinematic stories, anime-style game lore, with voice, music, captions and sound effects, in landscape, vertical or square. Use when the user asks to make, plan, storyboard, edit, fix or render an animated video, reel, short, explainer, advert, cartoon or animated story, or mentions MotionStudio or one of its projects.
 ---
 
 # MotionStudio
@@ -20,7 +20,7 @@ Run these from any folder. `<skill>` is the folder of this file.
 | `node <skill>/scripts/inspect-engine.mjs` | Everything the installed engine has, one line each |
 | `node <skill>/scripts/inspect-engine.mjs show Camera bea` | Props, valid names and an example. Also explains one character, style or prop |
 | `node <skill>/scripts/inspect-engine.mjs find rain` | Search. "Nothing" means the engine does not have it |
-| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `create`, `validate`, `voice`, `still`, `preview`, `render`, `check`, `blender`, `cast`, `sound`. `--help` lists all |
+| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `create`, `validate`, `voice`, `still`, `preview`, `render`, `check`, `audition`, `voices`, `blender`, `cast`, `sound`. `--help` lists all |
 
 **The first time**, run `setup`. It installs the engine's packages and checks for FFmpeg. It needs Node 24, and
 downloads several hundred MB, so tell the user before.
@@ -49,6 +49,7 @@ Each kind has a page that settles preset, style, format, story shape and extra c
 | [motion-graphics](../motion-graphics/SKILL.md) | Motion graphics promo: `motion-graphics` preset, `motion-graphics` style |
 | [animated-story](../animated-story/SKILL.md) | Animated story: `storytelling` preset, `paper-cutout` style |
 | [documentary-film](../documentary-film/SKILL.md) | Documentary film: `documentary` preset, `cinematic` style |
+| [game-lore](../game-lore/SKILL.md) | Lore of a video game, drawn as anime: `lore` preset, `anime` style |
 
 ## How to make a video
 
@@ -63,6 +64,9 @@ Defaults: YouTube or unknown is `landscape`, Reels, Shorts and TikTok are `reel`
 Read [attention.md](references/attention.md), then [storyboard.md](references/storyboard.md). Settle in this order: the question the viewer carries, the picture that answers it, the
 first three seconds, the way between, the sound of each part. Then choose a preset and a style, and write `STORYBOARD.md`. Check every fact you state on screen or in the narration, and say what you could not check.
 A film about something real also follows "Films about real things" there.
+
+**Cast the voice and the music,** as "Casting" in [audio-guidelines.md](references/audio-guidelines.md) says: three words for the feeling, who tells it, then a voice and a track for exactly that,
+with the reason in the storyboard. The ones of the preset are only a first guess.
 
 **Show the storyboard to the user and wait for approval before you build.** Skip this only if they
 told you not to ask.
@@ -84,7 +88,7 @@ first and change only what was asked.
 
 ### 4. Voice before animation
 
-Write the narration in `video.ts`, then run `voice <name>`. From then on `useCue("word")` gives the exact second a
+Write the narration in `video.ts`. Run `audition <name> --voices a,b,c` and let the user choose by ear, unless they already chose. Then run `voice <name>`. From then on `useCue("word")` gives the exact second a
 word is spoken. Place every picture, gesture and sound on a word, so nothing drifts when the voice changes.
 With an ElevenLabs key set, this spends the user's credits: run `voice <name> --check` first and tell them the cost.
 
@@ -108,6 +112,7 @@ Read the reference for what the scene needs:
 | Any scene, the first time | [engine-architecture.md](references/engine-architecture.md): files, nesting, time, rules |
 | A need, and you do not know which part fits | [component-catalog.md](references/component-catalog.md) |
 | Characters, and above all characters that use or touch anything | [character-animation.md](references/character-animation.md) |
+| Anime art, or characters and places of a game | [anime-art.md](references/anime-art.md) |
 | Serious 3D: human figures, crowds, film light, your own shapes and shaders | [figures-and-film.md](references/figures-and-film.md) |
 | A 3D shape the engine does not have, a model file, glass, liquid, real reflections, or a shot that has to look photographed | [blender.md](references/blender.md) |
 | A camera move, parallax or 3D | [camera-system.md](references/camera-system.md) |
@@ -140,6 +145,7 @@ These hold in every video. Sound is planned with the story, in the storyboard: w
 - **Background goes in `Ambience`, events go in `Sound`.** `Ambience` fades and moves below speech by itself. A long noise in `Sound` does not.
 - **Music is heard.** A film has music, not a rumour of it: over 16 dB below the voice nobody hears it, and phones play next to nothing below
   170 Hz. Carry it with notes in the middle range, and let it rise in every gap.
+- **Voice and music fit this story.** Chosen for its feeling, with a reason, and heard by the user. Never left on what the preset brought.
 - **The music tells the story.** One even tune under everything is not enough. Plan calm, tension, a stop, a climax and a rest in the storyboard.
   A dramatic film gets its own score: [audio-guidelines.md](references/audio-guidelines.md), "A score of its own".
 - **Measured, not guessed.** `validate` compares the music with the voice, `preview` and `render` also the background. Fix every such warning

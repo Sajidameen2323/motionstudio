@@ -12,6 +12,7 @@ import fredoka from "../../fonts/fredoka.json";
 import grandstander from "../../fonts/grandstander.json";
 import lexend from "../../fonts/lexend.json";
 import libreFranklin from "../../fonts/libre-franklin.json";
+import literata from "../../fonts/literata.json";
 import marcellus from "../../fonts/marcellus.json";
 import shantell from "../../fonts/shantell-sans.json";
 import syne from "../../fonts/syne.json";
@@ -141,7 +142,7 @@ const extruded = (shapes: Shape[], scale: number, depth: number, bevel: number, 
   return { geometry: geometry.translate({ center: -(min.x + max.x) / 2, left: -min.x, none: 0 }[align], 0, -(min.z + max.z) / 2), min, max };
 };
 
-const outlines = [bigShoulders, bricolage, fredoka, grandstander, lexend, libreFranklin, marcellus, shantell, syne, unbounded];
+const outlines = [bigShoulders, bricolage, fredoka, grandstander, lexend, libreFranklin, literata, marcellus, shantell, syne, unbounded];
 const fonts = new Map<string, Font>(outlines.map((data) => [data.familyName, new Font(data as unknown as FontData)]));
 const letters: Record<string, Record<string, { ha: number }>> = Object.fromEntries(outlines.map(({ familyName, glyphs }) => [familyName, glyphs]));
 const resolutions = new Map<string, number>(outlines.map(({ familyName, resolution }) => [familyName, resolution]));
