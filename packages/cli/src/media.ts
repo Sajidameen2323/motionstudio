@@ -63,10 +63,24 @@ export const probe = async (file: string): Promise<MediaInfo> => {
   };
 };
 
+/** Runs FFmpeg for one output file, which is overwritten. */
+export const ffmpeg = async (args: string[]): Promise<void> => { await capture("ffmpeg", ["-v", "error", "-y", ...args]); };
+
 /** Decodes any audio file to mono samples between -1 and 1. */
-export const decodeAudio = async (file: string, rate: number): Promise<Float32Array> => {
+export const decodeAudio = (file: string, rate: number): Promise<Float32Array> => decode(file, rate, ["-ac", "1"]);
+
+/** The same for both sides, left and right in turn. One channel is given to both sides at its own level. */
+export const readStereo = async (file: string, rate: number): Promise<Float32Array> => {
+  const channels = Number(await capture("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=channels", "-of", "csv=p=0", file]));
+  if (channels !== 1) return decode(file, rate, ["-ac", "2"]);
+  // FFmpeg would make it 3 dB quieter on the way.
+  const mono = await decodeAudio(file, rate);
+  return new Float32Array(mono.length * 2).map((_, i) => mono[i >> 1] ?? 0);
+};
+
+const decode = async (file: string, rate: number, channels: string[]): Promise<Float32Array> => {
   const { child, done } = start("ffmpeg", [
-    "-v", "error", "-i", file, "-vn", "-ac", "1", "-ar", String(rate), "-f", "f32le", "-",
+    "-v", "error", "-i", file, "-vn", ...channels, "-ar", String(rate), "-f", "f32le", "-",
   ]);
   const chunks: Buffer[] = [];
   child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -154,10 +168,11 @@ const HIGHEST_PEAK = -1;
 /**
  * Brings a finished video to a normal listening level and holds its peaks below distortion.
  * The picture is copied untouched. Does nothing for files without sound.
+ * Returns by how many dB the loudest moment had to be held down, together with everything that sounds at that moment.
  */
-export const levelSound = async (file: string): Promise<void> => {
-  const { integrated } = await measureLoudness(file);
-  if (integrated < -60) return;
+export const levelSound = async (file: string): Promise<number> => {
+  const { integrated, peak: before } = await measureLoudness(file);
+  if (integrated < -60) return 0;
   // Limited, so a video with only a few quiet effects is not blown up to full volume.
   const gain = Math.min(12, TARGET_LOUDNESS - integrated);
   const output = `${file}.levelled.mp4`;
@@ -175,6 +190,7 @@ export const levelSound = async (file: string): Promise<void> => {
       limit -= peak - HIGHEST_PEAK + 0.3;
     }
     renameSync(output, file);
+    return Math.max(0, before + gain - HIGHEST_PEAK);
   } finally {
     rmSync(output, { force: true });
   }

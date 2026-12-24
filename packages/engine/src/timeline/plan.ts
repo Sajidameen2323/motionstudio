@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
+import { spaces, type SpaceName } from "../audio/mix";
 import type { SoundProps } from "../audio/sound";
-import { finite, MotionStudioError } from "../core/errors";
+import { finite, MotionStudioError, pick } from "../core/errors";
 import { resolveDuration, type Duration } from "../core/tokens";
 import { resolvePreset, type PresetName } from "../presets/library";
 import { resolveStyle, type StyleName } from "../styles/library";
@@ -23,6 +24,8 @@ export interface NarrationLine {
   pause?: number;
   /** Your own recording of this line, as a path inside `public/`. Used instead of a generated voice. */
   recording?: string;
+  /** The place this line sounds in. "none" is dry. Default: the `space` of the scene, but never for the narrator. */
+  space?: SpaceName | "none";
 }
 
 /**
@@ -84,14 +87,32 @@ export interface VoiceTrack {
 export interface MusicInput {
   /** `tracks.drift`, or a file of your own through `asset("music.mp3")`. */
   src: string;
-  /** 0 to 1. Default 0.38, which is about 10 dB below the voice while someone speaks. */
+  /**
+   * How far the music stays below the voice while someone speaks, in dB, 6 to 20. `ms` measures every line and sets the music to that, so it is
+   * always heard and never in the way. Between the lines it rises a little. Default 10. Not together with `volume` or `duckTo`.
+   */
+  under?: number;
+  /** 0 to 1. Sets the level by hand instead of `under`, for a score with loud and quiet parts of its own. Then the default is 0.38. */
   volume?: number;
-  /** Volume while someone speaks, as a share of `volume`. Default 0.45. */
+  /** By hand: volume while someone speaks, as a share of `volume`. Default 0.45. */
   duckTo?: number;
+  /**
+   * dB taken out of the music in the range of the voice, 0 to 12, only while someone speaks. For music that covers words although it is quiet.
+   * 6 is usual. Heard in `ms preview` and `ms render`, not in Studio. Default 0.
+   */
+  makeRoom?: number;
   /** Seconds. Default 0.5. */
   fadeIn?: number;
   /** Seconds. Default 1.5. */
   fadeOut?: number;
+}
+
+/** Music with every choice made. */
+export interface PlannedMusic extends Required<MusicInput> {
+  /** `ms` sets the level from what it measures. Until then, and in Studio, `volume` and `duckTo` are a guess. */
+  measured: boolean;
+  /** Set by `ms`: what `duckTo` is for each spoken line with audio, in the order of the lines. */
+  ducks: readonly number[] | null;
 }
 
 /** A sound that does not stop at the cut. Otherwise the same as `Sound`. */
@@ -127,6 +148,8 @@ export interface SceneInput {
   hush?: Hush | readonly Hush[];
   /** Sounds that cross a cut: they begin before the scene (`at: -0.5`), or ring on into the next one. Others go in the scene, as `Sound`. */
   sounds?: readonly SceneSound[];
+  /** The place the characters are in, which gives their voices its echo. The narrator stays outside, unless a line has its own `space`. */
+  space?: SpaceName;
 }
 
 export interface VideoInput {
@@ -165,6 +188,8 @@ export interface PlannedLine {
   /** Audio file inside `public/`. Null until `ms voice` has run. */
   file: string | null;
   recording: string | null;
+  /** Null: as it was recorded. */
+  space: SpaceName | null;
   /** Times are in seconds after the scene starts. */
   words: SpokenWord[];
   /** Mouth shapes over time, for characters. Empty while there is no audio. */
@@ -195,7 +220,7 @@ export interface VideoPlan {
   style: string;
   scenes: PlannedScene[];
   voices: Record<string, VoiceChoice>;
-  music: Required<MusicInput> | null;
+  music: PlannedMusic | null;
   captions: boolean;
   /** Problems that still render but probably look or sound wrong. */
   warnings: string[];
@@ -227,6 +252,7 @@ const planNarration = (
   const input =
     typeof scene.narration === "string" ? [{ text: scene.narration }] : (scene.narration ?? []);
   let cursor = start;
+  if (scene.space !== undefined) pick(spaces, scene.space, "space");
   return input.map((line: NarrationLine, index) => {
     const id = `${scene.id}-${index + 1}`;
     if (!line.text.trim()) throw new MotionStudioError(`Narration line "${id}" is empty.`);
@@ -235,6 +261,8 @@ const planNarration = (
     const at = finite(line.at ?? cursor + pause, `narration "${id}" at`);
     if (at < 0) throw new MotionStudioError(`Narration line "${id}" starts before its scene.`);
     const speaker = line.speaker ?? "narrator";
+    const space = line.space ?? (speaker === "narrator" ? "none" : scene.space ?? "none");
+    if (space !== "none") pick(spaces, space, "space");
     const found = voice?.lines[id];
     const clip = found && found.text === line.text && (found.say ?? found.text) === (line.say ?? line.text) && found.speaker === speaker ? found : undefined;
     if (voice && !clip) {
@@ -262,6 +290,7 @@ const planNarration = (
       measured: clip !== undefined,
       file: clip?.file ?? null,
       recording: line.recording ?? null,
+      space: space === "none" ? null : space,
       words: words.map(({ text, start: from, end }) => ({ text, start: at + from, end: at + end })),
       mouth: (clip?.mouth ?? []).map((cue) => ({ ...cue, at: at + cue.at })),
     };
@@ -283,13 +312,19 @@ const planSounds = (scene: SceneInput, narration: readonly PlannedLine[]): Sound
     ...sound, at: typeof sound.at === "string" ? cueIn(narration, sound.at) : finite(sound.at, `scene "${scene.id}" sound`),
   }));
 
-const planMusic = (music: MusicInput | false | undefined): Required<MusicInput> | null => {
+const planMusic = (own: MusicInput | false | undefined, preset: MusicInput | undefined): PlannedMusic | null => {
+  const music = own ?? preset;
   if (!music) return null;
-  const planned = { volume: 0.38, duckTo: 0.45, fadeIn: 0.5, fadeOut: 1.5, ...music };
+  // The numbers of a preset are only a guess for as long as nothing is measured.
+  const byHand = own !== undefined && own !== false && (own.volume !== undefined || own.duckTo !== undefined);
+  if (byHand && music.under !== undefined) throw new MotionStudioError("music takes either `under`, or `volume` and `duckTo`, not both.");
+  const planned = { under: 10, volume: 0.38, duckTo: 0.45, makeRoom: 0, fadeIn: 0.5, fadeOut: 1.5, ...music, measured: !byHand, ducks: null };
+  if (!(planned.under >= 6 && planned.under <= 20)) throw new MotionStudioError(`music under must be from 6 to 20 dB, got ${planned.under}.`);
   for (const key of ["volume", "duckTo"] as const) {
     const value = finite(planned[key], `music ${key}`);
     if (value < 0 || value > 1) throw new MotionStudioError(`music ${key} must be from 0 to 1, got ${value}.`);
   }
+  if (!(planned.makeRoom >= 0 && planned.makeRoom <= 12)) throw new MotionStudioError(`music makeRoom must be from 0 to 12 dB, got ${planned.makeRoom}.`);
   for (const key of ["fadeIn", "fadeOut"] as const) {
     if (finite(planned[key], `music ${key}`) < 0) throw new MotionStudioError(`music ${key} cannot be negative.`);
   }
@@ -347,6 +382,9 @@ export const defineVideo = (input: VideoInput): VideoDefinition => {
       : 0;
     // Speech waits for the incoming transition, so it never runs into the previous scene's last words.
     const narration = planNarration(scene, input.voice, overlapIn / fps, warnings);
+    if (scene.space !== undefined && narration.every((line) => line.space === null)) {
+      warnings.push(`Scene "${scene.id}" has the space "${scene.space}", but nobody in it is heard there: the narrator stays outside. Give the line its own \`space\` if that is meant.`);
+    }
     const spokenUntil = Math.max(0, ...narration.map((line) => line.at + line.seconds));
     if (scene.seconds === "narration" && narration.length === 0) {
       throw new MotionStudioError(`Scene "${scene.id}" takes its length from narration but has none.`);
@@ -405,7 +443,7 @@ export const defineVideo = (input: VideoInput): VideoDefinition => {
       style: style.id,
       scenes,
       voices: { ...(preset ? { narrator: preset.narrator } : {}), ...input.voices },
-      music: planMusic(input.music ?? preset?.music),
+      music: planMusic(input.music, preset?.music),
       captions: input.captions ?? preset?.captions ?? false,
       warnings,
     },

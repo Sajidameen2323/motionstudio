@@ -1931,6 +1931,26 @@
       "example": "<Sound name=\"thud\" at={landing} />"
     },
     {
+      "name": "SpaceName",
+      "kind": "type",
+      "system": "audio",
+      "description": "",
+      "signature": "\"room\" | \"hall\" | \"cave\""
+    },
+    {
+      "name": "spaces",
+      "kind": "constant",
+      "system": "audio",
+      "description": "Places a voice can sound in: `space` of a scene or of a line. Heard in `ms preview` and `ms render`, not in Studio.\n- `room`: small and close. You notice it only when it is gone.\n- `hall`: a church, a station, a large empty building.\n- `cave`: long and dark. For single short lines.",
+      "options": [
+        "room",
+        "hall",
+        "cave"
+      ],
+      "example": "{ id: \"chapel\", seconds: 5, component: Chapel, space: \"hall\", narration: [{ speaker: \"marcus\", text: \"Who is there?\" }] }",
+      "preview": "effects"
+    },
+    {
       "name": "tracks",
       "kind": "constant",
       "system": "audio",
@@ -5547,7 +5567,7 @@
       "fields": [
         {
           "name": "place",
-          "type": "PlaceDrawing | \"city\" | \"countryside\" | \"forest\" | \"beach\" | \"mountains\" | \"space\" | \"underwater\" | \"room\"",
+          "type": "\"room\" | PlaceDrawing | \"city\" | \"countryside\" | \"forest\" | \"beach\" | \"mountains\" | \"space\" | \"underwater\"",
           "required": true,
           "description": "A built-in place, or your own drawing."
         },
@@ -5593,7 +5613,7 @@
       "fields": [
         {
           "name": "place",
-          "type": "PlaceDrawing | \"city\" | \"countryside\" | \"forest\" | \"beach\" | \"mountains\" | \"space\" | \"underwater\" | \"room\"",
+          "type": "\"room\" | PlaceDrawing | \"city\" | \"countryside\" | \"forest\" | \"beach\" | \"mountains\" | \"space\" | \"underwater\"",
           "required": true,
           "description": "A built-in place, or your own drawing."
         },
@@ -5669,7 +5689,7 @@
       "kind": "type",
       "system": "environments",
       "description": "",
-      "signature": "\"city\" | \"countryside\" | \"forest\" | \"beach\" | \"mountains\" | \"space\" | \"underwater\" | \"room\""
+      "signature": "\"room\" | \"city\" | \"countryside\" | \"forest\" | \"beach\" | \"mountains\" | \"space\" | \"underwater\""
     },
     {
       "name": "places",
@@ -9163,16 +9183,28 @@
           "description": "`tracks.drift`, or a file of your own through `asset(\"music.mp3\")`."
         },
         {
+          "name": "under",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How far the music stays below the voice while someone speaks, in dB, 6 to 20. `ms` measures every line and sets the music to that, so it is\nalways heard and never in the way. Between the lines it rises a little. Default 10. Not together with `volume` or `duckTo`."
+        },
+        {
           "name": "volume",
           "type": "number | undefined",
           "required": false,
-          "description": "0 to 1. Default 0.38, which is about 10 dB below the voice while someone speaks."
+          "description": "0 to 1. Sets the level by hand instead of `under`, for a score with loud and quiet parts of its own. Then the default is 0.38."
         },
         {
           "name": "duckTo",
           "type": "number | undefined",
           "required": false,
-          "description": "Volume while someone speaks, as a share of `volume`. Default 0.45."
+          "description": "By hand: volume while someone speaks, as a share of `volume`. Default 0.45."
+        },
+        {
+          "name": "makeRoom",
+          "type": "number | undefined",
+          "required": false,
+          "description": "dB taken out of the music in the range of the voice, 0 to 12, only while someone speaks. For music that covers words although it is quiet.\n6 is usual. Heard in `ms preview` and `ms render`, not in Studio. Default 0."
         },
         {
           "name": "fadeIn",
@@ -9229,6 +9261,12 @@
           "type": "string | undefined",
           "required": false,
           "description": "Your own recording of this line, as a path inside `public/`. Used instead of a generated voice."
+        },
+        {
+          "name": "space",
+          "type": "\"none\" | \"room\" | \"hall\" | \"cave\" | undefined",
+          "required": false,
+          "description": "The place this line sounds in. \"none\" is dry. Default: the `space` of the scene, but never for the narrator."
         }
       ]
     },
@@ -9291,6 +9329,12 @@
           "type": "string | null",
           "required": true,
           "description": ""
+        },
+        {
+          "name": "space",
+          "type": "\"room\" | \"hall\" | \"cave\" | null",
+          "required": true,
+          "description": "Null: as it was recorded."
         },
         {
           "name": "words",
@@ -9409,6 +9453,12 @@
           "type": "readonly SceneSound[] | undefined",
           "required": false,
           "description": "Sounds that cross a cut: they begin before the scene (`at: -0.5`), or ring on into the next one. Others go in the scene, as `Sound`."
+        },
+        {
+          "name": "space",
+          "type": "\"room\" | \"hall\" | \"cave\" | undefined",
+          "required": false,
+          "description": "The place the characters are in, which gives their voices its echo. The narrator stays outside, unless a line has its own `space`."
         }
       ]
     },
@@ -9702,7 +9752,7 @@
         },
         {
           "name": "music",
-          "type": "Required<MusicInput> | null",
+          "type": "PlannedMusic | null",
           "required": true,
           "description": ""
         },

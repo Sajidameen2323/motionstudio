@@ -18,6 +18,12 @@ The engine version is recorded in each project's `project.json`. `ms validate` w
 - Skill `game-lore`, with `anime-art.md`: how to look at real pictures of a game, write down what makes it recognisable, and draw it anew
 - `ms sound <project>` makes music and sound effects with ElevenLabs from the project's `sounds.json`. `--check` shows what it would cost, every take is kept, and
   `ms sound` alone says whether ElevenLabs is available
+- **Changed:** music without a `volume` or `duckTo` is now measured against the voice, line by line, and stays 10 dB below it (`under`), so it no longer sinks away.
+  **Existing projects that use the music of their preset sound different when rendered again.** Write `volume` and `duckTo` to set the level by hand, as before
+- `makeRoom` in `music` takes the range of the voice out of the music while someone speaks
+- `space` on a scene or a line puts voices into a `room`, a `hall` or a `cave`
+- `preview` and `render` warn about a hit so loud that music and voice are pushed down with it, and `validate` about music more than 14 dB below the voice
+- Fixed: two renders started at the same moment could stop one of them with "no such file"
 - Skill `product-breakdown`: a product comes apart in 3D and its parts are named. It uses engine shapes, a model of the user, or Blender, whichever is enough
 - `blender.md`: "Taking a thing apart", a complete exploded view. The storyboard now says what 3D objects are made with, and why
 - Skill: with the storyboard, the agent offers music and effects from ElevenLabs if it is available, and makes nothing before a yes

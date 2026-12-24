@@ -9,7 +9,7 @@ export const BACKGROUND_ROOM = 14;
 /** The same for music. The skill asks for 9 to 15. */
 export const MUSIC_ROOM = 6;
 /** Music this far below the voice in most lines, in what a phone can play, is not heard any more. */
-export const MUSIC_LOST = 16;
+export const MUSIC_LOST = 14;
 /** Deeper than this, in Hz, a phone or laptop plays next to nothing. */
 const PHONE = 170;
 /** A `Sound` that keeps going under this many seconds of speech is not an event any more, but background. */
@@ -43,6 +43,19 @@ export class Recording {
       deeper += step * (value - deep - deeper);
       this.#heard[i + 1] = (this.#heard[i] ?? 0) + (value - deep - deeper) ** 2;
     }
+  }
+  /** The same for a recording that repeats, also across its seam. */
+  around(from: number, seconds: number, onPhone = false): number {
+    if (this.seconds === 0) return 0;
+    let [sum, at, left] = [0, from % this.seconds, seconds];
+    while (left > 1e-6) {
+      const part = Math.min(left, this.seconds - at);
+      if (part <= 1e-6) { at = 0; continue; }
+      sum += this.power(at, part, false, onPhone) * part;
+      left -= part;
+      at = 0;
+    }
+    return sum / seconds;
   }
   power(from: number, seconds: number, loop = false, onPhone = false): number {
     const sums = onPhone ? this.#heard : this.#sums;
@@ -148,10 +161,47 @@ export const measureBalance = async (plan: VideoPlan, heard: readonly HeardSound
   }));
 };
 
+/** Between the lines music rises this much, in dB. More would sound like a hand on the volume, less like nothing. */
+const LIFT = 5;
+/** How far, in dB, the music may be raised or lowered for one line against the others. It keeps its own quiet parts, but a quiet voice always gets room. */
+const RIDE = { up: 4, down: 9 };
+/** With its depths counted, music stays at least this far below the voice. Otherwise a deep track would be turned up until it booms. */
+const DEEP_ROOM = 8;
+
+/**
+ * Finds the level of the music for `under`: line by line, that many dB below the voice, in what a phone can play.
+ * Returns null if the level is set by hand, or if there is nothing to measure.
+ */
+export const settleMusic = async (plan: VideoPlan, load: Load): Promise<{ volume: number; ducks: number[] } | null> => {
+  const { music, fps } = plan;
+  if (!music?.measured) return null;
+  const track = await load(music.src);
+  if (!track) return null;
+  const wanted: (number | null)[] = [];
+  for (const scene of plan.scenes) {
+    for (const line of scene.narration) {
+      if (line.file === null) continue;
+      const voice = await load(line.file);
+      const start = scene.from / fps + line.at;
+      const gap = (onPhone: boolean) => decibels(voice?.power(0, line.seconds, false, onPhone) ?? 0) - decibels(track.around(start, line.seconds, onPhone));
+      const gain = Math.min(gap(true) - music.under, gap(false) - Math.min(DEEP_ROOM, music.under));
+      // A pause in the music, or a line that is hardly there, says nothing about the level.
+      wanted.push(voice && voice.power(0, line.seconds) > 1e-6 && track.around(start, line.seconds, true) > 1e-7 ? gain : null);
+    }
+  }
+  const known = wanted.filter((gain) => gain !== null).toSorted((a, b) => a - b);
+  const middle = known[Math.floor(known.length / 2)];
+  if (middle === undefined) return null;
+  // Every sound plays at half volume in the engine, so there is room for twice as much.
+  const top = Math.min(20 * Math.log10(2), middle + LIFT);
+  const ducks = wanted.map((gain) => Math.min(1, 10 ** ((Math.max(middle - RIDE.down, Math.min(middle + RIDE.up, gain ?? middle)) - top) / 20)));
+  return { volume: 10 ** (top / 20), ducks };
+};
+
 export const balanceFindings = (balance: readonly Closest[]): Finding[] => [
   ...balance.filter(({ usual = 0 }) => usual > MUSIC_LOST).map(({ name, usual = 0 }): Finding => ({
     level: "warning",
-    message: `Music ${name} can hardly be heard on a phone: usually ${usual.toFixed(0)} dB below the voice. Aim for 8 to 12: raise its volume or duckTo, ` +
+    message: `Music ${name} can hardly be heard on a phone: usually ${usual.toFixed(0)} dB below the voice. Aim for 8 to 12: leave out volume and duckTo, so that it is measured, raise them, ` +
       "or give it more notes in the middle range.",
   })),
   ...balance.filter(({ kind, below }) => below < (kind === "music" ? MUSIC_ROOM : BACKGROUND_ROOM)).map(({ kind, name, below, at, text }): Finding => {
@@ -162,7 +212,7 @@ export const balanceFindings = (balance: readonly Closest[]): Finding[] => [
     return {
       level: "warning",
       message: `${kind === "music" ? "Music" : "Background"} ${name} is ${level} at ${where}. Aim for ${kind === "music" ? "8 to 12" : "20 or more"}: ` +
-        `multiply its volume by ${factor.toFixed(2)}${kind === "music" ? ", or lower duckTo" : ", and play it with Ambience"}.`,
+        `multiply its volume by ${factor.toFixed(2)}${kind === "music" ? ", lower duckTo, or raise `under`" : ", and play it with Ambience"}.`,
     };
   }),
 ];

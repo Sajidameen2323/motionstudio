@@ -92,6 +92,9 @@ step, so it is quieter.
 While rendering, `Sound` and `Ambience` report what they play in every frame (`audio/heard.tsx`). `balance.ts` in the CLI
 reads those files and compares background and music with the voice, line by line. Music needs no render, because the plan knows it.
 
+Before a render, the CLI settles the sound (`mix` in `renderer.ts`). `settleMusic` in `balance.ts` measures the music against each spoken line and hands the level to `Soundtrack` as input props.
+`mixing.ts` makes the files for `makeRoom` and `space` with FFmpeg, in the temporary bundle and never in the project. Studio plays the plan without either.
+
 Built-in sounds come from `packages/engine/sounds/build.ts`, which synthesises them.
 
 ## Camera

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HeardSound } from "../../engine/src/audio/heard.tsx";
 import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
-import { balanceFindings, measureBalance, Recording } from "../src/balance.ts";
+import { balanceFindings, measureBalance, Recording, settleMusic } from "../src/balance.ts";
 
 const RATE = 1000;
 /** A steady sound of this length and level in dB. */
@@ -54,6 +54,36 @@ describe("measureBalance", () => {
     expect(deep[0]?.below).toBeLessThan(12);
     expect(balanceFindings(deep)[0]?.message).toMatch(/middle range/);
     expect(await messages([], { volume: 0.5, duckTo: 0.4 })).toEqual([]);
+  });
+  it("sets the music line by line, whatever the loudness of the track or the voice", async () => {
+    const steps = (levels: number[]) => new Recording(new Float32Array(levels.length * 4 * RATE).map((_, i) => (i % 2 ? -1 : 1) * 10 ** ((levels[Math.floor(i / 4 / RATE)] ?? 0) / 20)), RATE);
+    files["quiet.wav"] = steady(4, -26);
+    files["uneven.wav"] = steps([-20, -23, -20, -40]);
+    const spoken = (track: string, under = 10, measured = true) => ({
+      ...plan({ src: track, measured, under, ducks: null }), durationInFrames: 160,
+      scenes: [0, 1, 2, 3].map((n) => ({ id: `s${n}`, from: n * 40, durationInFrames: 40, hush: [], narration: [{ id: `s${n}-1`, text: "one", at: 0, seconds: 4, file: n === 1 ? "quiet.wav" : "voice/a.wav", words: [] }] })),
+    }) as unknown as VideoPlan;
+    const below = async (one: VideoPlan) => {
+      const level = await settleMusic(one, load);
+      const music = one.music && { ...one.music, ...level };
+      return (await measureBalance({ ...one, music }, [], load))[0];
+    };
+    // A steady track 20 dB louder or quieter ends at the same place, also under the quiet voice.
+    files["loud.wav"] = steady(16, -10);
+    files["soft.wav"] = steady(16, -30);
+    for (const track of ["loud.wav", "soft.wav"]) {
+      for (const under of [10, 14]) {
+        const found = await below(spoken(track, under));
+        for (const value of [found?.usual ?? 0, found?.below ?? 0]) expect(Math.abs(value - under), `${track} ${under}`).toBeLessThan(1);
+      }
+    }
+    // One faint passage is raised, but not turned into a loud one, and never above what the engine can play.
+    const uneven = await settleMusic(spoken("uneven.wav"), load);
+    expect(uneven?.ducks).toHaveLength(4);
+    expect(uneven?.volume).toBeLessThanOrEqual(2);
+    const usual = (uneven?.ducks ?? []).toSorted((a, b) => a - b)[2] ?? 0;
+    expect((uneven?.ducks[3] ?? 0) / usual).toBeLessThanOrEqual(10 ** (4 / 20) + 0.01);
+    expect(await settleMusic(spoken("loud.wav", 10, false), load)).toBeNull();
   });
   it("ignores sounds it cannot read", async () => {
     expect(await messages(playing("https://example.com/a.mp3", 1))).toEqual([]);
