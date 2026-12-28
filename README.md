@@ -7,9 +7,27 @@ read [Agent Skills](https://agentskills.io). The animation engine and the comman
 
 - Node 24 or later
 - FFmpeg and ffprobe on the PATH
-- Optional: [Blender](https://www.blender.org) 4.2 or later. If it is there, the agent can build 3D models and render shots with it
 
 Remotion downloads its own headless Chrome the first time you render.
+
+## Tools it can use
+
+Every kind of video can be made without them. If one is installed and would improve your video, the agent says what it would add and what the engine would draw
+instead, and you choose.
+
+| Tool | What it adds | What it needs |
+|---|---|---|
+| [Blender](https://www.blender.org) | 3D models with their own shape, realistic glass and metal, exploded views | Version 4.2 or later. Free. Minutes to hours more for each video |
+| [ComfyUI](https://www.comfy.org) | Painted places, textures and figures, from a description | A graphics card with about 8 GB, and a model of many GB. Free. It has to be running |
+| [rembg](https://github.com/danielgatis/rembg) | Cuts people, products and drawn figures out of their background | About 700 MB, and a model that it downloads the first time. Free |
+| [Inkscape](https://inkscape.org) | Turns a logo or flat drawing into shapes that stay sharp, arrive in pieces, are drawn by a marker or stand in 3D | Version 1.3 or later. Free |
+| [ElevenLabs](https://elevenlabs.io) | Voices with accents, music and sound effects | An account and its key in `ELEVENLABS_API_KEY`. It spends your credits |
+
+- **They ask first.** Blender, ComfyUI, rembg and Inkscape run only after your yes, which counts for one video. Music and effects from ElevenLabs are made only after a yes too.
+  Its voices are different: once the key is set, they are used without asking.
+- **They run on your computer,** except ElevenLabs, which is an online service. If you point `COMFYUI_URL` at another computer, descriptions are sent there.
+- **Nothing is installed for you** unless you agree. Without ElevenLabs, voices are made on your computer, and music and effects are built in.
+- **See what is there:** `pnpm ms blender`, `pnpm ms art` and `pnpm ms sound`, from a checkout. If a program is not found, set `BLENDER`, `REMBG` or `INKSCAPE` to its program file.
 
 ## Install
 
@@ -34,7 +52,8 @@ afterwards. Start a new session of your agent.
 
 ## Use
 
-Ask, for example: "Make a 30-second vertical video about why cats purr." The agent shows you a storyboard first. Or choose the kind of video:
+Ask, for example: "Make a 30-second vertical video about why cats purr." The agent asks where it will be watched and in which quality,
+unless you said so, then shows you a storyboard. Before the final render it says how long that will take, and what would make it faster. Or choose the kind of video:
 
 | Claude Code | Codex | Makes |
 |---|---|---|
@@ -62,11 +81,15 @@ The rest of this page is for using the engine by hand, from a checkout.
 
 ```
 pnpm install
-pnpm ms create my-video --format reel --style cartoon
+pnpm ms options
+pnpm ms create my-video --for youtube-shorts --quality 1080p --style cartoon
 pnpm ms studio my-video
 pnpm ms preview my-video
+pnpm ms estimate my-video
 pnpm ms render my-video
 ```
+
+`estimate` renders short samples to say how long the render will take, and whether more power (`--concurrency`) or a lower `--quality` would shorten it.
 
 Or start from a kind of video. It comes with scenes that already work, to be rewritten:
 
@@ -120,11 +143,37 @@ Choose voices in `defineVideo`:
 Put a script into `projects/my-video/blender/`, then:
 
 ```
+pnpm ms blender my-video --allow
 pnpm ms blender my-video chest --at 0,1.5
 pnpm ms blender my-video chest
 ```
 
-[blender.md](skills/motion-studio/references/blender.md) has three complete examples. Set `BLENDER` to its program file if it is not found.
+[blender.md](skills/motion-studio/references/blender.md) has three complete examples. `--allow` says once that you want Blender for this video, so no agent uses it unasked. `--deny` takes it back. Set `BLENDER` to its program file if it is not found.
+
+## Use pictures, cut-outs and logos
+
+Say what you want in `projects/my-video/art.json`:
+
+```json
+{
+  "valley": { "prompt": "a misty valley at dawn, hand-painted animation background" },
+  "mug": { "from": "photos/mug.jpg", "cutout": "thing" },
+  "logo": { "from": "brand/logo.svg" },
+  "badge": { "from": "brand/badge.png", "trace": 5 }
+}
+```
+
+ComfyUI paints the first and has to be running. rembg cuts out the second, and Inkscape makes shapes of the last two. Then:
+
+```
+pnpm ms art
+pnpm ms art my-video --allow
+pnpm ms art my-video
+```
+
+`--allow` permits all three. To permit only one, name it: `--allow inkscape`. `Plate` shows the pictures from `public/art/`. `Artwork`, `Artwork3D` and `Sketch` show the shapes from `art/<name>.json`.
+[pictures.md](skills/motion-studio/references/pictures.md) explains the file. `COMFYUI_URL` sets another address for ComfyUI. It needs a model: Z-Image Turbo, FLUX.1 schnell and Stable Diffusion XL work without further
+settings, any other as a named checkpoint or your own workflow.
 
 ## Add a character
 

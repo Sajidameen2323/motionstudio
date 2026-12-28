@@ -1,4 +1,4 @@
-import { getLength, getPointAtLength } from "@remotion/paths";
+import { getLength, getPointAtLength, getSubpaths } from "@remotion/paths";
 import { MotionStudioError } from "../core/errors";
 import { useClock } from "../core/hooks";
 import { motionAt } from "../core/motion";
@@ -40,7 +40,12 @@ export const Sketch = ({ strokes, at = 0, duration = "grand", width, pen = true 
   const { time } = useClock();
   const { height } = useFormat();
   if (strokes.length === 0) throw new MotionStudioError("Sketch needs at least one stroke.");
-  const lengths = strokes.map(({ d }) => {
+  // A letter "o" is one shape of two lines. The pen draws them in turn, and the colour comes after the last.
+  const lines = strokes.flatMap(({ d, fill, stroke }) => {
+    const parts = getSubpaths(d);
+    return parts.map((part, i) => ({ d: part, whole: d, stroke, fill: i === parts.length - 1 ? fill : undefined }));
+  });
+  const lengths = lines.map(({ d }) => {
     const length = getLength(d);
     if (!(length > 0)) throw new MotionStudioError(`Sketch cannot draw "${d}": it has no length.`);
     return length;
@@ -49,9 +54,9 @@ export const Sketch = ({ strokes, at = 0, duration = "grand", width, pen = true 
   const seconds = resolveDuration(duration, motion.tempo);
   const line = width ?? Math.max(7, shape.outline);
   // Lifting the pen between strokes takes a little time too.
-  const lift = strokes.length > 1 ? Math.min(0.12, (seconds * 0.25) / (strokes.length - 1)) : 0;
-  const drawing = seconds - lift * (strokes.length - 1);
-  const timed = strokes.map((stroke, i) => {
+  const lift = lines.length > 1 ? Math.min(0.12, (seconds * 0.25) / (lines.length - 1)) : 0;
+  const drawing = seconds - lift * (lines.length - 1);
+  const timed = lines.map((stroke, i) => {
     const length = lengths[i] ?? 0;
     const long = (length / total) * drawing;
     const before = lengths.slice(0, i).reduce((sum, other) => sum + other, 0);
@@ -66,9 +71,9 @@ export const Sketch = ({ strokes, at = 0, duration = "grand", width, pen = true 
   const leave = motionAt(time, { from: 0, to: 1, at: at + seconds, duration: "medium", ease: "exit" }, motion);
   return (
     <g strokeLinecap="round" strokeLinejoin="round" strokeWidth={line}>
-      {timed.map(({ d, fill, stroke, length, until, part }, i) => (
+      {timed.map(({ d, whole, fill, stroke, length, until, part }, i) => (
         <g key={i}>
-          {fill === undefined ? null : <path d={d} fill={fill} opacity={motionAt(time, { from: 0, to: 1, at: until, duration: "fast", ease: "linear" }, motion)} />}
+          {fill === undefined ? null : <path d={whole} fill={fill} opacity={motionAt(time, { from: 0, to: 1, at: until, duration: "fast", ease: "linear" }, motion)} />}
           {part > 0 ? <path d={d} fill="none" stroke={stroke ?? palette.ink} strokeDasharray={`${length * part} ${length * 2}`} /> : null}
         </g>
       ))}

@@ -7,6 +7,7 @@ import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
 import type { Finding } from "./analyse.ts";
 import { encodeFootage, stillSheet } from "./media.ts";
 import { CACHE, ID, OUT, UserError } from "./paths.ts";
+import { requireTool } from "./settings.ts";
 
 const HELPER = path.resolve(import.meta.dirname, "../blender");
 /** Blender ignores PYTHONPATH. Also keeps Python from leaving compiled files beside the scripts. */
@@ -122,6 +123,7 @@ export interface BlenderRequest { script: string | undefined; draft: boolean; at
 
 /** Runs `blender/<script>.py` of a project. Returns the files made, and a sheet of the stills if there were any. */
 export const runBlender = async (plan: VideoPlan, directory: string, { script, draft, at }: BlenderRequest): Promise<{ made: string[]; look: string[] }> => {
+  requireTool(directory, "blender");
   const scripts = path.join(directory, "blender");
   const available = globSync("*.py", { cwd: scripts }).map((file) => path.basename(file, ".py")).toSorted();
   const name = script ?? (available.length === 1 ? available[0] : undefined);

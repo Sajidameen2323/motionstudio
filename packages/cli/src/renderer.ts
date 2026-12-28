@@ -18,6 +18,7 @@ import type { Finding } from "./analyse.ts";
 import { decodeAudio, joinPieces, levelSound, probe } from "./media.ts";
 import { mixFor } from "./mixing.ts";
 import { CACHE, ENGINE, engineVersion, prepareWorkspace, ROOT, UserError, WORKSPACE } from "./paths.ts";
+import { paceOf, samplesOf, tabsToTry, type Pace } from "./estimate.ts";
 import { splitRange, type Range } from "./plan.ts";
 
 const GB = 1024 ** 3;
@@ -47,6 +48,7 @@ export const heldFindings = (held: number): Finding[] => (held <= HELD ? [] : [{
 /** As in the engine's audio/heard.tsx, which Node cannot load. */
 const HEARD = "motionstudio-heard/";
 
+const GB_PER_TAB = 0.6;
 /**
  * Allows about 0.6 GB per browser tab and one tab per four threads. Measured on an 8-thread laptop:
  * 2 tabs were fastest, and 4 were no faster than 1 because they compete with the encoder.
@@ -55,7 +57,7 @@ export const defaultConcurrency = (
   freeBytes = os.freemem(),
   threads = os.cpus().length,
 ): number =>
-  Math.max(1, Math.min(Math.floor(threads / 4), Math.floor(freeBytes / (0.6 * GB))));
+  Math.max(1, Math.min(Math.floor(threads / 4), Math.floor(freeBytes / (GB_PER_TAB * GB))));
 
 export interface RenderOptions {
   range: Range;
@@ -78,6 +80,29 @@ export interface RenderStats {
   effects: Effect[];
   soundEnds: Finding[];
 }
+
+export interface EstimateRequest {
+  range: Range;
+  /** The settings the user chose first, then cheaper ones to compare. */
+  settings: readonly { scale: number; crf: number }[];
+}
+/** Seconds for one way to render. `setting` is its place in `settings`. */
+export interface Estimate { setting: number; concurrency: number; seconds: number }
+
+/** Seconds of rendering below which nobody needs a faster way. */
+export const WORTH_COMPARING = 60;
+
+const PIECE_SECONDS = 30;
+/** Longer ranges are rendered in pieces, to keep memory low. */
+const piecesOf = (range: Range, fps: number, pieceFrames?: number): Range[] => {
+  const piece = pieceFrames ?? Math.round(fps * PIECE_SECONDS);
+  return pieceFrames === undefined && range.to - range.from <= piece * 1.5 ? [range] : splitRange(range, piece);
+};
+
+const pictureOf = ({ scale, crf }: { scale: number; crf: number }) => ({
+  codec: "h264", pixelFormat: "yuv420p", colorSpace: "bt709", crf, scale,
+  jpegQuality: crf > 20 ? 80 : 95,
+}) as const;
 
 const filesIn = (directory: string): string[] =>
   readdirSync(directory, { recursive: true, withFileTypes: true })
@@ -219,6 +244,62 @@ const open = async (directory: string) => {
         shaders.check();
         return output;
       },
+      /** Renders short samples with several settings, to say how long the whole range would take on this computer, as it is now. */
+      estimate: async (id: string, { range, settings }: EstimateRequest): Promise<Estimate[]> => {
+        const composition = find(id);
+        const { inputProps } = await mix(composition.props.plan as VideoPlan);
+        const temporary = mkdtempSync(path.join(cache, "estimate-"));
+        const pace = async ({ from, to }: Range, concurrency: number, setting: { scale: number; crf: number } | "sound"): Promise<Pace> => {
+          const started = performance.now();
+          const progress: { frames: number; seconds: number }[] = [];
+          await renderMedia({
+            logLevel: "error", serveUrl, composition, concurrency, puppeteerInstance, overwrite: true, timeoutInMilliseconds: PATIENCE, frameRange: [from, to - 1],
+            ...(setting === "sound"
+              ? { codec: "wav" as const, inputProps: { ...inputProps, soundOnly: true }, outputLocation: path.join(temporary, "sample.wav") }
+              : { ...pictureOf(setting), inputProps, muted: true, outputLocation: path.join(temporary, "sample.mp4") }),
+            onProgress: ({ renderedFrames }) => {
+              if (renderedFrames > (progress.at(-1)?.frames ?? 0)) progress.push({ frames: renderedFrames, seconds: (performance.now() - started) / 1000 });
+            },
+          });
+          return paceOf(progress, concurrency);
+        };
+        try {
+          const [chosen, ...cheaper] = settings;
+          if (!chosen) return [];
+          const frames = range.to - range.from;
+          const usual = defaultConcurrency();
+          const samples = samplesOf(range, 4, Math.max(8, usual * 3));
+          const paces: Pace[] = [];
+          for (const sample of samples) paces.push(await pace(sample, usual, chosen));
+          const average = paces.reduce((sum, { perFrame }) => sum + perFrame, 0) / paces.length;
+          const startup = paces.reduce((sum, next) => sum + next.startup, 0) / paces.length;
+          const pieces = piecesOf(range, composition.fps).length;
+          // Pieces need the sound in a run of its own.
+          const middle = samplesOf(range, 1, 90)[0] ?? range;
+          const sound = pieces > 1 ? await pace(middle, usual, "sound") : { startup: 0, perFrame: 0 };
+          const fixed = startup * pieces + sound.startup + sound.perFrame * frames;
+          // Other settings are compared at the place that is closest to the average, and only there.
+          const typical = paces.reduce((best, { perFrame }, i) => (Math.abs(perFrame - average) < Math.abs((paces[best]?.perFrame ?? Infinity) - average) ? i : best), 0);
+          const place = samples[typical] ?? range;
+          const compare = async (concurrency: number, setting: { scale: number; crf: number }) => {
+            const start = Math.min(place.from, Math.max(range.from, range.to - concurrency * 3));
+            const { perFrame } = await pace({ from: start, to: Math.min(range.to, start + Math.max(8, concurrency * 3)) }, concurrency, setting);
+            return perFrame / (paces[typical]?.perFrame || 1) * average;
+          };
+          const estimates: Estimate[] = [{ setting: 0, concurrency: usual, seconds: fixed + average * frames }];
+          // Comparing would take longer than it could save.
+          if ((estimates[0]?.seconds ?? 0) < WORTH_COMPARING) return estimates;
+          for (const concurrency of tabsToTry(usual, GB_PER_TAB).slice(1)) {
+            estimates.push({ setting: 0, concurrency, seconds: fixed + (await compare(concurrency, chosen)) * frames });
+          }
+          for (const [i, setting] of cheaper.entries()) {
+            estimates.push({ setting: i + 1, concurrency: usual, seconds: fixed + (await compare(usual, setting)) * frames });
+          }
+          return estimates;
+        } finally {
+          rmSync(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+        }
+      },
       render: async (id: string, options: RenderOptions): Promise<RenderStats> => {
         mkdirSync(path.dirname(options.output), { recursive: true });
         const { from, to } = options.range;
@@ -241,12 +322,9 @@ const open = async (directory: string) => {
           timeoutInMilliseconds: PATIENCE,
           metadata: { comment: `MotionStudio engine ${engineVersion()}` },
         };
-        const picture = {
-          codec: "h264", pixelFormat: "yuv420p", colorSpace: "bt709", crf: options.crf, scale: options.scale,
-          jpegQuality: options.scale < 1 ? 80 : 95,
-        } as const;
-        const piece = options.pieceFrames ?? Math.round(composition.fps * 30);
-        const pieces = options.pieceFrames === undefined && to - from <= piece * 1.5 ? [options.range] : splitRange(options.range, piece);
+        const picture = pictureOf(options);
+        const pieces = piecesOf(options.range, composition.fps, options.pieceFrames);
+        const piece = options.pieceFrames ?? Math.round(composition.fps * PIECE_SECONDS);
         try {
           if (pieces.length === 1) {
             let reported = 0;

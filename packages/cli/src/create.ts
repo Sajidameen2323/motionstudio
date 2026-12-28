@@ -1,10 +1,16 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { engineVersion, ID, PROJECTS, prepareWorkspace, UserError } from "./paths.ts";
+import { DESTINATIONS, destinationOf, qualityOf } from "./settings.ts";
 
 export interface CreateOptions {
   id: string | undefined;
-  format: string;
+  /** Default: the shape for the destination, or landscape. */
+  format?: string | undefined;
+  /** Where it will be watched, one of `DESTINATIONS`. */
+  destination?: string | undefined;
+  /** Quality of `ms render`, one of `QUALITIES`. */
+  quality?: string | undefined;
   /** Default: the preset's, or minimal-vector. */
   style?: string | undefined;
   /** Start from the example scenes of this kind of video. */
@@ -24,12 +30,19 @@ const write = (directory: string, files: Record<string, string>) => {
 
 /** Writes a minimal project that already renders. A folder may exist if it holds only notes, such as the storyboard, which is written first. */
 export const createProject = (
-  { id, format, style, preset }: CreateOptions,
+  { id, format: shape, destination: goal, quality: level, style, preset }: CreateOptions,
   root: string = PROJECTS,
 ): string => {
   if (!id || !ID.test(id)) {
     throw new UserError('Give a kebab-case name, for example "gravity-explained".');
   }
+  const destination = goal === undefined ? undefined : destinationOf(goal);
+  const quality = level === undefined ? undefined : qualityOf(level);
+  const fitting = destination && DESTINATIONS[destination].format;
+  if (shape !== undefined && fitting !== undefined && shape !== fitting) {
+    throw new UserError(`--for ${goal} is ${fitting}, not ${shape}. Leave out --format or --for.`);
+  }
+  const format = shape ?? fitting ?? "landscape";
   if (root === PROJECTS) prepareWorkspace();
   const directory = path.join(root, id);
   const there = existsSync(directory) ? readdirSync(directory) : [];
@@ -38,7 +51,7 @@ export const createProject = (
   }
 
   const head = {
-    "project.json": `${JSON.stringify({ id, engineVersion: engineVersion() }, null, 2)}\n`,
+    "project.json": `${JSON.stringify({ id, engineVersion: engineVersion(), destination, quality }, null, 2)}\n`,
     "public/.gitkeep": "",
     // Filled in by `ms voice` once a scene has narration.
     "voice.json": `${JSON.stringify({ lines: {} }, null, 2)}\n`,

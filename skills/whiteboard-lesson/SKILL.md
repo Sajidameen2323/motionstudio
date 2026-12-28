@@ -18,10 +18,11 @@ approvals and sound rules included. This page only settles what it leaves open.
 | Length | 45 to 90 seconds |
 
 ```
-node <skill>/scripts/motionstudio.mjs create <name> --preset educational --style whiteboard --format <format>
+node <skill>/scripts/motionstudio.mjs create <name> --preset educational --style whiteboard --for <destination> --quality <quality>
 ```
 
 `<skill>` is the folder `motion-studio` beside this one. What the user asks for goes before these choices.
+The format is what to recommend: the user chooses destination and quality, as step 1 of the main skill says.
 
 ## Shape
 
@@ -35,6 +36,7 @@ Fill it with what [attention.md](../motion-studio/references/attention.md) asks 
 ## Craft
 
 - `Sketch` and `Draw` start on the word they show, and finish before the next sentence.
+- A drawing or logo of the user can be sketched by the marker: [pictures.md](../motion-studio/references/pictures.md), "Shapes from a logo or drawing".
 - Build one board that fills up in a planned layout. Decide where each drawing goes before you draw the first.
 - `Steps` for a list that grows. At most five words per label.
 - One accent colour, only for the thing being explained now.

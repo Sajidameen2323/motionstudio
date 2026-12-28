@@ -117,7 +117,7 @@ describe("skill text", () => {
       return [...program.getSyntacticDiagnostics(file), ...program.getSemanticDiagnostics(file)]
         .map(({ messageText }) => `${path.basename(name)}: ${ts.flattenDiagnosticMessageText(messageText, " ")}`)
         // The other files of the example project.
-        .filter((message) => !/Cannot find module '\.\/(?:scenes\/|voice)/.test(message));
+        .filter((message) => !/Cannot find module '\.(?:\/scenes\/|\/voice|\.\/art\/)/.test(message));
     });
     expect(problems).toEqual([]);
   }, 60_000);

@@ -186,6 +186,15 @@ manifest, and runs its scripts. A renamed component therefore fails `pnpm check`
 
 ## Blender
 
-Optional, and never needed to render a finished project. `ms blender` runs a Python script of the project without a window (`packages/cli/src/blender.ts`), with the helper
+Optional, and never needed to render a finished project. It runs only if `tools.blender` in `project.json` is true, which `ms blender <project> --allow` writes after the user has agreed.
+A project that already has `blender/made.json` counts as agreed. `ms blender` runs a Python script of the project without a window (`packages/cli/src/blender.ts`), with the helper
 `packages/cli/blender/motionstudio.py`. The script gets the size, frame rate and word times of the video as a job file. It leaves `.glb` models and VP9 `.webm` shots in
 `public/blender/`, which `Model3D` and `Footage` show. `blender/made.json` records what each file was made for, so `validate` can tell when it no longer fits.
+
+## Pictures
+
+Also optional, with the same permission for each video. `ms art` (`packages/cli/src/art.ts`) reads `art.json`. `comfy.ts` talks to a ComfyUI that is already running, through its HTTP interface, and
+`cutout.ts` runs rembg. Pictures are named after a hash of what they were made from and kept in `art/`, so none is made twice, and the chosen one is copied to `public/art/`.
+`vector.ts` runs Inkscape without a window and reads its SVG into `ShapeArt`: a list of paths and colours at a common size, so scenes need no SVG parser. The colours of a traced picture are chosen by
+`colours.ts`, not by Inkscape, which merges small ones: it gets a picture in stand-in colours that are far apart, and exactly as many scans as there are colours. With one more it leaves colours out without a word.
+rembg is always given a model: its default one needs a paid licence for commercial use.

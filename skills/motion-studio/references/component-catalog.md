@@ -14,6 +14,8 @@ A map, not documentation. Confirm every name and its props with `inspect-engine.
 | Falling, bouncing, stacking, swinging | `bakePhysics` with `Physical`. Its `impacts()` give the times for sounds and shakes |
 | A city, system or machine made of blocks | `IsoScene` |
 | Real depth: products, planets, solid letters | `Scene3D` with `Solid`, `Extrude`, `Text3D` (letters can arrive one by one), `Move3D` |
+| A logo or flat drawing as shapes: arriving in pieces, drawn by a marker, solid | `Artwork`, `Sketch` with `shapesAt`, `Artwork3D`. See [pictures.md](pictures.md) |
+| A painted picture, a photo, or a figure without its background | `Plate`. See [pictures.md](pictures.md) |
 | A 3D model from a file, or one built in Blender | `Model3D`. See [blender.md](blender.md) |
 | A thing that comes apart, with names on its parts | `Solid` in `Move3D`, or `Model3D` with `parts`. `Callout` with `screenPointAt`. See "Taking a thing apart" in [blender.md](blender.md) |
 | A rendered shot, or a recording of the user | `Footage` |

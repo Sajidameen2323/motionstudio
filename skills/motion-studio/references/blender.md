@@ -9,6 +9,15 @@ node <skill>/scripts/motionstudio.mjs blender
 
 says whether it is there. If not, say what it would add, offer what the engine can do instead, and let the user decide. Never install it yourself.
 
+**If it is there, ask as well.** The user may not want it for this video: it takes longer and keeps the computer busy. Ask with the storyboard, as step 2 of [the main skill](../SKILL.md) says, and record the answer:
+
+| The user says | Run |
+|---|---|
+| Yes | `blender <name> --allow` |
+| No | `blender <name> --deny`, and build it with the engine |
+
+Without a yes, the engine refuses to run a script. `cast` also uses Blender and belongs to no project, so ask before you run it.
+
 ## Is it needed?
 
 Ask this in the storyboard. Blender costs minutes to hours where the engine takes seconds.
@@ -40,7 +49,7 @@ For shots look first, then render:
 | `blender <name> <script> --draft` | The whole shot, half as large and rough, to judge the movement in the video |
 | `blender <name> <script>` | The final shot. Stopped half way, the same command continues. If nothing changed, it is done at once |
 
-Run long ones in the background, and nothing else on the graphics card meanwhile. `validate` and `render` warn if a shot is still a draft, or if the words have moved since it was made.
+Time `--at` with two or three frames before a final shot. Seconds for each frame, times the frames of the shot, is about how long it takes: tell the user before you start it. Run long ones in the background, and nothing else on the graphics card meanwhile. `validate` and `render` warn if a shot is still a draft, or if the words have moved since it was made.
 
 ## A model
 

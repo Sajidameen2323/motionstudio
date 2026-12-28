@@ -18,10 +18,11 @@ approvals and sound rules included. This page only settles what it leaves open.
 | Length | 45 to 90 seconds |
 
 ```
-node <skill>/scripts/motionstudio.mjs create <name> --preset lore --style anime --format <format>
+node <skill>/scripts/motionstudio.mjs create <name> --preset lore --style anime --for <destination> --quality <quality>
 ```
 
 `<skill>` is the folder `motion-studio` beside this one. What the user asks for goes before these choices.
+The format is what to recommend: the user chooses destination and quality, as step 1 of the main skill says.
 
 ## Before the storyboard: the bible
 

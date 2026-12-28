@@ -7,6 +7,7 @@ import { createProject } from "../src/create.ts";
 import { probe } from "../src/media.ts";
 import { ROOT } from "../src/paths.ts";
 import { withProject } from "../src/renderer.ts";
+import { allowTool } from "../src/settings.ts";
 
 const out = path.join(ROOT, "out/tests");
 const id = "test-blender";
@@ -37,6 +38,8 @@ export const video = defineVideo({ id: "${id}", format: "landscape", style: "min
   })) writeFileSync(path.join(directory, file), text);
 
   const plan = await withProject(directory, (project) => Promise.resolve(project.planOf(id)));
+  await expect(runBlender(plan, directory, { script: "chest", draft: true, at: [] })).rejects.toThrow("needs the user's permission");
+  allowTool(directory, "blender", true);
   await expect(runBlender(plan, directory, { script: "nothing", draft: true, at: [] })).rejects.toThrow("chest, drop, speaker");
   expect((await runBlender(plan, directory, { script: "chest", draft: false, at: [] })).made).toHaveLength(1);
   expect((await runBlender(plan, directory, { script: "speaker", draft: false, at: [] })).made).toHaveLength(1);

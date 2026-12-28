@@ -18,10 +18,11 @@ approvals and sound rules included. This page only settles what it leaves open.
 | Length | 15 to 30 seconds |
 
 ```
-node <skill>/scripts/motionstudio.mjs create <name> --preset motion-graphics --style 3d-motion --format <format>
+node <skill>/scripts/motionstudio.mjs create <name> --preset motion-graphics --style 3d-motion --for <destination> --quality <quality>
 ```
 
 `<skill>` is the folder `motion-studio` beside this one. What the user asks for goes before these choices.
+The format is what to recommend: the user chooses destination and quality, as step 1 of the main skill says.
 
 ## What the object is made with
 
@@ -31,10 +32,10 @@ Settle this in the storyboard. Take the first line that is enough. Blender is a 
 |---|---|
 | The user has a `.glb` file with separate parts | `Model3D`, as it is |
 | Boxes, cylinders, plates: a phone, a battery pack, a sandwich | The engine: one `Move3D` with `Solid` or `Extrude` for each part |
-| Its shape is what people recognise: curved, hollow, cut out, many small parts. Or the user has a `.blend` file | A **model** from Blender, if Blender is there, taken apart with `parts` |
+| Its shape is what people recognise: curved, hollow, cut out, many small parts. Or the user has a `.blend` file | A **model** from Blender, if the user agrees, taken apart with `parts` |
 | Glass, liquid or true reflections are the point of one moment | That one moment as a **shot** from Blender, the rest as above |
 
-`motionstudio.mjs blender` says whether Blender is there. If it is not, build a simpler object with the engine, say what Blender would add, and go on.
+`motionstudio.mjs blender` says whether Blender is there. If it is, ask the user before you plan with it, as step 2 of the main skill says. If it is not, or they say no, build a simpler object with the engine, say what is simplified, and go on.
 
 ## Shape
 

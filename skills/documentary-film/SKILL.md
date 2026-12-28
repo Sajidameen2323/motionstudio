@@ -18,10 +18,11 @@ approvals and sound rules included. This page only settles what it leaves open.
 | Length | 45 to 90 seconds |
 
 ```
-node <skill>/scripts/motionstudio.mjs create <name> --preset documentary --style cinematic --format <format>
+node <skill>/scripts/motionstudio.mjs create <name> --preset documentary --style cinematic --for <destination> --quality <quality>
 ```
 
 `<skill>` is the folder `motion-studio` beside this one. What the user asks for goes before these choices.
+The format is what to recommend: the user chooses destination and quality, as step 1 of the main skill says.
 
 ## Shape
 
@@ -34,7 +35,7 @@ Fill it with what [attention.md](../motion-studio/references/attention.md) asks 
 
 ## Craft
 
-- An object that has to look real, such as a ship, a tool or a building: a model or a shot from Blender, if Blender is there.
+- An object that has to look real, such as a ship, a tool or a building: a model or a shot from Blender, if the user agreed to it.
 - Follow "Films about real things" in the storyboard reference, and "Tragedies and real lives" where it applies. Sources come before the script.
 - `Film3D` with `Figure` and `Crowd` for people. Maps, objects and empty places are often stronger, and much faster to make.
 - The look test and the moving test of step 5 are not optional here.
