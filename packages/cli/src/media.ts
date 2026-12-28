@@ -295,3 +295,56 @@ export const contactSheets = async (
   }
   return pages;
 };
+
+/** How opaque each pixel of a picture is, 0 to 255. */
+export const readAlpha = async (file: string): Promise<{ alpha: Uint8Array; width: number }> => {
+  const { child, done } = start("ffmpeg", ["-v", "error", "-i", file, "-frames:v", "1", "-vf", "format=rgba,alphaextract,format=gray", "-f", "rawvideo", "-"]);
+  const chunks: Buffer[] = [];
+  child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+  await done;
+  return { alpha: Buffer.concat(chunks), width: (await pictureSize(file)).width };
+};
+
+export const pictureSize = async (file: string): Promise<{ width: number; height: number }> => {
+  const [width = 0, height = 0] = (await capture("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", file])).trim().split(",").map(Number);
+  return { width, height };
+};
+
+/** Gives a picture another transparency and cuts it down to one part, in place. */
+export const trimPicture = async (file: string, alpha: Uint8Array, { x, y, width, height }: { x: number; y: number; width: number; height: number }): Promise<void> => {
+  const [mask, trimmed] = [`${file}.mask`, `${file}.trim.png`];
+  const size = await pictureSize(file);
+  try {
+    writeFileSync(mask, alpha);
+    await ffmpeg([
+      "-i", file, "-f", "rawvideo", "-pix_fmt", "gray", "-s", `${size.width}x${size.height}`, "-i", mask, "-frames:v", "1",
+      "-filter_complex", `[0]format=rgba[p];[p][1]alphamerge,crop=${width}:${height}:${x}:${y}`, trimmed,
+    ]);
+    renameSync(trimmed, file);
+  } finally {
+    for (const left of [mask, trimmed]) rmSync(left, { force: true });
+  }
+};
+
+/** The pixels of a picture, with its longer side at `side`. */
+export const readPixels = async (file: string, side: number): Promise<{ data: Uint8Array; width: number; height: number }> => {
+  const size = await pictureSize(file);
+  const scale = side / Math.max(size.width, size.height);
+  const [width, height] = [Math.max(1, Math.round(size.width * scale)), Math.max(1, Math.round(size.height * scale))];
+  const { child, done } = start("ffmpeg", ["-v", "error", "-i", file, "-frames:v", "1", "-vf", `format=rgba,scale=${width}:${height}:flags=bicubic`, "-f", "rawvideo", "-pix_fmt", "rgba", "-"]);
+  const chunks: Buffer[] = [];
+  child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+  await done;
+  return { data: Buffer.concat(chunks), width, height };
+};
+
+/** Writes red, green and blue values as a PNG that says how large it is: without that, Inkscape takes a pixel for an inch. */
+export const writePicture = async (rgb: Uint8Array, width: number, height: number, output: string): Promise<void> => {
+  const raw = `${output}.raw`;
+  try {
+    writeFileSync(raw, rgb);
+    await ffmpeg(["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${width}x${height}`, "-i", raw, "-frames:v", "1", "-dpi", "96", output]);
+  } finally {
+    rmSync(raw, { force: true });
+  }
+};

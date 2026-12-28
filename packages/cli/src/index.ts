@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
 import type { Finding } from "./analyse.ts";
 import { isApart, reportDone, runApart } from "./apart.ts";
+import { artService, makeArt } from "./art.ts";
 import { balanceFindings, type Closest } from "./balance.ts";
 import { checkBlenderFiles, findBlender, runBlender } from "./blender.ts";
 import { createProject } from "./create.ts";
@@ -12,8 +13,10 @@ import { inspectVideo, type RenderRecord } from "./inspect.ts";
 import { updateManifest } from "./manifest.ts";
 import { stillSheet } from "./media.ts";
 import { GALLERY, ID, OUT, projectDir, ROOT, UserError, WORKSPACE } from "./paths.ts";
+import { spokenTime } from "./estimate.ts";
 import { resolveRange } from "./plan.ts";
 import { withProject } from "./renderer.ts";
+import { allowTool, DEFAULT_QUALITY, deliveryFindings, describeOptions, DESTINATIONS, QUALITIES, qualityOf, readSettings, requireTool, type Tool } from "./settings.ts";
 import { makeSounds, soundService } from "./sound.ts";
 import { checkProjectFiles } from "./validate.ts";
 import { chooseProvider } from "./voice/providers.ts";
@@ -21,7 +24,10 @@ import { accountVoices, audition } from "./voice/audition.ts";
 import { checkVoiceFiles, makeVoice } from "./voice/voice.ts";
 
 const HELP = `MotionStudio
-  ms create <project> [--format landscape|reel|square] [--style <name>]
+  ms options                         what the user can choose: where it will be watched, and the quality
+  ms create <project> [--for youtube|youtube-shorts|instagram-reels|tiktok|feed-post|presentation]
+                                     --quality 720p|1080p|4k  what render makes. Default 1080p
+                                     --style <name>  --format landscape|reel|square  instead of --for
                                      --preset comedy|educational|science|documentary|storytelling|lore|motion-graphics
   ms validate <project>              check storyboard, assets and engine version
   ms voice <project> [--check]       make narration audio, or only show what is missing
@@ -32,11 +38,16 @@ const HELP = `MotionStudio
   ms sound                           say whether ElevenLabs can make music and effects, and the credits left
   ms sound <project> [--check]       make what the project's sounds.json asks for, or only show what is missing
   ms preview <project>               half-size render plus inspection
-  ms render <project>                full-quality render plus inspection
+  ms estimate <project>              how long render will take on this computer, and what would make it faster
+  ms render <project>                render in the project's quality plus inspection. --quality for another one
   ms still <project> --at <seconds>  full-size frames. Several at once, with a sheet of all: --at 2,4.5,9
                                      --name before  keeps them in a folder of that name, to compare later
   ms inspect <project | file.mp4>    analyse an existing render again
+  ms art                             say whether ComfyUI (paints), rembg (cuts out) and Inkscape (makes shapes) are there
+  ms art <project> --allow [tool]    the user agreed to comfyui, rembg or inkscape for this video, or to all. --deny if not
+  ms art <project> [--check]         make what the project's art.json asks for, or only show what is missing
   ms blender                         say whether Blender is installed, and which version
+  ms blender <project> --allow       the user agreed to Blender for this video. --deny if they did not
   ms blender <project> <script>      run blender/<script>.py of the project: models and rendered shots
                                      --at 0,1.5 only shows frames.  --draft is fast, small and rough
   ms cast [character...]             sculpt the characters of cast/ in Blender: cast/models/<id>.glb
@@ -48,14 +59,18 @@ const HELP = `MotionStudio
   Set MOTIONSTUDIO_WORKSPACE to use another folder
 
   preview and render: --scene <id>  or  --from <seconds> --to <seconds>
-                      --scale <0.1-1> --concurrency <n>
+                      --scale <0.1-2> --concurrency <n>
                       --piece <seconds>  render in pieces of this length. Automatic above 45 seconds.
                                          Run an interrupted render again: finished pieces are kept`;
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
-    format: { type: "string", default: "landscape" },
+    format: { type: "string" },
+    for: { type: "string" },
+    quality: { type: "string" },
+    allow: { type: "boolean", default: false },
+    deny: { type: "boolean", default: false },
     style: { type: "string" },
     preset: { type: "string" },
     scene: { type: "string" },
@@ -127,14 +142,53 @@ const inspect = async (file: string, record?: RenderRecord) => {
   for (const sheet of result.sheets) console.log(`  Look at: ${show(sheet)}`);
 };
 
-const renderCommand = async (id: string | undefined, quality: "preview" | "final") => {
+const qualityFor = (directory: string) => qualityOf(values.quality ?? readSettings(directory).quality ?? DEFAULT_QUALITY);
+
+/** The part of the usual time that a faster way may take to be offered. */
+const WORTH_IT = 0.8;
+
+const estimateCommand = async (id: string | undefined) => {
+  const directory = projectDir(id);
+  const name = path.basename(directory);
+  report(checkProjectFiles(directory));
+  if (process.exitCode) throw new UserError("Fix these errors first.");
+  const quality = qualityFor(directory);
+  const cheaper = quality === "4k" ? "1080p" : quality === "1080p" ? "720p" : undefined;
+  await withProject(directory, async (project) => {
+    const plan = project.planOf(name);
+    const range = resolveRange(plan, { scene: values.scene, from: number("from"), to: number("to") });
+    const frames = range.to - range.from;
+    console.log(`Measuring short samples of ${name}: ${quality}, ${frames} frames, ${(frames / plan.fps).toFixed(1)}s`);
+    const [usual, ...others] = await project.estimate(name, { range, settings: [quality, ...(cheaper ? [cheaper] : [])].map((option) => QUALITIES[option as keyof typeof QUALITIES]) });
+    if (!usual) return;
+    const part = [values.scene && `--scene ${values.scene}`, values.from && `--from ${values.from}`, values.to && `--to ${values.to}`].filter(Boolean).join(" ");
+    const line = (label: string, seconds: number, options: string) =>
+      console.log(`  ${label.padEnd(24)} ${spokenTime(seconds).padEnd(26)} render ${[name, part, values.quality && !options.includes("--quality") ? `--quality ${quality}` : "", options].filter(Boolean).join(" ")}`);
+    line(`Normal, ${usual.concurrency} tabs`, usual.seconds, "");
+    if (others.length === 0) {
+      console.log("  Short enough: a faster way would save next to nothing.");
+      return;
+    }
+    // Less than a fifth is within the error of a sample, and not worth a slow computer.
+    const faster = others.filter(({ setting, seconds }) => setting === 0 && seconds < usual.seconds * WORTH_IT).toSorted((a, b) => a.seconds - b.seconds)[0];
+    if (faster) line(`More power, ${faster.concurrency} tabs`, faster.seconds, `--concurrency ${faster.concurrency}`);
+    else console.log("  More tabs would save little or nothing on this computer as it is now.");
+    const smaller = others.find(({ setting, seconds }) => setting === 1 && seconds < usual.seconds * WORTH_IT);
+    if (smaller && cheaper) line(`Lower quality, ${cheaper}`, smaller.seconds, `--quality ${cheaper}`);
+    if (faster) console.log("  More power uses more processor and memory: other programs become slow meanwhile.");
+    console.log("  Without the time for looking at the result and fixing it.");
+  });
+};
+
+const renderCommand = async (id: string | undefined, kind: "preview" | "final") => {
   const directory = projectDir(id);
   const name = path.basename(directory);
   report(checkProjectFiles(directory));
   if (process.exitCode) throw new UserError("Fix these errors before rendering.");
 
-  const scale = number("scale") ?? (quality === "preview" ? 0.5 : 1);
-  if (scale < 0.1 || scale > 1) throw new UserError("--scale must be between 0.1 and 1.");
+  const { scale: full, crf } = QUALITIES[qualityFor(directory)];
+  const scale = number("scale") ?? (kind === "preview" ? 0.5 : full);
+  if (scale < 0.1 || scale > 2) throw new UserError("--scale must be between 0.1 and 2.");
   const concurrency = number("concurrency");
   const piece = number("piece");
   if (piece !== undefined && piece < 1) throw new UserError("--piece must be at least 1 second.");
@@ -142,12 +196,12 @@ const renderCommand = async (id: string | undefined, quality: "preview" | "final
 
   const { output, record } = await withProject(directory, async (project) => {
     const plan = project.planOf(name);
-    report([...planFindings(plan), ...checkVoiceFiles(plan, directory), ...checkBlenderFiles(plan, directory)]);
+    report([...planFindings(plan), ...deliveryFindings(plan, readSettings(directory)), ...checkVoiceFiles(plan, directory), ...checkBlenderFiles(plan, directory)]);
     if (process.exitCode) throw new UserError("Fix these errors before rendering.");
     const range = resolveRange(plan, request);
     const partial = range.from !== 0 || range.to !== plan.durationInFrames;
     const suffix = [
-      quality === "preview" ? "preview" : "",
+      kind === "preview" ? "preview" : "",
       values.scene ?? (partial ? `${range.from}-${range.to}` : ""),
     ].filter(Boolean);
     const output = path.join(OUT, name, `${[name, ...suffix].join("-")}.mp4`);
@@ -156,7 +210,7 @@ const renderCommand = async (id: string | undefined, quality: "preview" | "final
       range,
       scale,
       output,
-      crf: quality === "preview" ? 26 : 17,
+      crf: kind === "preview" ? 26 : crf,
       ...(piece === undefined ? {} : { pieceFrames: Math.round(piece * plan.fps) }),
       ...(concurrency === undefined ? {} : { concurrency: Math.max(1, Math.floor(concurrency)) }),
     });
@@ -172,8 +226,9 @@ const renderCommand = async (id: string | undefined, quality: "preview" | "final
 };
 
 const commands: Record<string, (target: string | undefined, detail: string | undefined) => Promise<void> | void> = {
+  options: () => console.log(describeOptions()),
   create: (id) => {
-    const directory = createProject({ id, format: values.format, style: values.style, preset: values.preset });
+    const directory = createProject({ id, format: values.format, destination: values.for, quality: values.quality, style: values.style, preset: values.preset });
     console.log(`Created ${show(directory)}`);
   },
   validate: async (id) => {
@@ -185,11 +240,13 @@ const commands: Record<string, (target: string | undefined, detail: string | und
       console.log(
         `${name}: ${plan.width}x${plan.height}, ${plan.fps} fps, ${seconds(plan.durationInFrames)}, style ${plan.style}`,
       );
+      const settings = readSettings(directory);
+      console.log(`  For ${settings.destination ? DESTINATIONS[settings.destination].label : "no chosen destination"}, rendered at ${settings.quality ?? DEFAULT_QUALITY}`);
       for (const { id: scene, from, durationInFrames, transitionOut: out } of plan.scenes) {
         const next = out ? ` -> ${out.type} ${seconds(out.durationInFrames)}` : "";
         console.log(`  ${seconds(from).padStart(7)}  ${scene} (${seconds(durationInFrames)})${next}`);
       }
-      const files = [...checkProjectFiles(directory), ...planFindings(plan), ...checkVoiceFiles(plan, directory), ...checkBlenderFiles(plan, directory)];
+      const files = [...checkProjectFiles(directory), ...planFindings(plan), ...deliveryFindings(plan, settings), ...checkVoiceFiles(plan, directory), ...checkBlenderFiles(plan, directory)];
       const balance = files.some(({ level }) => level === "error") ? [] : await project.musicBalance(name);
       const ends = balance.length === 0 ? [] : (await project.musicEnds(name)).findings;
       showBalance(balance);
@@ -236,6 +293,27 @@ const commands: Record<string, (target: string | undefined, detail: string | und
     const { made, reused, missing } = await makeSounds(projectDir(id), { check: values.check });
     console.log(values.check ? `  ${missing} to make, ${reused} ready.` : `  ${made} made, ${reused} reused.`);
   },
+  estimate: estimateCommand,
+  art: async (id, tool) => {
+    if (id === undefined) {
+      for (const line of await artService()) console.log(line);
+      return;
+    }
+    const directory = projectDir(id);
+    if (values.allow && values.deny) throw new UserError("Use either --allow or --deny, not both.");
+    if (values.allow || values.deny) {
+      const painters: Tool[] = ["comfyui", "rembg", "inkscape"];
+      const tools = tool === undefined ? painters : painters.filter((name) => name === tool);
+      if (tools.length === 0) throw new UserError(`Unknown tool "${tool}". Available: ${painters.join(", ")}.`);
+      for (const name of tools) allowTool(directory, name, values.allow);
+      console.log(`${tools.join(", ")}: ${values.allow ? "allowed" : "not wanted"} for ${path.basename(directory)}.`);
+      return;
+    }
+    if (tool !== undefined) throw new UserError(`"${tool}" needs --allow or --deny.`);
+    const { made, reused, missing, look } = await makeArt(directory, { check: values.check });
+    console.log(values.check ? `  ${missing} to make, ${reused} ready.` : `  ${made} made, ${reused} reused.`);
+    for (const file of look) console.log(`Look at: ${show(file)}`);
+  },
   preview: (id) => renderCommand(id, "preview"),
   render: (id) => renderCommand(id, "final"),
   still: async (id) => {
@@ -277,6 +355,13 @@ const commands: Record<string, (target: string | undefined, detail: string | und
       return;
     }
     const directory = projectDir(id);
+    if (values.allow && values.deny) throw new UserError("Use either --allow or --deny, not both.");
+    if (values.allow || values.deny) {
+      allowTool(directory, "blender", values.allow);
+      console.log(`Blender is ${values.allow ? "allowed" : "not wanted"} for ${path.basename(directory)}.`);
+      if (script === undefined) return;
+    }
+    requireTool(directory, "blender");
     const plan = await withProject(directory, async (project) => project.planOf(path.basename(directory)));
     const at = values.at === undefined ? [] : values.at.split(",").map((part) => parse("at", part));
     const { made, look } = await runBlender(plan, directory, { script, draft: values.draft, at });

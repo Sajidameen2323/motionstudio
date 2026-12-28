@@ -18,10 +18,11 @@ approvals and sound rules included. This page only settles what it leaves open.
 | Length | 45 to 60 seconds |
 
 ```
-node <skill>/scripts/motionstudio.mjs create <name> --preset science --style minimal-vector --format <format>
+node <skill>/scripts/motionstudio.mjs create <name> --preset science --style minimal-vector --for <destination> --quality <quality>
 ```
 
 `<skill>` is the folder `motion-studio` beside this one. What the user asks for goes before these choices.
+The format is what to recommend: the user chooses destination and quality, as step 1 of the main skill says.
 
 ## Shape
 
@@ -34,7 +35,7 @@ Fill it with what [attention.md](../motion-studio/references/attention.md) asks 
 
 ## Craft
 
-- A machine, an organ or an object with real parts: take it apart, as "Taking a thing apart" in [blender.md](../motion-studio/references/blender.md) shows. Simple parts are `Solid`. Parts with shapes of their own come from Blender, if Blender is there.
+- A machine, an organ or an object with real parts: take it apart, as "Taking a thing apart" in [blender.md](../motion-studio/references/blender.md) shows. Simple parts are `Solid`. Parts with shapes of their own come from Blender, if the user agreed to it.
 - Draw the mechanism itself, large. `Callout` names a part at the word that names it, `Camera` goes to the part being explained.
 - Something with depth, such as a planet or a machine, works better in `Scene3D` with the style `3d-motion`. Systems and cities work well in `isometric`.
 - A character is a guide, not the subject: at the edge of the frame, looking at what is explained.

@@ -19,6 +19,7 @@ import { Objects } from "./previews/Objects";
 import { Physics } from "./previews/Physics";
 import { SquashStretch } from "./previews/SquashStretch";
 import { StagePreview } from "./previews/StagePreview";
+import { Artwork3DPreview, ArtworkPreview } from "./previews/Artwork";
 import { BigWordsPreview, Isometric, Labels, SketchPreview } from "./previews/StyleKit";
 import { StylesPreview } from "./previews/StylesPreview";
 import { ThreeD, ThreeDLight } from "./previews/ThreeD";
@@ -95,6 +96,8 @@ registerRoot(
     preview("charts", Charts, "infographic"),
     preview("chart-columns", ChartColumns, "cartoon"),
     preview("isometric", Isometric, "isometric"),
+    preview("artwork", ArtworkPreview),
+    preview("artwork-3d", Artwork3DPreview),
     preview("sketch", SketchPreview, "whiteboard"),
     preview("big-words", BigWordsPreview, "kinetic"),
     preview("labels", Labels, "cinematic"),

@@ -18,10 +18,11 @@ approvals and sound rules included. This page only settles what it leaves open.
 | Length | 15 to 30 seconds |
 
 ```
-node <skill>/scripts/motionstudio.mjs create <name> --preset motion-graphics --style motion-graphics --format <format>
+node <skill>/scripts/motionstudio.mjs create <name> --preset motion-graphics --style motion-graphics --for <destination> --quality <quality>
 ```
 
 `<skill>` is the folder `motion-studio` beside this one. What the user asks for goes before these choices.
+The format is what to recommend: the user chooses destination and quality, as step 1 of the main skill says.
 
 ## Shape
 
@@ -33,8 +34,9 @@ Fill it with what [attention.md](../motion-studio/references/attention.md) asks 
 
 ## Craft
 
-- A product with its own shape, glass or metal: a model or one hero shot from Blender, if Blender is there. Ask the user for a model file first.
+- A product with its own shape, glass or metal: a model or one hero shot from Blender, if the user agreed to it. Ask the user for a model file first.
 - If the inside of the product is the story, use [product-breakdown](../product-breakdown/SKILL.md).
+- A logo in 3D or in pieces: ask for its SVG. Inkscape makes its shapes ready if the user agrees: [pictures.md](../motion-studio/references/pictures.md). Never redraw it from memory.
 - Ask for the logo, the brand colours and the exact claim. Put colours into the style with `extendStyle`, once.
 - The music sets the grid: cuts and hits fall on a beat.
 - `Scene3D`, `Solid`, `Extrude` and `Text3D` for objects and logos, with the style `3d-motion`. One hero object, lit well.

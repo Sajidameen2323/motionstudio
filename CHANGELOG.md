@@ -26,6 +26,19 @@ The engine version is recorded in each project's `project.json`. `ms validate` w
 - Fixed: two renders started at the same moment could stop one of them with "no such file"
 - Skill `product-breakdown`: a product comes apart in 3D and its parts are named. It uses engine shapes, a model of the user, or Blender, whichever is enough
 - `blender.md`: "Taking a thing apart", a complete exploded view. The storyboard now says what 3D objects are made with, and why
+- `ms options`, and `ms create --for youtube-shorts --quality 1080p`: destination and quality are chosen by name and kept in `project.json`. `render` follows the quality:
+  `720p`, `1080p` or `4k`. `--format` still works
+- `ms estimate <project>` measures short samples and says how long the render will take, and whether more tabs or a lower quality would really be faster
+- **Changed:** `ms blender <project> <script>` needs a permission for each video: `ms blender <project> --allow`. Projects that already have files from Blender go on as before
+- `ms art <project>` makes the pictures that `art.json` asks for: ComfyUI paints them and rembg cuts figures out, both on the user's computer. `ms art` says what is there.
+  Each needs a permission for each video: `ms art <project> --allow comfyui`, `--allow rembg`, `--allow inkscape`, or `--allow` for all. Every take is kept
+- Logos and flat drawings become shapes, with Inkscape: an SVG as `from`, or a picture with `trace` and a number of colours. `Artwork` shows them, `Artwork3D` makes them
+  solid, and `shapesAt` hands them to `Sketch`
+- **Changed:** `Sketch` draws a shape of several lines, such as an "o", line by line. It drew them all at once, with the pen on one of them
+- Fixed: `Extrude` tore the face of shapes with corners closer together than their bevel is wide
+- `pictures.md`: when a painted picture is worth it, how to ask, and how to write `art.json`
+- `--scale` goes up to 2
+- Skill: the agent asks for destination and quality unless the request says them, asks before it uses Blender, and says how long the render will take before it starts
 - Skill: with the storyboard, the agent offers music and effects from ElevenLabs if it is available, and makes nothing before a yes
 
 ## 0.12.0 - 2026-12-23

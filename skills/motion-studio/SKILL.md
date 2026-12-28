@@ -20,7 +20,7 @@ Run these from any folder. `<skill>` is the folder of this file.
 | `node <skill>/scripts/inspect-engine.mjs` | Everything the installed engine has, one line each |
 | `node <skill>/scripts/inspect-engine.mjs show Camera bea` | Props, valid names and an example. Also explains one character, style or prop |
 | `node <skill>/scripts/inspect-engine.mjs find rain` | Search. "Nothing" means the engine does not have it |
-| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `create`, `validate`, `voice`, `still`, `preview`, `render`, `check`, `audition`, `voices`, `blender`, `cast`, `sound`. `--help` lists all |
+| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `options`, `create`, `validate`, `voice`, `still`, `preview`, `estimate`, `render`, `check`, `audition`, `voices`, `art`, `blender`, `cast`, `sound`. `--help` lists all |
 
 **The first time**, run `setup`. It installs the engine's packages and checks for FFmpeg. It needs Node 24, and
 downloads several hundred MB, so tell the user before.
@@ -56,9 +56,32 @@ Each kind has a page that settles preset, style, format, story shape and extra c
 
 ### 1. Understand the request
 
-Settle subject, audience, platform (which decides the format), length, tone and language. Take
-sensible defaults and state them. Ask only what would change the whole video, in one message.
-Defaults: YouTube or unknown is `landscape`, Reels, Shorts and TikTok are `reel`, 30 to 45 seconds.
+Settle subject, audience, length, tone and language. Take sensible defaults and state them. The default length is 30 to 45 seconds.
+
+**Where it will be watched and in which quality is the user's choice.** `motionstudio.mjs options` lists what there is:
+
+| Watched on | `--for` | Shape |
+|---|---|---|
+| YouTube | `youtube` | 16:9 |
+| YouTube Shorts | `youtube-shorts` | 9:16 |
+| Instagram Reels | `instagram-reels` | 9:16 |
+| TikTok | `tiktok` | 9:16 |
+| A post in a feed | `feed-post` | 1:1 |
+| A presentation or website | `presentation` | 16:9 |
+
+| Quality | For |
+|---|---|
+| `720p` | A first version. Smaller and quicker |
+| `1080p` | Phones and most uploads. Recommend this one |
+| `4k` | Large screens. Slowest, largest file |
+
+1. **Take from the request what it says.** "A Short about cats" is `youtube-shorts`, "in 4K" is `4k`. Say what you understood, and do not ask for it again.
+   "A vertical video" settles the shape, not the place: offer only the three vertical ones.
+2. **Ask for what is missing before you write the storyboard,** both questions in one message, together with anything else that would change the whole video. Use your tool for
+   questions with options if you have one, otherwise a short numbered list. Put your recommendation first and say why: the page of the kind names a format that suits it.
+3. **Wait for the choice.** Only if the user told you not to ask, take `youtube` and `1080p`, and say so.
+
+A video for several places needs a layout for each shape. Ask which one comes first.
 
 ### 2. Find the idea, then write the storyboard
 
@@ -76,11 +99,20 @@ told you not to ask.
 effects this video needs, and ask whether to make them with it, for credits, or to use the built-in ones, for free. Make nothing before a yes. If it is not available, use the
 built-in ones and do not ask. How: [audio-guidelines.md](references/audio-guidelines.md), "Music and effects from ElevenLabs".
 
+**Ask before you use Blender or any other program outside the engine.** That it is installed is not a yes, nor is a yes for an earlier video. If a picture of this storyboard would
+gain from it (step 6 says when) and `motionstudio.mjs blender` finds it, ask in the same message: which picture, what Blender would add, that it takes minutes to hours more, and what
+the engine would show instead. The same holds for ComfyUI, which paints pictures, rembg, which cuts figures out, and Inkscape, which turns a logo or drawing into shapes: `motionstudio.mjs art` says whether they are there, and
+[pictures.md](references/pictures.md) how to ask. Put everything into one question, and let the user say yes to some and no to others. The engine's way has to be a real choice. Then record the answer, once the project exists: `blender <name> --allow` or `--deny`,
+`art <name> --allow comfyui`, `rembg` or `inkscape`. The engine runs none of them without it. Never run `--allow` before the user has said yes. If they told you not to ask, or a need comes up later and they have not answered, do without. A request that names
+the program is a yes to it.
+
 ### 3. Create the project
 
 ```
-node <skill>/scripts/motionstudio.mjs create <name> --preset <preset> --format <format>
+node <skill>/scripts/motionstudio.mjs create <name> --preset <preset> --for <destination> --quality <quality>
 ```
+
+The choices are kept in `project.json`, and `render` follows them.
 
 This makes working example scenes. Read them: they show how the parts fit together. The examples of the other
 presets are in MotionStudio's `packages/cli/templates/`. `educational` shows best how to time pictures to words. Then
@@ -116,14 +148,15 @@ Read the reference for what the scene needs:
 | Anime art, or characters and places of a game | [anime-art.md](references/anime-art.md) |
 | Serious 3D: human figures, crowds, film light, your own shapes and shaders | [figures-and-film.md](references/figures-and-film.md) |
 | A 3D shape the engine does not have, a model file, a thing that comes apart, glass, liquid, real reflections, or a shot that has to look photographed | [blender.md](references/blender.md) |
+| A painted place or texture, a photo or figure without its background, a logo in 3D or drawn by a marker | [pictures.md](references/pictures.md) |
 | A camera move, parallax or 3D | [camera-system.md](references/camera-system.md) |
 | A style to choose, mix or change | [visual-styles.md](references/visual-styles.md) |
 | Voice, music or sound effects | [audio-guidelines.md](references/audio-guidelines.md) |
 | An empty, crowded or flat picture | [scene-composition.md](references/scene-composition.md) |
 | Movement that feels mechanical or generic | [animation-principles.md](references/animation-principles.md) |
 
-Write something new only if the engine cannot do it, and keep it in the project's folder. If Blender is installed (`motionstudio.mjs blender` says so), use it without being asked where that
-table points to it, and only there. If it is not, tell the user what it would add, and go on with what the engine can do.
+Write something new only if the engine cannot do it, and keep it in the project's folder. Use Blender, ComfyUI, rembg and Inkscape only where that table points to them, and
+**only if the user agreed to that program for this video** (step 2). If they did not, or it is not installed, go on with what the engine can do.
 
 ### 7. Preview, look, fix
 
@@ -132,9 +165,17 @@ contact sheets it names **and look at them**. Begin with `still <name> --at 0,0.
 checks find empty, faint, frozen and silent parts, sounds that are too loud, too quiet or cut off. Look at the biggest moment three times a second. They cannot see a covered face or a weak joke. Fix and repeat until you
 would not change anything.
 
-### 8. Render and deliver
+### 8. Say how long it takes, then render and deliver
 
-Run `render <name>`, look at its contact sheets once more, and give the user the MP4. A render that ended without an
+Run `estimate <name>` first. It renders short samples on this computer and says how long the whole video will take, and what would make it faster. Tell the user, in one message:
+
+- **The time:** its range for the render, and that you look at the result afterwards, which can mean fixing a scene and rendering again. It is an estimate, not a promise.
+- **How to make it faster, only as `estimate` found it:** more power (other programs become slow meanwhile), or a lower quality. If it says that more tabs do not help, say so and do not offer them.
+
+Wait for their choice, then run the command it printed for that line. Do not wait if the render is short, if there is nothing faster to offer, or if they told you not to ask: say the time and
+begin. Never use more power without a yes. Close other renders first, because they make both slower.
+
+After `render <name>`, look at its contact sheets once more, and give the user the MP4. A render that ended without an
 error is not yet a finished video. Say plainly what you checked by eye, that you cannot hear the sound, which facts
 need checking, and anything that did not turn out as planned.
 

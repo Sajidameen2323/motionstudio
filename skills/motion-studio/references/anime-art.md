@@ -163,6 +163,8 @@ Give the scene a number for `seconds`, about 2.5 more than the last word needs: 
 Painted art has more detail than drawn shapes. If the user has an image generator, an artist or pictures of their own, `Plate` moves them. Ask which way they want in the storyboard,
 and before anything is paid for. Do not send anything to a service that the user did not agree to.
 
+With ComfyUI on this computer the engine can order the pictures itself, and rembg cuts the figures out: [pictures.md](pictures.md).
+
 Give the user, or the generator, one prompt for each picture, all built alike so that they belong together:
 
 > [who, with their 3 to 6 things from the bible], [pose], [place], [light and time]. Hand-drawn anime film still, clean ink lines, flat cel shading with one hard shadow, painted

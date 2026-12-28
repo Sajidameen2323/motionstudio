@@ -1,7 +1,8 @@
+import { getBoundingBox } from "@remotion/paths";
 import { useMemo, type ReactNode } from "react";
 import {
   BoxGeometry, CapsuleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, IcosahedronGeometry, SphereGeometry,
-  TorusGeometry, type BufferGeometry, type Shape,
+  Path, Shape, TorusGeometry, type BufferGeometry, type Vector2,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { Font, type FontData } from "three/examples/jsm/loaders/FontLoader.js";
@@ -22,6 +23,7 @@ import { useClock, useStagger } from "../core/hooks";
 import { motionAt } from "../core/motion";
 import { oscillate } from "../core/principles";
 import type { Duration, Gap } from "../core/tokens";
+import type { ShapeArt } from "../objects/artwork";
 import { useStyle } from "../styles/context";
 import type { Vec3 } from "./view";
 
@@ -142,6 +144,23 @@ const extruded = (shapes: Shape[], scale: number, depth: number, bevel: number, 
   return { geometry: geometry.translate({ center: -(min.x + max.x) / 2, left: -min.x, none: 0 }[align], 0, -(min.z + max.z) / 2), min, max };
 };
 
+/** Leaves out corners that are closer together than the bevel is wide. There the bevel would fold over itself and tear the face. */
+const calm = (shapes: readonly Shape[], gap: number): Shape[] => {
+  const thin = (points: Vector2[]) => {
+    const [x, y] = [points.map((point) => point.x), points.map((point) => point.y)];
+    const least = Math.min(gap, Math.max(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)) / 16);
+    const kept: Vector2[] = [];
+    for (const point of points) if (!kept.at(-1) || point.distanceTo(kept.at(-1) ?? point) > least) kept.push(point);
+    while (kept.length > 3 && kept[0] && kept.at(-1)?.distanceTo(kept[0]) as number <= least) kept.pop();
+    return kept.length > 2 ? kept : points;
+  };
+  return shapes.map((shape) => {
+    const made = new Shape(thin(shape.getPoints(10)));
+    made.holes = shape.holes.map((hole) => new Path(thin(hole.getPoints(10))));
+    return made;
+  });
+};
+
 const outlines = [bigShoulders, bricolage, fredoka, grandstander, lexend, libreFranklin, literata, marcellus, shantell, syne, unbounded];
 const fonts = new Map<string, Font>(outlines.map((data) => [data.familyName, new Font(data as unknown as FontData)]));
 const letters: Record<string, Record<string, { ha: number }>> = Object.fromEntries(outlines.map(({ familyName, glyphs }) => [familyName, glyphs]));
@@ -236,11 +255,51 @@ export const Extrude = ({ d, size = 1, depth = 0.25, bevel = 0.03, ...surface }:
     const flat = shapes.flatMap((shape) => shape.getPoints(12));
     const tall = Math.max(...flat.map(({ y }) => y)) - Math.min(...flat.map(({ y }) => y));
     if (!(tall > 0)) throw new MotionStudioError(`"${d}" is not a closed SVG shape. Example: "M 0 0 L 100 0 L 50 80 Z".`);
-    const { geometry: made, min, max } = extruded(shapes, size / tall, depth, bevel, "center");
+    const { geometry: made, min, max } = extruded(bevel > 0 ? calm(shapes, (bevel * tall) / size) : shapes, size / tall, depth, bevel, "center");
     // SVG counts downwards. Turning it over keeps the front in front.
     return made.translate(0, -(min.y + max.y) / 2, 0).rotateX(Math.PI);
   }, [d, size, depth, bevel]);
   return <Body geometry={geometry} {...surface} />;
+};
+
+export interface Artwork3DProps {
+  /** The shapes that `ms art` made: `import logo from "../art/logo.json"`. */
+  art: ShapeArt;
+  /** Height of the whole picture in 3D units. Default 2. */
+  size?: number;
+  /** Thickness of the lowest shape in 3D units. Default 0.25. */
+  depth?: number;
+  /** How much further each shape stands out than the one below, in 3D units. Default 0.03, so letters lie on their sign. */
+  step?: number;
+  /** Rounding of the edges, in 3D units. Default 0.015. */
+  bevel?: number;
+  /** Default "plastic". */
+  finish?: FinishName;
+  /** One colour for everything, as for a logo of metal. Default: the colours of the picture. */
+  color?: string;
+  /** How each shape arrives, as in `Move3D`. Default "none". */
+  enter?: Move3DProps["enter"];
+  /** Seconds into the scene at which the first shape arrives. Default 0. */
+  at?: number;
+  /** Seconds from one shape to the next. Default 0.12. */
+  each?: number;
+}
+
+/**
+ * A logo or flat drawing as solid shapes, each in its colour and its place. For files that `ms art` made from an SVG or a picture.
+ * Use inside `Scene3D`, and in `Move3D` to turn it as a whole.
+ * @capability 3d
+ * @preview artwork-3d
+ * @example <Move3D idle="sway"><Artwork3D art={logo} size={3} finish="metal" enter="pop" /></Move3D>
+ */
+export const Artwork3D = ({ art, size = 2, depth = 0.25, step = 0.03, bevel = 0.015, finish = "plastic", color, enter = "none", at = 0, each = 0.12 }: Artwork3DProps) => {
+  const unit = finite(size, "Artwork3D `size`") / art.height;
+  const placed = useMemo(() => art.shapes.map(({ d, fill }) => ({ d, fill, box: getBoundingBox(d) })), [art]);
+  return placed.map(({ d, fill, box: { x1, x2, y1, y2 } }, i) => (
+    <Move3D key={i} position={[((x1 + x2) / 2 - art.width / 2) * unit, (art.height / 2 - (y1 + y2) / 2) * unit, (step * i) / 2]} enter={enter} at={at + i * each}>
+      <Extrude d={d} size={(y2 - y1) * unit} depth={depth + step * i} bevel={bevel} color={color ?? fill} finish={finish} />
+    </Move3D>
+  ));
 };
 
 export interface Move3DProps {

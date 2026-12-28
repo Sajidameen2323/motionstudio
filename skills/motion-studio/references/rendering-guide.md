@@ -10,7 +10,8 @@
 | Are types and code rules all right? | `check <name>` | a minute |
 | How does one scene move? | `preview <name> --scene <id>` | a minute or so |
 | How does all of it work? | `preview <name>` | minutes |
-| The finished file | `render <name>` | longest |
+| How long will the render take, and can it be faster? | `estimate <name>` | a minute or so, longer for heavy styles |
+| The finished file | `render <name>` | longest. `estimate` says how long |
 
 Times for `still` count from the start of the video. Run long renders in the background, one at a time: two at once can use up the memory. Above 45
 seconds, `render` works in pieces and can be continued after an interruption: run the same command again.
@@ -52,9 +53,12 @@ Write down what is wrong, worst first, and fix it. Then look again at what you c
 | Music can hardly be heard on a phone | Raise its `volume` or `duckTo`, or choose music with more notes in the middle range |
 | Sound is loud, quiet or may distort | Change the music or effect volumes, not the voice |
 | A Blender file is only a draft, or no longer fits | Run the command it names, before the final `render` |
+| The video was meant for another shape | Set the `format` it names, then review every scene. If the user changed their mind, change `destination` in `project.json` |
+| Blender, ComfyUI, rembg or Inkscape needs the user's permission | Ask the user, then run the command it names, or the same with `--deny` |
+| ComfyUI is not running | Ask the user to start it. Never install or start it yourself |
 | Made with another engine version | Read `CHANGELOG.md`, check the video, then change `project.json` |
 
 ## Deliver
 
-`out/<name>/<name>.mp4`: H.264 with AAC sound at 30 frames a second, ready for the usual platforms. Give the user the file, its length and size, and
-what they should check themselves. Another format is a new layout, not a crop: change `format`, then review every scene again.
+`out/<name>/<name>.mp4`: H.264 with AAC sound at 30 frames a second, in the quality the user chose, ready for the usual platforms. Give the user the file, its length and size, and
+what they should check themselves. `render <name> --quality 4k` makes the same video in another quality, over the old file. A film from Blender, a photo or a recording does not become sharper by it. Another format is a new layout, not a crop: change `format`, then review every scene again.

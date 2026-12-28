@@ -2,6 +2,76 @@
   "engineVersion": "0.12.0",
   "entries": [
     {
+      "name": "Artwork3D",
+      "kind": "component",
+      "system": "3d",
+      "description": "A logo or flat drawing as solid shapes, each in its colour and its place. For files that `ms art` made from an SVG or a picture.\nUse inside `Scene3D`, and in `Move3D` to turn it as a whole.",
+      "fields": [
+        {
+          "name": "art",
+          "type": "ShapeArt",
+          "required": true,
+          "description": "The shapes that `ms art` made: `import logo from \"../art/logo.json\"`."
+        },
+        {
+          "name": "size",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Height of the whole picture in 3D units. Default 2."
+        },
+        {
+          "name": "depth",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Thickness of the lowest shape in 3D units. Default 0.25."
+        },
+        {
+          "name": "step",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How much further each shape stands out than the one below, in 3D units. Default 0.03, so letters lie on their sign."
+        },
+        {
+          "name": "bevel",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Rounding of the edges, in 3D units. Default 0.015."
+        },
+        {
+          "name": "finish",
+          "type": "\"matte\" | \"plastic\" | \"metal\" | \"glass\" | \"glow\" | undefined",
+          "required": false,
+          "description": "Default \"plastic\"."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "required": false,
+          "description": "One colour for everything, as for a logo of metal. Default: the colours of the picture."
+        },
+        {
+          "name": "enter",
+          "type": "\"none\" | \"rise\" | \"pop\" | \"drop\" | \"spin\" | undefined",
+          "required": false,
+          "description": "How each shape arrives, as in `Move3D`. Default \"none\"."
+        },
+        {
+          "name": "at",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds into the scene at which the first shape arrives. Default 0."
+        },
+        {
+          "name": "each",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds from one shape to the next. Default 0.12."
+        }
+      ],
+      "example": "<Move3D idle=\"sway\"><Artwork3D art={logo} size={3} finish=\"metal\" enter=\"pop\" /></Move3D>",
+      "preview": "artwork-3d"
+    },
+    {
       "name": "Builder",
       "kind": "class",
       "system": "3d",
@@ -1875,7 +1945,7 @@
         },
         {
           "name": "name",
-          "type": "\"pop\" | \"whoosh\" | \"tick\" | \"thud\" | \"chime\" | \"riser\" | \"scribble\" | \"clink\" | \"step\" | \"pour\" | \"sip\" | \"sting\" | undefined",
+          "type": "\"pop\" | \"step\" | \"whoosh\" | \"tick\" | \"thud\" | \"chime\" | \"riser\" | \"scribble\" | \"clink\" | \"pour\" | \"sip\" | \"sting\" | undefined",
           "required": false,
           "description": "A built-in sound."
         },
@@ -1900,14 +1970,14 @@
       "kind": "type",
       "system": "audio",
       "description": "",
-      "signature": "\"pop\" | \"whoosh\" | \"tick\" | \"thud\" | \"chime\" | \"riser\" | \"scribble\" | \"clink\" | \"step\" | \"pour\" | \"sip\" | \"sting\""
+      "signature": "\"pop\" | \"step\" | \"whoosh\" | \"tick\" | \"thud\" | \"chime\" | \"riser\" | \"scribble\" | \"clink\" | \"pour\" | \"sip\" | \"sting\""
     },
     {
       "name": "SoundProps",
       "kind": "type",
       "system": "audio",
       "description": "",
-      "signature": "{ at: number; volume?: number | undefined; rate?: number | undefined; name?: \"pop\" | \"whoosh\" | \"tick\" | \"thud\" | \"chime\" | \"riser\" | \"scribble\" | \"clink\" | \"step\" | \"pour\" | \"sip\" | \"sting\" | undefined; src?: string | undefined; seconds?: number | undefined; }"
+      "signature": "{ at: number; volume?: number | undefined; rate?: number | undefined; name?: \"pop\" | \"step\" | \"whoosh\" | \"tick\" | \"thud\" | \"chime\" | \"riser\" | \"scribble\" | \"clink\" | \"pour\" | \"sip\" | \"sting\" | undefined; src?: string | undefined; seconds?: number | undefined; }"
     },
     {
       "name": "sounds",
@@ -6667,6 +6737,170 @@
       ]
     },
     {
+      "name": "ArtPlace",
+      "kind": "type",
+      "system": "objects",
+      "description": "",
+      "fields": [
+        {
+          "name": "x",
+          "type": "number",
+          "required": true,
+          "description": "Centre from the left, in pixels of the stage."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "required": true,
+          "description": "Centre from the top, in pixels of the stage."
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "required": true,
+          "description": "Height in pixels. The width follows."
+        }
+      ]
+    },
+    {
+      "name": "Artwork",
+      "kind": "component",
+      "system": "objects",
+      "description": "A logo or flat drawing from `ms art`, sharp at every size. Its shapes, one for each colour, can arrive one after another.\nUse inside a `Stage`. Default: in the middle, half as high as the frame.",
+      "fields": [
+        {
+          "name": "art",
+          "type": "ShapeArt",
+          "required": true,
+          "description": "The shapes that `ms art` made: `import logo from \"../art/logo.json\"`."
+        },
+        {
+          "name": "at",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds into the scene at which the first shape arrives. Default 0."
+        },
+        {
+          "name": "each",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds from one shape to the next. With 0 it arrives as a whole. Default 0.08."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "required": false,
+          "description": "One colour for everything. Default: the colours of the picture."
+        },
+        {
+          "name": "x",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Centre from the left, in pixels of the stage."
+        },
+        {
+          "name": "y",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Centre from the top, in pixels of the stage."
+        },
+        {
+          "name": "height",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Height in pixels. The width follows."
+        },
+        {
+          "name": "enter",
+          "type": "\"fade\" | \"pop\" | \"grow\" | \"slide-up\" | \"slide-down\" | \"slide-left\" | \"slide-right\" | \"drop\" | \"spin\" | undefined",
+          "required": false,
+          "description": "How it arrives. Leave out for something that is there from the start."
+        },
+        {
+          "name": "duration",
+          "type": "Duration | undefined",
+          "required": false,
+          "description": "Time the arrival takes. Default depends on `enter`."
+        },
+        {
+          "name": "idle",
+          "type": "\"float\" | \"breathe\" | \"sway\" | \"jitter\" | \"turn\" | undefined",
+          "required": false,
+          "description": "What it does while it rests. Default: nothing."
+        }
+      ],
+      "example": "<Artwork art={logo} x={960} y={540} height={420} enter=\"pop\" each={0.1} />",
+      "preview": "artwork"
+    },
+    {
+      "name": "ArtworkProps",
+      "kind": "type",
+      "system": "objects",
+      "description": "",
+      "fields": [
+        {
+          "name": "art",
+          "type": "ShapeArt",
+          "required": true,
+          "description": "The shapes that `ms art` made: `import logo from \"../art/logo.json\"`."
+        },
+        {
+          "name": "at",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds into the scene at which the first shape arrives. Default 0."
+        },
+        {
+          "name": "each",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds from one shape to the next. With 0 it arrives as a whole. Default 0.08."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "required": false,
+          "description": "One colour for everything. Default: the colours of the picture."
+        },
+        {
+          "name": "x",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Centre from the left, in pixels of the stage."
+        },
+        {
+          "name": "y",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Centre from the top, in pixels of the stage."
+        },
+        {
+          "name": "height",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Height in pixels. The width follows."
+        },
+        {
+          "name": "enter",
+          "type": "\"fade\" | \"pop\" | \"grow\" | \"slide-up\" | \"slide-down\" | \"slide-left\" | \"slide-right\" | \"drop\" | \"spin\" | undefined",
+          "required": false,
+          "description": "How it arrives. Leave out for something that is there from the start."
+        },
+        {
+          "name": "duration",
+          "type": "Duration | undefined",
+          "required": false,
+          "description": "Time the arrival takes. Default depends on `enter`."
+        },
+        {
+          "name": "idle",
+          "type": "\"float\" | \"breathe\" | \"sway\" | \"jitter\" | \"turn\" | undefined",
+          "required": false,
+          "description": "What it does while it rests. Default: nothing."
+        }
+      ]
+    },
+    {
       "name": "Draw",
       "kind": "component",
       "system": "objects",
@@ -7256,6 +7490,40 @@
           "description": "Default 1: about 90 units tall, made for a hand of `Character` at the same scale."
         }
       ]
+    },
+    {
+      "name": "ShapeArt",
+      "kind": "type",
+      "system": "objects",
+      "description": "A logo or flat drawing as shapes, back to front. `ms art` writes it to `art/<name>.json`.",
+      "fields": [
+        {
+          "name": "width",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "shapes",
+          "type": "readonly { d: string; fill: string; }[]",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "shapesAt",
+      "kind": "function",
+      "system": "objects",
+      "description": "The shapes of a drawing at their place on the stage, for `Sketch`, or to move each one on its own. Each has `d` and `fill`.",
+      "signature": "(art: ShapeArt, { x, y, height }: ArtPlace): (SketchStroke & { fill: string; })[]",
+      "example": "<Sketch strokes={shapesAt(logo, { x: 960, y: 540, height: 500 })} duration={4} />"
     },
     {
       "name": "Sketch",
@@ -8161,6 +8429,74 @@
       "description": "The active style. Read colours, fonts and shape values from here instead of hardcoding them.",
       "signature": "(): StyleDefinition",
       "example": "const { palette, type } = useStyle()"
+    },
+    {
+      "name": "Artwork3DProps",
+      "kind": "type",
+      "system": "three",
+      "description": "",
+      "fields": [
+        {
+          "name": "art",
+          "type": "ShapeArt",
+          "required": true,
+          "description": "The shapes that `ms art` made: `import logo from \"../art/logo.json\"`."
+        },
+        {
+          "name": "size",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Height of the whole picture in 3D units. Default 2."
+        },
+        {
+          "name": "depth",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Thickness of the lowest shape in 3D units. Default 0.25."
+        },
+        {
+          "name": "step",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How much further each shape stands out than the one below, in 3D units. Default 0.03, so letters lie on their sign."
+        },
+        {
+          "name": "bevel",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Rounding of the edges, in 3D units. Default 0.015."
+        },
+        {
+          "name": "finish",
+          "type": "\"matte\" | \"plastic\" | \"metal\" | \"glass\" | \"glow\" | undefined",
+          "required": false,
+          "description": "Default \"plastic\"."
+        },
+        {
+          "name": "color",
+          "type": "string | undefined",
+          "required": false,
+          "description": "One colour for everything, as for a logo of metal. Default: the colours of the picture."
+        },
+        {
+          "name": "enter",
+          "type": "\"none\" | \"rise\" | \"pop\" | \"drop\" | \"spin\" | undefined",
+          "required": false,
+          "description": "How each shape arrives, as in `Move3D`. Default \"none\"."
+        },
+        {
+          "name": "at",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds into the scene at which the first shape arrives. Default 0."
+        },
+        {
+          "name": "each",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds from one shape to the next. Default 0.12."
+        }
+      ]
     },
     {
       "name": "ExtrudeProps",

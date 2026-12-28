@@ -107,7 +107,7 @@ One video only: keep it in the project. Several: put it in `cast/`.
 `whiteboard` still show the drawing. `look="drawn"` on `Character` asks for it anywhere. Keep one look for all characters of a scene: beside Juno, Otto or
 Bea, who are drawn, use `look="drawn"` for the cast too.
 
-To sculpt a new character of `cast/`, give it a model and run `motionstudio.mjs cast <id>`, if Blender is installed:
+To sculpt a new character of `cast/`, give it a model and run `motionstudio.mjs cast <id>`, if Blender is installed and the user agrees to use it:
 
 ```ts
 model: { src: new URL("./models/nora.glb", import.meta.url).href, iris: "#5A3218" },
