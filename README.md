@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/logo-on-dark.svg">
+  <img src="brand/logo.svg" alt="MotionStudio logo" width="420">
+</picture>
+
 # MotionStudio
 
 A skill that lets a coding agent make animated videos, from idea to finished MP4. It works in Claude Code, Codex and other agents that
