@@ -39,3 +39,28 @@ export const spokenTime = (seconds: number): string => {
   }
   return `about ${(low / 3600).toFixed(1)} to ${(high / 3600).toFixed(1)} hours`;
 };
+
+/** What the user was told about the time of a render, kept next to the video. */
+export interface ToldTimes {
+  /** When it was measured, in milliseconds. */
+  at: number;
+  from: number;
+  to: number;
+  ways: { scale: number; concurrency: number; seconds: number }[];
+}
+
+/** Below this nobody needs to be asked: the question would take as long as the render. */
+export const ASK_ABOVE = 60;
+/** A computer that is busy, or cooler, is another computer tomorrow. */
+const FRESH = 24 * 3600 * 1000;
+
+/** The seconds that were promised for this render, or null if the user has not been told a time for it yet. */
+export const toldSeconds = (told: ToldTimes | null, { range, scale, concurrency }: { range: Range; scale: number; concurrency: number | undefined }, now = Date.now()): number | null => {
+  if (!told || now - told.at > FRESH || told.from !== range.from || told.to !== range.to) return null;
+  const same = told.ways.filter((way) => way.scale === scale);
+  return ((concurrency === undefined ? undefined : same.find((way) => way.concurrency === concurrency)) ?? same[0])?.seconds ?? null;
+};
+
+/** How long the rest takes if it goes on as it did. */
+export const timeLeft = (done: number, seconds: number): string =>
+  done <= 0 || done >= 1 ? "" : `, ${spokenTime((seconds / done) * (1 - done))} left`;

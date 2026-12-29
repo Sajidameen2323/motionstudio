@@ -3,6 +3,24 @@ import path from "node:path";
 import type { Finding } from "./analyse.ts";
 import { engineVersion } from "./paths.ts";
 
+/** Sounds that fit anything, and therefore say nothing. Fine now and then. */
+const GENERAL = new Set(["whoosh", "pop", "thud", "tick", "chime", "riser"]);
+
+/** Finds a video whose effects come from the animation and not from the things in the picture. */
+const genericSounds = (directory: string): Finding | null => {
+  const names = globSync("{video.ts,scenes/**/*.tsx}", { cwd: directory }).flatMap((file) => {
+    const source = readFileSync(path.join(directory, file), "utf8");
+    const used = [...source.matchAll(/<Sounds?\b[^>]*?\bname="(\w+)"/g), ...source.matchAll(/\bname:\s*"(\w+)",\s*at:/g)];
+    return used.map(([, name = ""]) => name);
+  });
+  const general = names.filter((name) => GENERAL.has(name));
+  if (general.length < 4 || general.length < names.length * 0.6) return null;
+  return {
+    level: "warning",
+    message: `${general.length} of ${names.length} built-in effects are ${[...new Set(general)].join(", ")}, which fit anything. For each ask what the thing in the picture is made of: use its real sound (drop, page, card, tap, clink, message ...), or none.`,
+  };
+};
+
 /** Checks that need the project's files: missing assets and engine version drift. */
 export const checkProjectFiles = (directory: string): Finding[] => {
   const findings: Finding[] = [];
@@ -20,6 +38,9 @@ export const checkProjectFiles = (directory: string): Finding[] => {
       }
     }
   }
+
+  const generic = genericSounds(directory);
+  if (generic) findings.push(generic);
 
   const recordFile = path.join(directory, "project.json");
   if (!existsSync(recordFile)) {

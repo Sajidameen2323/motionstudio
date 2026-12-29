@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { formats } from "../../engine/src/timeline/formats.ts";
 import { createProject } from "../src/create.ts";
-import { paceOf, samplesOf, spokenTime, tabsToTry } from "../src/estimate.ts";
+import { paceOf, samplesOf, spokenTime, tabsToTry, timeLeft, toldSeconds } from "../src/estimate.ts";
 import { ROOT } from "../src/paths.ts";
 import { allowTool, deliveryFindings, describeOptions, DESTINATIONS, QUALITIES, readSettings, requireTool } from "../src/settings.ts";
 
@@ -78,6 +78,27 @@ describe("permission for other tools", () => {
     expect(() => requireTool(directory, "comfyui")).not.toThrow();
     expect(() => requireTool(directory, "rembg")).toThrow("art painted --allow rembg");
     expect(() => requireTool(directory, "blender")).toThrow("blender painted --allow");
+  });
+});
+
+describe("the time a user was told", () => {
+  const range = { from: 0, to: 900 };
+  const told = { at: 1_000_000, ...range, ways: [{ scale: 1, concurrency: 6, seconds: 200 }, { scale: 1, concurrency: 12, seconds: 120 }, { scale: 0.67, concurrency: 6, seconds: 90 }] };
+  const ask = (way: Partial<Parameters<typeof toldSeconds>[1]>, now = told.at) => toldSeconds(told, { range, scale: 1, concurrency: undefined, ...way }, now);
+
+  it("counts for the ways that were offered, and for nothing else", () => {
+    expect(ask({})).toBe(200);
+    expect(ask({ concurrency: 12 })).toBe(120);
+    expect(ask({ scale: 0.67 })).toBe(90);
+    expect(ask({ scale: 2 })).toBeNull();
+    expect(ask({ range: { from: 0, to: 901 } })).toBeNull();
+    expect(ask({}, told.at + 25 * 3600 * 1000)).toBeNull();
+    expect(toldSeconds(null, { range, scale: 1, concurrency: undefined })).toBeNull();
+  });
+
+  it("says how much is left while it goes on", () => {
+    expect(timeLeft(0.5, 300)).toBe(", about 4 to 7 minutes left");
+    expect(timeLeft(1, 300)).toBe("");
   });
 });
 

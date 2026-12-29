@@ -1923,7 +1923,7 @@
       "name": "Sound",
       "kind": "component",
       "system": "audio",
-      "description": "Plays one sound in sync with an action. Give it the same time as the animation it belongs to:\nsounds that build up, such as `whoosh` and `riser`, start early by themselves.\nIf the scene ends first, the sound fades out with it. To let it ring on over the cut, put it in the `sounds` of the scene in `video.ts`.",
+      "description": "Plays one sound in sync with an action. Give it the same time as the animation it belongs to:\nsounds that build up, such as `page`, `whoosh` and `riser`, start early by themselves.\nUse it where something in the picture would make this sound. A title that fades in makes none.\nIf the scene ends first, the sound fades out with it. To let it ring on over the cut, put it in the `sounds` of the scene in `video.ts`.",
       "fields": [
         {
           "name": "at",
@@ -1945,9 +1945,15 @@
         },
         {
           "name": "name",
-          "type": "\"pop\" | \"step\" | \"whoosh\" | \"tick\" | \"thud\" | \"chime\" | \"riser\" | \"scribble\" | \"clink\" | \"pour\" | \"sip\" | \"sting\" | undefined",
+          "type": "\"paper\" | \"pop\" | \"drop\" | \"step\" | \"bubble\" | \"splash\" | \"pour\" | \"page\" | \"card\" | \"scribble\" | \"tap\" | \"tick\" | \"thud\" | \"clink\" | \"lid\" | \"sip\" | \"click\" | \"typing\" | \"message\" | \"buzz\" | \"whoosh\" | \"chime\" | \"riser\" | \"sting\" | undefined",
           "required": false,
-          "description": "A built-in sound."
+          "description": "A built-in sound. It has several takes, and different moments get different ones."
+        },
+        {
+          "name": "take",
+          "type": "number | undefined",
+          "required": false,
+          "description": "A certain take of a built-in sound, from 1. Default: chosen by the moment."
         },
         {
           "name": "src",
@@ -1962,7 +1968,7 @@
           "description": "Stop it after this many seconds, with a soft end. Default: it plays to its own end."
         }
       ],
-      "example": "<Sound name=\"pop\" at={0.8} />",
+      "example": "<Sound name=\"drop\" at={0.8} />",
       "preview": "effects"
     },
     {
@@ -1970,35 +1976,113 @@
       "kind": "type",
       "system": "audio",
       "description": "",
-      "signature": "\"pop\" | \"step\" | \"whoosh\" | \"tick\" | \"thud\" | \"chime\" | \"riser\" | \"scribble\" | \"clink\" | \"pour\" | \"sip\" | \"sting\""
+      "signature": "\"paper\" | \"pop\" | \"drop\" | \"step\" | \"bubble\" | \"splash\" | \"pour\" | \"page\" | \"card\" | \"scribble\" | \"tap\" | \"tick\" | \"thud\" | \"clink\" | \"lid\" | \"sip\" | \"click\" | \"typing\" | \"message\" | \"buzz\" | \"whoosh\" | \"chime\" | \"riser\" | \"sting\""
     },
     {
       "name": "SoundProps",
       "kind": "type",
       "system": "audio",
       "description": "",
-      "signature": "{ at: number; volume?: number | undefined; rate?: number | undefined; name?: \"pop\" | \"step\" | \"whoosh\" | \"tick\" | \"thud\" | \"chime\" | \"riser\" | \"scribble\" | \"clink\" | \"pour\" | \"sip\" | \"sting\" | undefined; src?: string | undefined; seconds?: number | undefined; }"
+      "signature": "{ at: number; volume?: number | undefined; rate?: number | undefined; name?: \"paper\" | \"pop\" | \"drop\" | \"step\" | \"bubble\" | \"splash\" | \"pour\" | \"page\" | \"card\" | \"scribble\" | \"tap\" | \"tick\" | \"thud\" | \"clink\" | \"lid\" | \"sip\" | \"click\" | \"typing\" | \"message\" | \"buzz\" | \"whoosh\" | \"chime\" | \"riser\" | \"sting\" | undefined; take?: number | undefined; src?: string | undefined; seconds?: number | undefined; }"
     },
     {
       "name": "sounds",
       "kind": "constant",
       "system": "audio",
-      "description": "Built-in sound effects. Made by the engine, partly from recorded instruments in the public domain, so they need no licence or credit.\n`lead` is the time from the start of the file to the moment that should match the picture.\n- `whoosh`: fast movement, camera moves, transitions.\n- `pop`: something small appears.\n- `tick`: a counter step, a pointer, a detail.\n- `thud`: something heavy lands.\n- `chime`: success, an answer, an idea.\n- `riser`: tension before a reveal, which is where it peaks.\n- `scribble`: a line drawing itself.\n- `clink`: a cup or glass is put down or touched.\n- `step`: one footstep. `pour`: 1.6 seconds of liquid into a cup. `sip`: a drink.\n- `sting`: three low notes that go down. A joke that lands, a plan that fails.",
+      "description": "Built-in sound effects. Nearly all are recordings of real things, softened and in the public domain, so they need no licence or credit.\nChoose by what the thing in the picture is made of, and leave out what nothing in the picture would make.\nWater: `drop`, `bubble`, `splash` (small), `pour` (2 seconds).\nPaper: `page` turns, `paper` slides, `card` is laid down, `scribble` is a pencil for 0.8 seconds.\nWood and hand: `tap` a knuckle on wood, `tick` a fingertip, `thud` something heavy is set down, `step` a footstep on wood.\nKitchen: `clink` glass or crockery, `lid` a cap comes off, `sip` a drink.\nDesk and phone: `click` a mouse button, `typing` (2 seconds), `message` a soft phone tone, `buzz` a phone hums on a table.\nAir and mouth: `whoosh` something soft passes, `pop` made with the lips.\nMusic, for when the story needs it and not for things: `chime` an answer, `riser` tension that peaks at the reveal, `sting` a joke that fails.",
       "options": [
-        "whoosh",
-        "pop",
+        "drop",
+        "bubble",
+        "splash",
+        "pour",
+        "page",
+        "paper",
+        "card",
+        "scribble",
+        "tap",
         "tick",
         "thud",
+        "step",
+        "clink",
+        "lid",
+        "sip",
+        "click",
+        "typing",
+        "message",
+        "buzz",
+        "whoosh",
+        "pop",
         "chime",
         "riser",
-        "scribble",
-        "clink",
-        "step",
-        "pour",
-        "sip",
         "sting"
       ],
-      "example": "<Sound name=\"thud\" at={landing} />"
+      "example": "<Sound name=\"drop\" at={landing} />"
+    },
+    {
+      "name": "Sounds",
+      "kind": "component",
+      "system": "audio",
+      "description": "One kind of sound that happens many times: messages that pile up on a phone, drops from a tap, cards that are dealt, footsteps.\nEach time gets another take and a slightly different pitch and strength, so that it never sounds like a machine.",
+      "fields": [
+        {
+          "name": "volume",
+          "type": "number | undefined",
+          "required": false,
+          "description": "0 to 1. Default 0.5, which sits below narration."
+        },
+        {
+          "name": "rate",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Playback speed. Below 1 is lower and slower, which suits bigger things. Default 1."
+        },
+        {
+          "name": "name",
+          "type": "\"paper\" | \"pop\" | \"drop\" | \"step\" | \"bubble\" | \"splash\" | \"pour\" | \"page\" | \"card\" | \"scribble\" | \"tap\" | \"tick\" | \"thud\" | \"clink\" | \"lid\" | \"sip\" | \"click\" | \"typing\" | \"message\" | \"buzz\" | \"whoosh\" | \"chime\" | \"riser\" | \"sting\" | undefined",
+          "required": false,
+          "description": "A built-in sound. It has several takes, and different moments get different ones."
+        },
+        {
+          "name": "src",
+          "type": "string | undefined",
+          "required": false,
+          "description": "A sound of your own, through `asset(\"door.wav\")`. Give this or `name`."
+        },
+        {
+          "name": "seconds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Stop it after this many seconds, with a soft end. Default: it plays to its own end."
+        },
+        {
+          "name": "at",
+          "type": "readonly number[]",
+          "required": true,
+          "description": "The moments, in seconds. Real things are never quite regular: 1, 1.42, 1.9 and not 1, 1.5, 2."
+        },
+        {
+          "name": "growTo",
+          "type": "number | undefined",
+          "required": false,
+          "description": "What the volume of the last one is, as a part of the first. Below 1 for things that calm down, above 1 for things that pile up. Default 1."
+        }
+      ],
+      "example": "<Sounds name=\"message\" at={[1, 1.8, 2.3, 2.6, 2.8]} />",
+      "preview": "effects"
+    },
+    {
+      "name": "SoundsProps",
+      "kind": "type",
+      "system": "audio",
+      "description": "",
+      "signature": "Omit<SoundProps, \"at\" | \"take\"> & { at: readonly number[]; growTo?: number | undefined; }"
+    },
+    {
+      "name": "SoundTake",
+      "kind": "type",
+      "system": "audio",
+      "description": "One recording of a sound: the file, the moment in it that should match the picture, and its length, in seconds.",
+      "signature": "{ src: string; lead: number; seconds: number; }"
     },
     {
       "name": "SpaceName",
@@ -2299,7 +2383,7 @@
       "kind": "type",
       "system": "characters",
       "description": "",
-      "signature": "\"type\" | \"shake\" | \"nod\" | \"jump\" | \"take\" | \"laugh\" | \"wave\" | \"tremble\""
+      "signature": "\"type\" | \"take\" | \"shake\" | \"nod\" | \"jump\" | \"laugh\" | \"wave\" | \"tremble\""
     },
     {
       "name": "actions",
@@ -2381,7 +2465,7 @@
         },
         {
           "name": "action",
-          "type": "\"type\" | \"shake\" | \"nod\" | \"jump\" | \"take\" | \"laugh\" | \"wave\" | \"tremble\" | undefined",
+          "type": "\"type\" | \"take\" | \"shake\" | \"nod\" | \"jump\" | \"laugh\" | \"wave\" | \"tremble\" | undefined",
           "required": false,
           "description": "Plays once on top of everything else."
         },
@@ -2777,7 +2861,7 @@
       "fields": [
         {
           "name": "do",
-          "type": "\"type\" | \"drink\" | \"hold\" | \"pour\" | \"point\" | \"carry\" | \"take\" | \"lift\" | \"eat\" | \"stir\" | \"write\" | \"wipe\" | \"give\" | \"call\" | \"read\" | \"press\" | \"knock\"",
+          "type": "\"type\" | \"take\" | \"drink\" | \"hold\" | \"pour\" | \"point\" | \"carry\" | \"lift\" | \"eat\" | \"stir\" | \"write\" | \"wipe\" | \"give\" | \"call\" | \"read\" | \"press\" | \"knock\"",
           "required": true,
           "description": ""
         },
@@ -2806,7 +2890,7 @@
       "kind": "type",
       "system": "characters",
       "description": "",
-      "signature": "\"type\" | \"drink\" | \"hold\" | \"pour\" | \"point\" | \"carry\" | \"take\" | \"lift\" | \"eat\" | \"stir\" | \"write\" | \"wipe\" | \"give\" | \"call\" | \"read\" | \"press\" | \"knock\""
+      "signature": "\"type\" | \"take\" | \"drink\" | \"hold\" | \"pour\" | \"point\" | \"carry\" | \"lift\" | \"eat\" | \"stir\" | \"write\" | \"wipe\" | \"give\" | \"call\" | \"read\" | \"press\" | \"knock\""
     },
     {
       "name": "doings",
@@ -3178,7 +3262,7 @@
         },
         {
           "name": "action",
-          "type": "\"type\" | \"shake\" | \"nod\" | \"jump\" | \"take\" | \"laugh\" | \"wave\" | \"tremble\" | undefined",
+          "type": "\"type\" | \"take\" | \"shake\" | \"nod\" | \"jump\" | \"laugh\" | \"wave\" | \"tremble\" | undefined",
           "required": false,
           "description": "Plays once on top of everything else."
         },

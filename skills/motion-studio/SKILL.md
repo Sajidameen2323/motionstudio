@@ -93,7 +93,7 @@ A film about something real also follows "Films about real things" there.
 with the reason in the storyboard. The ones of the preset are only a first guess.
 
 **Show the storyboard to the user and wait for approval before you build.** Skip this only if they
-told you not to ask.
+told you not to ask. Say in the same message that you will tell them how long the final render takes before it starts (step 8).
 
 **Offer music and effects from ElevenLabs in the same message.** Run `motionstudio.mjs sound` first, which is free. If it says that ElevenLabs is available, name the music and the
 effects this video needs, and ask whether to make them with it, for credits, or to use the built-in ones, for free. Make nothing before a yes. If it is not available, use the
@@ -167,13 +167,14 @@ would not change anything.
 
 ### 8. Say how long it takes, then render and deliver
 
-Run `estimate <name>` first. It renders short samples on this computer and says how long the whole video will take, and what would make it faster. Tell the user, in one message:
+**The user hears the time before a final render begins. Every time.** Say it once with the storyboard's approval: "before the final render I will tell you how long it takes, and what would make it faster". Then, when the preview is right, run `render <name>`:
 
-- **The time:** its range for the render, and that you look at the result afterwards, which can mean fixing a scene and rendering again. It is an estimate, not a promise.
-- **How to make it faster, only as `estimate` found it:** more power (other programs become slow meanwhile), or a lower quality. If it says that more tabs do not help, say so and do not offer them.
+- **Under a minute** it says the time and renders.
+- **Longer** it measures, prints the time and the faster ways, and stops: nothing is rendered yet. Tell the user in one message the range for the render, that you look at the result afterwards, which can mean fixing a scene and rendering again, and the
+  faster ways it found: more power (other programs become slow meanwhile), or a lower quality. If it found none, say so and do not make one up. **Wait for their answer,** then run the line they chose, with `--yes`.
+- If they told you not to ask, still say the time in your message before you run the line with `--yes`.
 
-Wait for their choice, then run the command it printed for that line. Do not wait if the render is short, if there is nothing faster to offer, or if they told you not to ask: say the time and
-begin. Never use more power without a yes. Close other renders first, because they make both slower.
+Never use more power without a yes. Close other renders first, because they make both slower. While it runs it prints how much time is left: pass that on if it takes longer than you said. `estimate <name>` measures without rendering.
 
 After `render <name>`, look at its contact sheets once more, and give the user the MP4. A render that ended without an
 error is not yet a finished video. Say plainly what you checked by eye, that you cannot hear the sound, which facts
@@ -195,9 +196,10 @@ These hold in every video. Sound is planned with the story, in the storyboard: w
 - **Nothing that hurts:** no hiss, no steady noise in the range of the voice, no deep boom that lasts.
 - **Every sound has an end.** Nothing begins, plays for a moment and is gone in the next frame. A hit rings out, music rests on a last note, a noise
   fades. A build-up peaks exactly on the thing it announces, and flows into it. Sound that belongs to a cut crosses it: `sounds` of the scene.
-- **Changes of shot:** let the music carry them, or cut without a sound. `whoosh` is only for small, quick things in light videos.
+- **Natural and pleasant, never forced.** First ask whether anything in the picture would really make a sound. Then take the sound of that thing: a drop, a page, a cup, messages that pile up on a phone. Not `whoosh`, `pop` and `thud` because something
+  moves. Titles, charts, camera moves and cuts make no sound. What happens more than once goes in `Sounds`, so that no two are alike. How to choose: "Sound effects" in [audio-guidelines.md](references/audio-guidelines.md).
 - **Contrast before volume.** The loudest second belongs to the payoff, and the quiet before it makes it large.
-- **Few effects.** Each one has a cause that is seen. One big moment in a video: if everything is dramatic, nothing is.
+- **Few effects.** Each one has a cause that is seen, and a name for thing and material in the storyboard. One big moment in a video: if everything is dramatic, nothing is.
 - **Never dead silence.** Voice, music or an action fills every moment.
 
 ## What good looks like

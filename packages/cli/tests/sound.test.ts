@@ -80,6 +80,25 @@ describe("makeSounds", () => {
     expect(readdirSync(path.join(directory, "public/sound"))).toEqual(["hit.wav"]);
   });
 
+  it("pays once for a sound of the user's library, whichever video asks first", async () => {
+    const sound = tone();
+    const request = vi.fn<typeof fetch>(() => Promise.resolve(new Response(new Uint8Array(sound))));
+    const library = path.join(directory, "library");
+    const options = { key: KEY, request, library, log: () => undefined };
+    wish({ ping: { from: "phone-message" } });
+    expect(await makeSounds(directory, options)).toMatchObject({ made: 1 });
+    expect(readdirSync(path.join(directory, "public/sound"))).toEqual(["ping.wav"]);
+    wish({ other: { from: "phone-message" } });
+    expect(await makeSounds(directory, { ...options, key: undefined })).toEqual({ made: 0, reused: 1, missing: 0 });
+    expect(request).toHaveBeenCalledTimes(1);
+    // The library itself finds the same file.
+    expect(await makeSounds(library, { ...options, check: true })).toMatchObject({ reused: 1 });
+    wish({ a: { from: "nothing-like-it" } });
+    await expect(makeSounds(directory, options)).rejects.toThrow("water-drop");
+    wish({ a: { from: "match", seconds: 3 } });
+    await expect(makeSounds(directory, options)).rejects.toThrow("only");
+  });
+
   it("keeps the key out of messages, and leaves no half file", async () => {
     wish({ theme: { music: "calm", seconds: 10 } });
     const request = vi.fn<typeof fetch>(() => Promise.resolve(new Response(`no ${KEY}`, { status: 402 })));

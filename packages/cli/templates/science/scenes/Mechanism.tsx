@@ -42,8 +42,7 @@ export const Mechanism = () => {
         <Callout x={pole.x} y={pole.y} offset={[130 * size, -60 * size]} at={june + 1.2} size={50 * size}>{"North\nin summer"}</Callout>
         <Callout x={light.x} y={light.y} offset={[90 * size, -190 * size]} at={0.3} size={50 * size}>Sun</Callout>
       </Stage>
-      <Sound name="whoosh" at={tilt + 0.3} volume={0.7} />
-      <Sound name="chime" at={june + 1.2} volume={0.6} />
+      <Sound name="chime" at={june + 1.2} volume={0.4} />
     </>
   );
 };

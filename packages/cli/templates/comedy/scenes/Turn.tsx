@@ -1,4 +1,4 @@
-import { Burst, Camera, Character, Environment, groundOf, Particles, Sound, SpeechBubble, Stage, useFormat, useNarration, useStyle } from "@motionstudio/engine";
+import { Burst, Camera, Character, Environment, groundOf, Particles, Sounds, SpeechBubble, Stage, useFormat, useNarration, useStyle } from "@motionstudio/engine";
 
 /** Three alarms in a row. The calm voice is the joke, so nothing else moves while it speaks. */
 const ALARMS = [0.5, 0.85, 1.15];
@@ -39,8 +39,7 @@ export const Turn = () => {
         </Stage>
       </Camera>
       <SpeechBubble x={width * 0.58} y={height * 0.33} at={after + 0.9} thought>{"It worked\nyesterday."}</SpeechBubble>
-      {ALARMS.map((at) => <Sound key={at} name="thud" at={at} volume={0.7} />)}
-      <Sound name="pop" at={after + 0.9} />
+      <Sounds name="message" at={ALARMS} volume={0.45} growTo={1.6} />
     </>
   );
 };

@@ -23,7 +23,7 @@ Sound tells the viewer **how to feel about** a picture, often before they unders
 - **Contrast is what is loud.** A hit after a quiet second is bigger than a louder hit after noise. Make the space before it.
 - **One sound that is only this story's:** the drip, the bell, the tram. First small and in passing, then as a warning, at last as the answer. Three times is enough.
 - **Hear it first, see it then.** What sounds from outside the frame makes people ask what it is. Let the picture answer within two seconds.
-- **Real before fantastic.** The sound of the material (wood, glass, wool) convinces more than a designed "whoosh" or "boom".
+- **Real before designed.** A drop, a page, a cup, a phone on a table: sounds people know from their own day are pleasant and are believed. A designed "whoosh", "boom" or "glitch" sounds like a machine. See "Sound effects".
 - **Nothing for things that nobody looks at.** Each sound says "look here". Two at once say nothing.
 
 ## Narration
@@ -134,10 +134,16 @@ ElevenLabs can also make music and effects from a description. **Offer it whenev
 }
 ```
 
-- **What to make:** the music, the one sound that is only this story's, places, and things a joke or a turn depends on. For a `pop`, `tick` or `whoosh` the built-in ones are as good.
-- **An effect** says what happens, what it is made of, where, how near, and how often: "once, one shot". 0.5 to 30 seconds, about 40 credits a second, so ask for no more than you need.
+- **What to make:** the music, the one sound that is only this story's, places, and things a joke or a turn depends on. For a drop, a page, a tap, a cup or a phone tone listen to the built-in recordings first: they are real, and free.
+- **An effect** is described like something a microphone could have been next to: **what happens, once or how often, what it is made of, where, how near, how gently.**
+  *"One single drop of water falls into a still bowl in a quiet kitchen, close, soft and round."* *"Phone messages arrive on one phone on a wooden table, first one, then more and faster until they overlap, quiet room."*
+  Never by its use or its size: "UI sound", "transition", "cinematic", "epic", "huge", "impact", "digital", "glitch" and "sci-fi" bring exactly the sound of a machine. For a pile write the whole pile as one sound, because then it grows like a real one.
+- **Length and price:** 0.5 to 30 seconds, about 40 credits a second, so ask for no more than you need.
   Effects and loops come at one level, so set `volume` in the scene as for the built-in ones.
   It starts at once, so give it the time of the contact. `loop` is for `Ambience` and has no seam.
+- **The user's own library.** `sound --library --check` lists everyday sounds that every video of this user can share: a drop, tea, a phone, a door, a match, a coat. Write `"ping": { "from": "phone-message" }` in `sounds.json`, and it is made
+  the first time and free from then on. It costs credits like any other, so it needs the same yes. Add good new ones to `sound-library/sounds.json` in the workspace.
+  Never put files from ElevenLabs into a public repository, a template or a sound pack: its [terms](https://elevenlabs.io/creative-terms) allow them only as part of something bigger, such as a video.
 - **Music** says kind, mood, instruments, tempo and room. Three or four instruments that leave the range of the voice free. Ask for notes that ring in a room with a
   little reverb: with "dry" and "staccato" they stop dead, and `validate` warns. No names of artists or songs. It has no singer unless you write
   `"vocals": true`. Do this last, when the voice is recorded: `validate` prints the length of the video and the start of each scene, and the `parts` follow those. A part has at least 3 seconds.
@@ -150,19 +156,45 @@ ElevenLabs can also make music and effects from a description. **Offer it whenev
 
 ## Sound effects
 
-`show sounds` lists them. Give a `Sound` the same time as the action it belongs to.
+**The aim: natural and pleasant, never forced.** A viewer should not notice "a sound effect". They should feel that the thing in the picture is really there. If a sound is only there because something moves on screen, it is forced: leave it out.
 
-- Your own effect: put the file in `public/` and write `<Sound src={asset("door.wav")} at={2} />`. The built-in ones are few and neutral. If a
-  joke depends on a sound, offer to make it with ElevenLabs if that is available, ask the user for a recording, or make a simple one with a script and say that you could not listen to it.
-- Sound the actions that matter, at most two or three in a scene. Not every entrance needs a pop.
-- Heavy things are lower: `rate={0.7}`. Small ones higher: `rate={1.3}`.
-- The same sound again and again gets annoying. Vary `rate` and `volume`, or leave it out.
+**Choose in this order, for each moment, and write the answer into the storyboard:**
+
+1. **Would anything here make a sound?** Something touches, falls, opens, pours, is used, or arrives. A title that fades in, a chart that grows, a camera move and a cut make none: music and voice carry them. Silence is a good answer, and the most common one.
+2. **What is it, in real life?** Name thing, material, place and how gently: "a ceramic cup, on wood, in a quiet kitchen, set down softly". An abstract thing gets the sound of what it stands for: too much to do is a phone whose messages pile up,
+   money leaking away is a dripping tap, an idea that settles is one drop in still water, a decision is a stamp on paper, relief is a breath out.
+3. **Which everyday sound says it best?** Think of three, take the most specific one, not the first. If all your answers are `whoosh`, `pop` and `thud`, you have thought of the animation and not of the thing.
+4. **Where is it from?** Built in (`show sounds`), made by ElevenLabs for this video or from the user's library, or a recording of the user. If none is right, leave it out. A wrong sound is worse than none.
+
+| The picture | Not | But |
+|---|---|---|
+| Messages, mail, too much at once | Beeps in a steady beat | `<Sounds name="message" at={[1, 2.1, 2.8, 3.2, 3.45, 3.6]} growTo={1.4} />` with a `buzz` between them, then all of it stops |
+| A drop, a tap, time that leaks away | A synthetic blip | `<Sounds name="drop" at={[0.6, 1.9, 3.1]} />`, with long, uneven gaps |
+| Cards, photos, notes, a list | A `pop` for each line | `card` or `paper` for things that look like paper and are laid down. Nothing for plain text |
+| Something is written or drawn | A `whoosh` | `scribble`, as long as the line is drawn |
+| A chapter, a memory, a book | A `riser` | One `page` |
+| An app or a website is used | "UI sounds" | `click`, `typing`, a `tap` of the finger, where a hand really does it |
+| A number lands | A tick for each step and a boom | Nothing while it counts. One soft `tap` or `thud` at the end, if it matters |
+| Something heavy is set down | A cinematic impact | `thud`, `rate` 0.8, and its material on the same frame |
+| Tea, coffee, a break | Music alone | In their order: `pour`, `clink`, `sip`. Two of the three are enough |
+| It is understood | A chime each time | The breath after it. `chime` at most once in a video |
+| A big reveal | `riser` and boom | Half a second of near silence with one close, small sound. `riser` only in adverts and battles |
+
+**Make it sound like a hand and not like a machine:**
+
+- **Nothing repeats exactly.** For anything that happens more than once use `Sounds`: each time another take, pitch and strength. Give it uneven moments. Things that pile up come closer together, things that calm down come further apart.
+- **On the contact.** The sound belongs to the frame where things touch or come to rest, not to the start of the movement. Same frame or one later, never before.
+- **Soft edges, no sharpness.** Loud highs above 5000 Hz are what makes a sound unpleasant. The built-in ones are softened. A file from elsewhere that hisses or stings gets less `volume`, or a slower `rate` such as 0.85, or goes.
+- **Quiet.** `volume` 0.2 to 0.5 for small things. They should be missed when they are gone, not noticed when they are there. `preview` and `render` print how loud each effect is against the voice: under speech about 6 dB below it, alone around it or
+  below. Only the biggest moment of the film goes above, up to 6 dB.
+- **Few.** One or two kinds in a scene, and one of them may be this story's own that comes back. `validate` warns when a video lives on `whoosh`, `pop`, `thud`, `tick`, `chime` and `riser`.
+- **One room.** Sounds that belong together come from one place. Close, dry crockery and a hall of thunder do not share a kitchen. `Ambience` of the place, very low, glues them.
+- **Size is pitch.** Bigger things are lower: `rate={0.8}`. Smaller ones higher: `rate={1.2}`. Beyond 0.7 to 1.4 a recording sounds false.
+- **Changes of shot** need no sound. Let the music carry them, or let the next place be heard first. `whoosh` is soft air here, for something soft that really passes close by.
 - Before a punchline let the music drop, not the whole sound.
-- `preview` and `render` print how loud each effect is against the voice. Under speech stay about 6 dB below it. Alone, a normal effect is around
-  the voice or below, and only the biggest hit of the film goes above, up to 6 dB.
-- The sound comes on the frame of the contact, or one frame later. Never before it.
-- `whoosh` is for small, quick things in light videos. In a serious film it sounds cheap. Let the music carry a change of shot (a swelling
-  chord that ends on the cut, a new harmony), or cut without any sound.
+
+Your own file goes in `public/`: `<Sound src={asset("door.wav")} at={2} />`. Do not make sounds with a script out of tones and noise: they are the reason why videos sound like machines.
+You cannot hear any of this. Say so, name the two or three moments that depend on their sound, and ask the user to listen to exactly those.
 
 ### Nothing stops dead
 
@@ -182,21 +214,6 @@ A sound that plays for a moment and is gone in the next frame is the most common
 | The end of the film | A last chord on the last picture, 1.5 to 3 seconds to ring. Never a fade in the middle of a phrase |
 
 `validate` warns about music that stops dead. `preview` and `render` also find effects that are cut off, and files with an abrupt end. Fix all of them.
-
-### What to use for which moment
-
-The built-in sounds are few. Change them with `rate` and `volume`, lay two together, have one made (above), or ask the user for a recording.
-
-| Moment | Made of |
-|---|---|
-| Something small arrives | `pop` or `tick`, and for a row of things each a little higher: `rate` 1, 1.06, 1.12 |
-| A number lands | Quiet `tick` steps while it counts, one low `thud` on the final value |
-| Something heavy lands | `thud` at `rate` 0.7, a sharp sound of its material on the same frame, a `Camera` shake |
-| The reveal | `riser` that peaks on the frame, or half a second of near silence. Not both |
-| It is understood | `chime`, once in the video |
-| It goes wrong | `sting` in light videos. In serious ones the music stops and the room goes on |
-| Time runs | A `tick` on the beat that comes closer together, then stops |
-| A thing is used | Its own small sounds, in order: `step`, `clink`, `pour`, `sip` |
 
 ### Ambience
 
@@ -287,7 +304,9 @@ instruments and the level of each part against the voice, and `finish` writes th
 
 ## How sure is this
 
-Checked in December 2026. Growing sounds draw and hold attention: [experiment with looming sounds](https://pmc.ncbi.nlm.nih.gov/articles/PMC6345893), with simple tones, not films. TikTok reports that 88% of
+Checked in December 2026. That sharp sounds are unpleasant is well measured: in a study of 129 everyday sounds, sharpness added most to annoyance after loudness ([ZAUD, 2025](https://journals.publisso.de/de/journals/zaud/volume7/zaud000073)), and water and wind are among
+the sounds people like most ([thesis, Sheffield](https://etheses.whiterose.ac.uk/6468)). That real material and contact sound more natural than designed effects is what sound designers advise ([Sound Grail](https://soundgrail.com/blog/shape-movement-and-flow-in-modern-sound-design)), not a measurement.
+Describing the action and the place instead of a category follows [ElevenLabs' own guide](https://elevenlabs.io/docs/overview/capabilities/sound-effects). Growing sounds draw and hold attention: [experiment with looming sounds](https://pmc.ncbi.nlm.nih.gov/articles/PMC6345893), with simple tones, not films. TikTok reports that 88% of
 its users call sound essential ([its own study with Kantar](https://ads.tiktok.com/business/id/blog/kantar-report-how-brands-are-making-noise-and-driving-impact-with-sound-on-tiktok)), and in a survey of 2019 most people in the
 United States watched videos on phones without sound ([summary](https://www.3playmedia.com/blog/verizon-media-and-publicis-media-find-viewers-want-captions/)). Both are true of somebody, so plan for both. How far below the voice: in a listening test with 22 people,
 commentary needed at least 10 dB over music and 15 dB over ambience, tastes differed widely, and people who are not sound engineers wanted about 4 dB more ([Torcoli and others, 2019](https://salford-repository.worktribe.com/OutputFile/1489990)).

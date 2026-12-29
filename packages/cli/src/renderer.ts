@@ -18,7 +18,7 @@ import type { Finding } from "./analyse.ts";
 import { decodeAudio, joinPieces, levelSound, probe } from "./media.ts";
 import { mixFor } from "./mixing.ts";
 import { CACHE, ENGINE, engineVersion, prepareWorkspace, ROOT, UserError, WORKSPACE } from "./paths.ts";
-import { paceOf, samplesOf, tabsToTry, type Pace } from "./estimate.ts";
+import { paceOf, samplesOf, tabsToTry, timeLeft, type Pace } from "./estimate.ts";
 import { splitRange, type Range } from "./plan.ts";
 
 const GB = 1024 ** 3;
@@ -85,6 +85,8 @@ export interface EstimateRequest {
   range: Range;
   /** The settings the user chose first, then cheaper ones to compare. */
   settings: readonly { scale: number; crf: number }[];
+  /** The number of tabs, if the user chose one. */
+  concurrency?: number;
 }
 /** Seconds for one way to render. `setting` is its place in `settings`. */
 export interface Estimate { setting: number; concurrency: number; seconds: number }
@@ -121,8 +123,8 @@ const usesThreeD = (directory: string): boolean =>
 const builtInName = (file: string): string | undefined => {
   const folder = path.join(ENGINE, "sounds");
   const size = statSync(file).size;
-  return readdirSync(folder).find((name) => name.endsWith(".wav") && statSync(path.join(folder, name)).size === size &&
-    readFileSync(path.join(folder, name)).equals(readFileSync(file)))?.replace(".wav", "");
+  return readdirSync(folder, { recursive: true, encoding: "utf8" }).find((name) => name.endsWith(".wav") && statSync(path.join(folder, name)).size === size &&
+    readFileSync(path.join(folder, name)).equals(readFileSync(file)))?.replace(/^.*[\\/]|(-\d)?\.wav$/g, "");
 };
 
 /** A frame that models its own 3D shapes can take longer than the usual 30 seconds when memory is short. */
@@ -245,7 +247,7 @@ const open = async (directory: string) => {
         return output;
       },
       /** Renders short samples with several settings, to say how long the whole range would take on this computer, as it is now. */
-      estimate: async (id: string, { range, settings }: EstimateRequest): Promise<Estimate[]> => {
+      estimate: async (id: string, { range, settings, concurrency: chosenTabs }: EstimateRequest): Promise<Estimate[]> => {
         const composition = find(id);
         const { inputProps } = await mix(composition.props.plan as VideoPlan);
         const temporary = mkdtempSync(path.join(cache, "estimate-"));
@@ -267,7 +269,7 @@ const open = async (directory: string) => {
           const [chosen, ...cheaper] = settings;
           if (!chosen) return [];
           const frames = range.to - range.from;
-          const usual = defaultConcurrency();
+          const usual = chosenTabs ?? defaultConcurrency();
           const samples = samplesOf(range, 4, Math.max(8, usual * 3));
           const paces: Pace[] = [];
           for (const sample of samples) paces.push(await pace(sample, usual, chosen));
@@ -289,7 +291,7 @@ const open = async (directory: string) => {
           const estimates: Estimate[] = [{ setting: 0, concurrency: usual, seconds: fixed + average * frames }];
           // Comparing would take longer than it could save.
           if ((estimates[0]?.seconds ?? 0) < WORTH_COMPARING) return estimates;
-          for (const concurrency of tabsToTry(usual, GB_PER_TAB).slice(1)) {
+          for (const concurrency of chosenTabs === undefined ? tabsToTry(usual, GB_PER_TAB).slice(1) : []) {
             estimates.push({ setting: 0, concurrency, seconds: fixed + (await compare(concurrency, chosen)) * frames });
           }
           for (const [i, setting] of cheaper.entries()) {
@@ -335,7 +337,7 @@ const open = async (directory: string) => {
                 const step = Math.floor(progress * 4);
                 if (step <= reported) return;
                 reported = step;
-                console.log(`  ${step * 25}%`);
+                console.log(`  ${step * 25}%${timeLeft(progress, (performance.now() - started) / 1000)}`);
               },
             });
             shaders.check();
@@ -349,23 +351,27 @@ const open = async (directory: string) => {
               if (other !== name && other.slice(0, -13) === id) rmSync(path.join(parts, other), { recursive: true, force: true });
             }
             /** Written under another name first, so a file with its final name is always complete. */
-            const once = async (file: string, label: string, make: (output: string) => Promise<unknown>) => {
+            const once = async (file: string, label: string, make: (output: string) => Promise<unknown>, left: () => string = () => "") => {
               const done = path.join(folder, file);
               if (existsSync(done)) console.log(`  ${label}: ready from an earlier run`);
               else {
                 await make(path.join(folder, `new-${file}`));
                 shaders.check();
                 renameSync(path.join(folder, `new-${file}`), done);
-                console.log(`  ${label}`);
+                console.log(`  ${label}${left()}`);
               }
               return done;
             };
             const files: string[] = [];
+            const pieceFile = (i: number) => `${String(i).padStart(4, "0")}.mp4`;
+            const waiting = pieces.reduce((sum, part, i) => sum + (existsSync(path.join(folder, pieceFile(i))) ? 0 : part.to - part.from), 0);
+            let rendered = 0;
             for (const [i, part] of pieces.entries()) {
-              files.push(await once(`${String(i).padStart(4, "0")}.mp4`, `piece ${i + 1} of ${pieces.length}`, async (outputLocation) => {
+              files.push(await once(pieceFile(i), `piece ${i + 1} of ${pieces.length}`, async (outputLocation) => {
                 if (i > 0) puppeteerInstance = await restart();
                 await renderMedia({ ...shared, ...picture, puppeteerInstance, muted: true, frameRange: [part.from, part.to - 1], outputLocation });
-              }));
+                rendered += part.to - part.from;
+              }, () => timeLeft(rendered / waiting, (performance.now() - started) / 1000)));
             }
             // Sound is made in one go: joining it in pieces would click.
             const sound = await once("sound.wav", "sound", async (outputLocation) => {

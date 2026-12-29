@@ -1,4 +1,4 @@
-import { Animate, Burst, Grain, Ripple, Sound, Stage, useStyle, Vignette } from "@motionstudio/engine";
+import { Animate, Burst, Grain, Ripple, Sounds, Stage, useStyle, Vignette } from "@motionstudio/engine";
 
 export const Effects = () => {
   const { palette } = useStyle();
@@ -13,8 +13,7 @@ export const Effects = () => {
       </Stage>
       <Vignette />
       <Grain strength={0.3} />
-      <Sound name="whoosh" at={0.4} />
-      <Sound name="pop" at={0.5} />
+      <Sounds name="drop" at={[0.4, 0.62, 0.95]} growTo={0.5} />
     </>
   );
 };

@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { finishSound } from "./media.ts";
-import { ID, UserError } from "./paths.ts";
+import { ID, UserError, WORKSPACE } from "./paths.ts";
+import { STARTER_SOUNDS } from "./starter-sounds.ts";
 
 /** Named here, because the defaults of the service are older models that end in 2027. */
 const EFFECT_MODEL = "eleven_text_to_sound_v3";
@@ -10,6 +11,12 @@ const MUSIC_MODEL = "music_v2_5";
 /** What ElevenLabs charges for a second of an effect of a set length. */
 const EFFECT_CREDITS = 40;
 const API = "https://api.elevenlabs.io/v1";
+
+/**
+ * Sounds that every video of this user can use, each paid for once. It stays in the workspace and out of the repository:
+ * the terms of ElevenLabs allow its sounds inside a video, but not as files or a collection for others.
+ */
+export const LIBRARY = path.join(WORKSPACE, "sound-library");
 
 /** One entry of the project's `sounds.json`. Its name becomes the file: `public/sound/<name>.wav`. */
 interface SoundWish {
@@ -24,6 +31,8 @@ interface SoundWish {
   loop?: boolean;
   /** Music with a singer. Off unless asked for, because words in the music fight the voice. */
   vocals?: boolean;
+  /** Uses this sound of the user's library instead of a description. It is made the first time any video needs it. */
+  from?: string;
   /** Another number gives another take of the same description. Earlier takes are kept. */
   take?: number;
 }
@@ -35,6 +44,8 @@ export interface SoundJob {
   url: string;
   body: Record<string, unknown>;
   key: string;
+  /** The file that keeps this take, if that is not in the project. */
+  store?: string;
 }
 
 const KNOWN = new Set(["effect", "music", "parts", "seconds", "loop", "vocals", "take"]);
@@ -48,7 +59,8 @@ export const soundJobs = (wishes: unknown): SoundJob[] => {
     if (typeof wish !== "object" || wish === null) throw wrong("must be an object with `effect` or `music`.");
     const unknown = Object.keys(wish).filter((key) => !KNOWN.has(key));
     if (unknown.length > 0) throw wrong(`unknown: ${unknown.join(", ")}. Valid: ${[...KNOWN].join(", ")}.`);
-    const { effect, music, parts, loop = false, vocals = false, take = 1 } = wish;
+    const { from: shared, effect, music, parts, loop = false, vocals = false, take = 1 } = wish;
+    if (shared !== undefined) throw wrong("`from` cannot be used inside the library itself.");
     if (!effect?.trim() === !music?.trim()) throw wrong("needs either `effect` or `music`, with a description.");
     const seconds = parts ? parts.reduce((sum, part) => sum + part.seconds, 0) : wish.seconds;
     const [least, most] = effect ? [0.5, 30] : [3, 600];
@@ -130,26 +142,52 @@ export interface SoundResult {
   missing: number;
 }
 
+const readWishes = (list: string): unknown => {
+  try {
+    return JSON.parse(readFileSync(list, "utf8"));
+  } catch (error) {
+    throw new UserError(`${path.basename(path.dirname(list))}/sounds.json cannot be read: ${error instanceof Error ? error.message : "unknown error"}.`);
+  }
+};
+
+/** Writes the list of the library if there is none yet. The user may add to it and change it. */
+export const prepareLibrary = (folder = LIBRARY): string => {
+  const list = path.join(folder, "sounds.json");
+  if (!existsSync(list)) {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(list, `${JSON.stringify(STARTER_SOUNDS, null, 2)}\n`);
+  }
+  return folder;
+};
+
+/** The jobs of a project, where wishes with `from` are looked up in the library. */
+const jobsOf = (wishes: unknown, library: string): SoundJob[] => {
+  if (typeof wishes !== "object" || wishes === null || !Object.values(wishes).some((wish: SoundWish | null) => wish?.from !== undefined)) return soundJobs(wishes);
+  const shelf = readWishes(path.join(prepareLibrary(library), "sounds.json")) as Record<string, SoundWish>;
+  return Object.entries(wishes as Record<string, SoundWish>).flatMap(([name, wish]) => {
+    if (wish?.from === undefined) return soundJobs({ [name]: wish });
+    const { from, take, ...rest } = wish;
+    if (Object.keys(rest).length > 0) throw new UserError(`sounds.json, "${name}": next to \`from\` only \`take\` is allowed.`);
+    if (!Object.hasOwn(shelf, from)) throw new UserError(`sounds.json, "${name}": the library has no "${from}". It has: ${Object.keys(shelf).join(", ")}.`);
+    // Named as in the library while it is looked up, so that every video finds the same take.
+    return soundJobs({ [from]: { ...shelf[from], ...(take === undefined ? {} : { take }) } }).map((job) => ({ ...job, name, store: path.join(library, "sounds", `${from}-${job.key}.mp3`) }));
+  });
+};
+
 /**
  * Makes what `sounds.json` of a project asks for. Every take is kept in `sounds/`, so none is paid for twice,
  * and the chosen one is `public/sound/<name>.wav`.
  */
 export const makeSounds = async (
   directory: string,
-  { check = false, key = process.env.ELEVENLABS_API_KEY, request = fetch, log = console.log }: {
-    check?: boolean; key?: string | undefined; request?: typeof fetch; log?: (message: string) => void;
+  { check = false, key = process.env.ELEVENLABS_API_KEY, request = fetch, log = console.log, library = LIBRARY }: {
+    library?: string; check?: boolean; key?: string | undefined; request?: typeof fetch; log?: (message: string) => void;
   } = {},
 ): Promise<SoundResult> => {
   const list = path.join(directory, "sounds.json");
   if (!existsSync(list)) throw new UserError('This project has no sounds.json. Write one: { "door": { "effect": "a heavy oak door creaks open in a stone hall", "seconds": 2.5 } }');
-  let wishes: unknown;
-  try {
-    wishes = JSON.parse(readFileSync(list, "utf8"));
-  } catch (error) {
-    throw new UserError(`sounds.json cannot be read: ${error instanceof Error ? error.message : "unknown error"}.`);
-  }
-  const jobs = soundJobs(wishes);
-  const takeOf = ({ name, key: id }: SoundJob) => path.join(directory, "sounds", `${name}-${id}.mp3`);
+  const jobs = jobsOf(readWishes(list), library);
+  const takeOf = ({ name, key: id, store }: SoundJob) => store ?? path.join(directory, "sounds", `${name}-${id}.mp3`);
   const waiting = jobs.filter((job) => !existsSync(takeOf(job)));
   for (const job of jobs) {
     const cost = existsSync(takeOf(job)) ? "ready" : job.kind === "music" ? "to make" : `to make, about ${Math.ceil(job.seconds * EFFECT_CREDITS)} credits`;
@@ -168,6 +206,7 @@ export const makeSounds = async (
     const take = takeOf(job);
     if (!existsSync(take)) {
       const response = await ask(job.url, trimmed ?? "", job.body, request);
+      mkdirSync(path.dirname(take), { recursive: true });
       // Whole or not at all: a half file would count as paid and ready.
       writeFileSync(`${take}.part`, Buffer.from(await response.arrayBuffer()));
       renameSync(`${take}.part`, take);

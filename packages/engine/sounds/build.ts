@@ -1,6 +1,6 @@
-// Makes the engine's built-in sounds. The tunes are our own, played on recorded instruments that are in the
-// public domain (see instruments.ts), so everything is free to use in any video.
-// The riser, `dusk` and `clash` come from build-tales.ts.
+// Makes the engine's music, and the few sounds that are music too. Sounds of everyday things are recordings: see natural.ts.
+// The tunes are our own, played on recorded instruments that are in the public domain (see instruments.ts), so
+// everything is free to use in any video. The riser, `dusk` and `clash` come from build-tales.ts.
 // Run `node packages/engine/sounds/build.ts` after a change, then listen to the results. It needs FFmpeg, and
 // downloads about 145 MB of recordings the first time.
 import path from "node:path";
@@ -40,26 +40,6 @@ const effect = (name: string, seconds: number, peak: number, make: (length: numb
   const edge = RATE * 0.002;
   wav(name, [samples.map((v, i) => v * Math.min(1, i / edge, (samples.length - 1 - i) / edge))], RATE);
 };
-const tone = (length: number, signal: Signal) => Float32Array.from({ length }, (_, i) => signal(i / RATE));
-
-effect("whoosh", 0.5, 0.6, (n) =>
-  band(n, RATE, 11, (t) => 350 + 2600 * Math.sin(Math.min(1, t / 0.5) * Math.PI) ** 2, 1.4).map(
-    (v, i) => v * Math.sin((i / n) * Math.PI) ** 2.2,
-  ),
-);
-effect("pop", 0.16, 0.7, (n) => {
-  let phase = 0;
-  return tone(n, (t) => {
-    phase += (TAU * (320 + 620 * (1 - Math.exp(-t * 45)))) / RATE;
-    return Math.sin(phase) * Math.exp(-t * 32);
-  });
-});
-effect("scribble", 0.6, 0.4, (n) =>
-  band(n, RATE, 31, (t) => 2600 + 900 * Math.sin(TAU * 7 * t), 1.6).map((v, i) => {
-    const t = i / RATE;
-    return v * (0.35 + 0.65 * Math.sin(TAU * 3.5 * t) ** 2) * Math.sin(Math.min(1, t / 0.6) * Math.PI) ** 0.5;
-  }),
-);
 
 /** Lays parts over each other, each with a start in seconds and a level. */
 const layer = (length: number, parts: readonly (readonly [at: number, level: number, samples: Float32Array])[]) => {
@@ -72,11 +52,10 @@ const layer = (length: number, parts: readonly (readonly [at: number, level: num
 };
 const fading = (samples: Float32Array, rate: number) => samples.map((v, i) => v * Math.exp((-i / RATE) * rate));
 
-effect("tick", 0.14, 0.5, (n) => layer(n, [[0, 1, fading(play("xylo", 96, 0.14), 28)]]));
-effect("thud", 0.9, 0.9, (n) => layer(n, [[0, 1, hit("bigDrum")], [0, 0.25, fading(hit("softSnare"), 40)]]).map((v, i) => v * Math.min(1, (n - i) / (RATE * 0.3))));
+// One bar of a xylophone. natural.ts makes the tones of phones from it.
+effect("notes/xylo", 0.14, 0.5, (n) => layer(n, [[0, 1, fading(play("xylo", 96, 0.14), 28)]]));
+
 effect("chime", 1.8, 0.5, (n) => layer(n, [[0, 0.8, play("glock", 84, 1.6)], [0.09, 0.7, play("glock", 88, 1.6)], [0.18, 1, play("glock", 91, 1.6)]]).map((v, i) => v * Math.min(1, (n - i) / (RATE * 0.5))));
-effect("clink", 0.5, 0.5, (n) => layer(n, [[0, 1, fading(play("glock", 106, 0.5), 11)], [0.012, 0.4, fading(play("glock", 111, 0.4), 18)], [0, 0.3, fading(hit("triangle"), 30)]]));
-effect("step", 0.16, 0.6, (n) => layer(n, [[0, 1, fading(hit("softDrum"), 38)], [0, 0.5, fading(hit("shaker"), 45)]]));
 effect("sting", 1.1, 0.8, (n) => layer(n, ([[0, 55, 43], [0.17, 54, 42], [0.34, 48, 36]] as const).flatMap(([at, high, low]) => [
   [at, 0.8, play("bassoon", high, 0.5)] as const, [at, 1, play("tuba", low, 0.6)] as const, [at, 0.8, play("cellos", high, 0.6)] as const,
 ]).concat([[0.34, 1, hit("softDrum")]])));
@@ -84,19 +63,6 @@ effect("sip", 0.42, 0.4, (n) => band(n, RATE, 57, (t) => 1500 + 3600 * t, 3.5).m
   const t = i / RATE;
   return v * Math.sin((i / n) * Math.PI) ** 0.7 * (0.55 + 0.45 * Math.sin(TAU * (26 + 20 * t) * t));
 }));
-// Liquid: many small drops, each a short tone that rises as its bubble closes, over a thin hiss.
-effect("pour", 1.6, 0.5, (n) => {
-  const random = noise(71);
-  const drops = Array.from({ length: 150 }, () => {
-    const at = 0.02 + (Math.abs(random()) * 1.45);
-    // A cup sounds higher as it fills.
-    const f = 420 + at * 420 + Math.abs(random()) * 700;
-    const size = 0.02 + Math.abs(random()) * 0.035;
-    return [at, 0.15 + Math.abs(random()) * 0.5, tone(Math.round(size * 3 * RATE), (t) => Math.sin(TAU * f * (t + (t * t * 3))) * Math.exp(-t / size) * Math.min(1, t / 0.002))] as const;
-  });
-  const hiss = band(n, RATE, 9, (t) => 1500 + t * 500, 1.2).map((v) => v * 0.16);
-  return layer(n, [...drops, [0, 1, hiss]]).map((v, i) => v * Math.min(1, i / (0.12 * RATE), (n - i) / (0.25 * RATE)));
-});
 
 type Add = (name: InstrumentName, midi: number, at: number, options?: { for?: number; level?: number; pan?: number; attack?: number; release?: number }) => void;
 type Drum = (name: HitName, at: number, level?: number, pan?: number) => void;

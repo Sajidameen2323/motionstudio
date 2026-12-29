@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
@@ -13,11 +13,11 @@ import { inspectVideo, type RenderRecord } from "./inspect.ts";
 import { updateManifest } from "./manifest.ts";
 import { stillSheet } from "./media.ts";
 import { GALLERY, ID, OUT, projectDir, ROOT, UserError, WORKSPACE } from "./paths.ts";
-import { spokenTime } from "./estimate.ts";
-import { resolveRange } from "./plan.ts";
-import { withProject } from "./renderer.ts";
+import { ASK_ABOVE, spokenTime, toldSeconds, type ToldTimes } from "./estimate.ts";
+import { resolveRange, type Range } from "./plan.ts";
+import { withProject, WORTH_COMPARING } from "./renderer.ts";
 import { allowTool, DEFAULT_QUALITY, deliveryFindings, describeOptions, DESTINATIONS, QUALITIES, qualityOf, readSettings, requireTool, type Tool } from "./settings.ts";
-import { makeSounds, soundService } from "./sound.ts";
+import { LIBRARY, makeSounds, prepareLibrary, soundService } from "./sound.ts";
 import { checkProjectFiles } from "./validate.ts";
 import { chooseProvider } from "./voice/providers.ts";
 import { accountVoices, audition } from "./voice/audition.ts";
@@ -37,9 +37,12 @@ const HELP = `MotionStudio
   ms voices                          list the voices of the ElevenLabs account, for free
   ms sound                           say whether ElevenLabs can make music and effects, and the credits left
   ms sound <project> [--check]       make what the project's sounds.json asks for, or only show what is missing
+  ms sound --library [--check]       the user's own set of natural sounds, for all videos: list it, or make it
   ms preview <project>               half-size render plus inspection
   ms estimate <project>              how long render will take on this computer, and what would make it faster
-  ms render <project>                render in the project's quality plus inspection. --quality for another one
+  ms render <project>                says how long it will take, and renders at once if that is under a minute
+  ms render <project> --yes          the user knows the time and agreed: render in the project's quality plus inspection
+                                     --quality for another one
   ms still <project> --at <seconds>  full-size frames. Several at once, with a sheet of all: --at 2,4.5,9
                                      --name before  keeps them in a folder of that name, to compare later
   ms inspect <project | file.mp4>    analyse an existing render again
@@ -84,6 +87,8 @@ const { positionals, values } = parseArgs({
     provider: { type: "string" },
     voices: { type: "string" },
     check: { type: "boolean", default: false },
+    yes: { type: "boolean", default: false },
+    library: { type: "boolean", default: false },
     draft: { type: "boolean", default: false },
     help: { type: "boolean", short: "h", default: false },
   },
@@ -147,37 +152,85 @@ const qualityFor = (directory: string) => qualityOf(values.quality ?? readSettin
 /** The part of the usual time that a faster way may take to be offered. */
 const WORTH_IT = 0.8;
 
+/** Not a failure, but no video either, so a script must not go on as if there was one. */
+const WAITS_FOR_USER = 2;
+
+const timesFile = (name: string) => path.join(OUT, name, "render-time.json");
+const readTimes = (name: string): ToldTimes | null => {
+  try {
+    return JSON.parse(readFileSync(timesFile(name), "utf8")) as ToldTimes;
+  } catch {
+    return null; // Not measured yet, or an unfinished file: measure again.
+  }
+};
+
+type Project = Parameters<Parameters<typeof withProject>[1]>[0];
+
+/** Measures, says how long it takes and what would be faster, and remembers what was said. Returns the seconds of the usual way. */
+const sayTimes = async (project: Project, name: string, directory: string, range: Range, { scale, concurrency }: { scale: number; concurrency: number | undefined }): Promise<number> => {
+  const plan = project.planOf(name);
+  const quality = qualityFor(directory);
+  const cheaper = number("scale") !== undefined ? undefined : quality === "4k" ? "1080p" : quality === "1080p" ? "720p" : undefined;
+  const frames = range.to - range.from;
+  console.log(`Measuring short samples of ${name}: ${quality}, ${frames} frames, ${(frames / plan.fps).toFixed(1)}s`);
+  const settings = [{ scale, crf: QUALITIES[quality].crf }, ...(cheaper ? [QUALITIES[cheaper]] : [])];
+  const estimates = await project.estimate(name, { range, settings, ...(concurrency === undefined ? {} : { concurrency }) });
+  const [usual, ...others] = estimates;
+  if (!usual) return 0;
+  mkdirSync(path.join(OUT, name), { recursive: true });
+  writeFileSync(timesFile(name), JSON.stringify({ at: Date.now(), ...range, ways: estimates.map(({ setting, ...way }) => ({ scale: settings[setting]?.scale ?? scale, ...way })) } satisfies ToldTimes));
+
+  const asked = usual.seconds > ASK_ABOVE ? "--yes" : "";
+  const part = [values.scene && `--scene ${values.scene}`, values.from && `--from ${values.from}`, values.to && `--to ${values.to}`, values.scale && `--scale ${values.scale}`, values.piece && `--piece ${values.piece}`].filter(Boolean).join(" ");
+  const line = (label: string, seconds: number, options: string) =>
+    console.log(`  ${label.padEnd(24)} ${spokenTime(seconds).padEnd(26)} render ${[name, part, values.quality && !options.includes("--quality") ? `--quality ${quality}` : "", options, asked].filter(Boolean).join(" ")}`);
+  line(`${concurrency === undefined ? "Normal" : "As asked"}, ${usual.concurrency} tabs`, usual.seconds, concurrency === undefined ? "" : `--concurrency ${usual.concurrency}`);
+  if (others.length === 0) {
+    if (usual.seconds < WORTH_COMPARING) console.log("  Short enough: a faster way would save next to nothing.");
+    return usual.seconds;
+  }
+  // Less than a fifth is within the error of a sample, and not worth a slow computer.
+  const faster = others.filter(({ setting, seconds }) => setting === 0 && seconds < usual.seconds * WORTH_IT).toSorted((a, b) => a.seconds - b.seconds)[0];
+  if (faster) line(`More power, ${faster.concurrency} tabs`, faster.seconds, `--concurrency ${faster.concurrency}`);
+  else if (concurrency === undefined) console.log("  More tabs would save little or nothing on this computer as it is now.");
+  const smaller = others.find(({ setting, seconds }) => setting === 1 && seconds < usual.seconds * WORTH_IT);
+  if (smaller && cheaper) line(`Lower quality, ${cheaper}`, smaller.seconds, `--quality ${cheaper}`);
+  if (faster) console.log("  More power uses more processor and memory: other programs become slow meanwhile.");
+  console.log("  Without the time for looking at the result and fixing it.");
+  return usual.seconds;
+};
+
+/** What a final render is made with, apart from its range. */
+const wayOf = (directory: string) => {
+  const scale = number("scale") ?? QUALITIES[qualityFor(directory)].scale;
+  if (scale < 0.1 || scale > 2) throw new UserError("--scale must be between 0.1 and 2.");
+  const concurrency = number("concurrency");
+  return { scale, concurrency: concurrency === undefined ? undefined : Math.max(1, Math.floor(concurrency)) };
+};
+
 const estimateCommand = async (id: string | undefined) => {
   const directory = projectDir(id);
   const name = path.basename(directory);
   report(checkProjectFiles(directory));
   if (process.exitCode) throw new UserError("Fix these errors first.");
-  const quality = qualityFor(directory);
-  const cheaper = quality === "4k" ? "1080p" : quality === "1080p" ? "720p" : undefined;
   await withProject(directory, async (project) => {
-    const plan = project.planOf(name);
-    const range = resolveRange(plan, { scene: values.scene, from: number("from"), to: number("to") });
-    const frames = range.to - range.from;
-    console.log(`Measuring short samples of ${name}: ${quality}, ${frames} frames, ${(frames / plan.fps).toFixed(1)}s`);
-    const [usual, ...others] = await project.estimate(name, { range, settings: [quality, ...(cheaper ? [cheaper] : [])].map((option) => QUALITIES[option as keyof typeof QUALITIES]) });
-    if (!usual) return;
-    const part = [values.scene && `--scene ${values.scene}`, values.from && `--from ${values.from}`, values.to && `--to ${values.to}`].filter(Boolean).join(" ");
-    const line = (label: string, seconds: number, options: string) =>
-      console.log(`  ${label.padEnd(24)} ${spokenTime(seconds).padEnd(26)} render ${[name, part, values.quality && !options.includes("--quality") ? `--quality ${quality}` : "", options].filter(Boolean).join(" ")}`);
-    line(`Normal, ${usual.concurrency} tabs`, usual.seconds, "");
-    if (others.length === 0) {
-      console.log("  Short enough: a faster way would save next to nothing.");
-      return;
-    }
-    // Less than a fifth is within the error of a sample, and not worth a slow computer.
-    const faster = others.filter(({ setting, seconds }) => setting === 0 && seconds < usual.seconds * WORTH_IT).toSorted((a, b) => a.seconds - b.seconds)[0];
-    if (faster) line(`More power, ${faster.concurrency} tabs`, faster.seconds, `--concurrency ${faster.concurrency}`);
-    else console.log("  More tabs would save little or nothing on this computer as it is now.");
-    const smaller = others.find(({ setting, seconds }) => setting === 1 && seconds < usual.seconds * WORTH_IT);
-    if (smaller && cheaper) line(`Lower quality, ${cheaper}`, smaller.seconds, `--quality ${cheaper}`);
-    if (faster) console.log("  More power uses more processor and memory: other programs become slow meanwhile.");
-    console.log("  Without the time for looking at the result and fixing it.");
+    const range = resolveRange(project.planOf(name), { scene: values.scene, from: number("from"), to: number("to") });
+    await sayTimes(project, name, directory, range, wayOf(directory));
   });
+};
+
+/**
+ * A final render never starts before its time was said. A short one says it and starts. A longer one stops here once,
+ * so that the user can choose, and starts with --yes. Returns the promised seconds, or null if it has to wait for the user.
+ */
+const agreedTime = async (project: Project, name: string, directory: string, range: Range): Promise<number | null> => {
+  const way = wayOf(directory);
+  const told = toldSeconds(readTimes(name), { range, ...way });
+  const seconds = told ?? await sayTimes(project, name, directory, range, way);
+  if (told !== null) console.log(`Takes ${spokenTime(told)}, as measured before.`);
+  if (seconds <= ASK_ABOVE || (values.yes && told !== null)) return seconds;
+  console.log(`Nothing is rendered yet. Tell the user this time and the faster ways above, and ask which one they want. Then run that line with --yes.`);
+  return null;
 };
 
 const renderCommand = async (id: string | undefined, kind: "preview" | "final") => {
@@ -194,11 +247,13 @@ const renderCommand = async (id: string | undefined, kind: "preview" | "final") 
   if (piece !== undefined && piece < 1) throw new UserError("--piece must be at least 1 second.");
   const request = { scene: values.scene, from: number("from"), to: number("to") };
 
-  const { output, record } = await withProject(directory, async (project) => {
+  const made = await withProject(directory, async (project) => {
     const plan = project.planOf(name);
     report([...planFindings(plan), ...deliveryFindings(plan, readSettings(directory)), ...checkVoiceFiles(plan, directory), ...checkBlenderFiles(plan, directory)]);
     if (process.exitCode) throw new UserError("Fix these errors before rendering.");
     const range = resolveRange(plan, request);
+    const promised = kind === "final" ? await agreedTime(project, name, directory, range) : null;
+    if (kind === "final" && promised === null) return null;
     const partial = range.from !== 0 || range.to !== plan.durationInFrames;
     const suffix = [
       kind === "preview" ? "preview" : "",
@@ -218,11 +273,16 @@ const renderCommand = async (id: string | undefined, kind: "preview" | "final") 
       `  ${stats.seconds.toFixed(1)}s, ${stats.framesPerSecond.toFixed(1)} frames/s, ` +
         `concurrency ${stats.concurrency}, memory +${stats.memoryGb.toFixed(1)} GB`,
     );
+    if (promised !== null && promised > ASK_ABOVE) console.log(`  Took ${(stats.seconds / 60).toFixed(1)} minutes. Expected: ${spokenTime(promised)}.`);
     const record: RenderRecord = { plan, range, scale, balance: stats.balance, effects: stats.effects, soundEnds: stats.soundEnds };
     writeFileSync(recordFile(output), JSON.stringify(record, null, 2));
     return { output, record };
   });
-  await inspect(output, record);
+  if (made === null) {
+    process.exitCode = WAITS_FOR_USER;
+    return;
+  }
+  await inspect(made.output, made.record);
 };
 
 const commands: Record<string, (target: string | undefined, detail: string | undefined) => Promise<void> | void> = {
@@ -286,6 +346,12 @@ const commands: Record<string, (target: string | undefined, detail: string | und
     for (const { id, name, about } of await accountVoices()) console.log(`  ${id}  ${name}: ${about || "nothing said about it"}`);
   },
   sound: async (id) => {
+    if (values.library) {
+      const folder = prepareLibrary();
+      const { made, reused, missing } = await makeSounds(folder, { check: values.check });
+      console.log(values.check ? `  ${missing} to make, ${reused} ready. In ${show(LIBRARY)}` : `  ${made} made, ${reused} reused.`);
+      return;
+    }
     if (id === undefined) {
       console.log((await soundService()).message);
       return;
