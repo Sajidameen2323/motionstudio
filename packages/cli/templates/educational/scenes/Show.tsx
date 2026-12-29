@@ -1,4 +1,4 @@
-import { Animate, Callout, Draw, Sketch, Sound, Stage, useCue, useFormat, useMotion, useStyle } from "@motionstudio/engine";
+import { Animate, Callout, Draw, Sketch, Sounds, Stage, useCue, useFormat, useMotion, useStyle } from "@motionstudio/engine";
 
 export const Show = () => {
   const { width, height } = useFormat();
@@ -26,9 +26,7 @@ export const Show = () => {
         <Callout x={x + 10 * size} y={y + 280 * size} offset={[170 * size, -60 * size]} at={down + 0.9} size={46 * size}>Root</Callout>
         <Callout x={x} y={y - 270 * size} offset={[-170 * size, -40 * size]} at={up + 0.9} size={46 * size}>Shoot</Callout>
       </Stage>
-      <Sound name="scribble" at={0.3} volume={0.5} />
-      <Sound name="scribble" at={down} volume={0.5} />
-      <Sound name="scribble" at={up} volume={0.5} />
+      <Sounds name="scribble" at={[0.3, 1, down, up]} volume={0.4} />
     </>
   );
 };

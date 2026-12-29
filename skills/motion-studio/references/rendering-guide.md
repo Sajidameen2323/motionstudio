@@ -11,7 +11,7 @@
 | How does one scene move? | `preview <name> --scene <id>` | a minute or so |
 | How does all of it work? | `preview <name>` | minutes |
 | How long will the render take, and can it be faster? | `estimate <name>` | a minute or so, longer for heavy styles |
-| The finished file | `render <name>` | longest. `estimate` says how long |
+| The finished file | `render <name>`, then `render <name> --yes` | longest. Under a minute it starts at once. Otherwise it first says how long, and waits for the user's yes |
 
 Times for `still` count from the start of the video. Run long renders in the background, one at a time: two at once can use up the memory. Above 45
 seconds, `render` works in pieces and can be continued after an interruption: run the same command again.
@@ -48,6 +48,8 @@ Write down what is wrong, worst first, and fix it. Then look again at what you c
 | Music stops dead | Let the last notes ring for a second, or end on a hit that rings |
 | Sound is cut off where a scene ends | Move it to the `sounds` of that scene in `video.ts` |
 | Sound covers the voice, hurts, or cannot be heard | Multiply its `volume` by the number it gives, or leave it out |
+| Nothing is rendered yet | Not a fault. Tell the user the time and the faster ways, ask, then run the line they chose |
+| Most effects are general ones | Ask for each what the thing in the picture is made of. Take its real sound, or leave it out: "Sound effects" in audio-guidelines |
 | Almost nothing can be seen | Fill the picture, or cut earlier. Smoke, water or a fade often covers everything for too long. Fine for white or dust that you planned over a cut: look at it, and tell the user |
 | A shader did not compile | The line after `>` is the fault. Without this message the shape would only be missing |
 | Music can hardly be heard on a phone | Raise its `volume` or `duckTo`, or choose music with more notes in the middle range |

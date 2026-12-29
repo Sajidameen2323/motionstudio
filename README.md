@@ -85,11 +85,10 @@ pnpm ms options
 pnpm ms create my-video --for youtube-shorts --quality 1080p --style cartoon
 pnpm ms studio my-video
 pnpm ms preview my-video
-pnpm ms estimate my-video
 pnpm ms render my-video
 ```
 
-`estimate` renders short samples to say how long the render will take, and whether more power (`--concurrency`) or a lower `--quality` would shorten it.
+`render` first says how long it will take, measured on this computer, and whether more power (`--concurrency`) or a lower `--quality` would shorten it. Under a minute it goes on by itself. Otherwise it waits: run it again with `--yes`. `estimate` only measures.
 
 Or start from a kind of video. It comes with scenes that already work, to be rewritten:
 

@@ -64,14 +64,14 @@ export const Question = () => {
         <Stage>
           <Environment place="room" time="night">
             <Character design="bea" x={width * 0.4} y={groundOf({ width, height }) + 12 * size} scale={0.8 * size} speaker="narrator" acting={[{ at: 0, gesture: "think" }]} />
-            <Animate enter="pop" at={cats}>
-              <circle cx={width * 0.7} cy={height * 0.5} r={90 * size} fill={palette.accent} />
+            <Animate enter="slide-up" at={cats}>
+              <rect x={width * 0.64} y={height * 0.4} width={180 * size} height={240 * size} rx={6} fill={palette.accent} />
             </Animate>
           </Environment>
         </Stage>
       </Camera>
       <Text y={height * 0.2} size={90 * size} at={0.2}>Why purr?</Text>
-      <Sound name="pop" at={cats} />
+      <Sound name="paper" at={cats} />
     </>
   );
 };

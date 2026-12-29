@@ -1,4 +1,4 @@
-import { Animate, Counter, Sound, Stage, Text, useFormat, useStyle } from "@motionstudio/engine";
+import { Animate, Counter, Sound, Sounds, Stage, Text, useFormat, useStyle } from "@motionstudio/engine";
 
 /** Shapes lock into a row while the number counts. Replace the example number with a true one. */
 export const Proof = () => {
@@ -21,6 +21,7 @@ export const Proof = () => {
       </Stage>
       <Counter to={10} at={0.5} duration={1.5} size={330 * size} y={height * 0.5 - 130 * size} color={palette.accent} />
       <Text y={height * 0.5 + 370 * size} size={64 * size} at={2}>styles, one story</Text>
+      <Sounds name="tap" at={shapes.map((_, i) => 0.75 + i * 0.25)} volume={0.4} />
       <Sound name="thud" at={2} volume={0.8} />
     </>
   );

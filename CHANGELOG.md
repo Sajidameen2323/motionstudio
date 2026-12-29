@@ -40,6 +40,13 @@ The engine version is recorded in each project's `project.json`. `ms validate` w
 - `--scale` goes up to 2
 - Skill: the agent asks for destination and quality unless the request says them, asks before it uses Blender, and says how long the render will take before it starts
 - Skill: with the storyboard, the agent offers music and effects from ElevenLabs if it is available, and makes nothing before a yes
+- **Changed:** the built-in effects are recordings of real things in the public domain, softened, with several takes each. `whoosh`, `pop`, `tick`, `thud`, `scribble`, `clink`, `step` and `pour` keep
+  their names and **sound different when an existing project is rendered again.** `sounds.thud.src` is now `sounds.thud[0].src`
+- New effects: `drop`, `bubble`, `splash`, `page`, `paper`, `card`, `tap`, `lid`, `click`, `typing`, `message`, `buzz`
+- `Sounds`: one kind of sound at many moments, such as messages that pile up, each a little different. `take` on `Sound` picks a recording
+- Skill: a way to choose natural sounds instead of general ones. `validate` warns about a video that lives on `whoosh`, `pop` and `thud`
+- `ms sound --library`: the user's own set of ElevenLabs sounds, paid for once and shared by all videos through `"from"` in `sounds.json`
+- **Changed:** `ms render` says how long it will take before it starts. Above a minute it stops there and goes on with `--yes`. `preview` and `render` print how much time is left
 
 ## 0.12.0 - 2026-12-23
 

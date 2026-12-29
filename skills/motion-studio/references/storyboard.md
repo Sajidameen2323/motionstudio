@@ -67,7 +67,7 @@ Light: <time of day, where it comes from, weather or air>
 Text: <every word on screen, or "captions only">
 Moves: <what changes, on which word>
 Camera: <shot size, and the move with its reason, or "still">
-Sound: <effects, and on which action. What rings on into the next scene>
+Sound: <the real thing that is heard, its material and on which contact: "one drop into still water", not "whoosh". Or "none". What rings on into the next scene>
 To the next: <cut, or another transition with its reason>
 ```
 
