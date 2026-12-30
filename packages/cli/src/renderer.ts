@@ -11,6 +11,8 @@ import {
   renderStill,
 } from "@remotion/renderer";
 import type { HeardSound } from "../../engine/src/audio/heard.tsx";
+import type { Standing } from "../../engine/src/characters/staging.tsx";
+import { stagingFindings } from "./staging.ts";
 import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
 import { measureBalance, Recording, settleMusic, type Closest } from "./balance.ts";
 import { measureEnds, type Effect } from "./ends.ts";
@@ -48,6 +50,8 @@ export const heldFindings = (held: number): Finding[] => (held <= HELD ? [] : [{
 }]);
 /** As in the engine's audio/heard.tsx, which Node cannot load. */
 const HEARD = "motionstudio-heard/";
+/** The same for characters/staging.tsx. */
+const STANDING = "motionstudio-standing/";
 
 const GB_PER_TAB = 0.6;
 /**
@@ -80,6 +84,8 @@ export interface RenderStats {
   balance: Closest[];
   effects: Effect[];
   soundEnds: Finding[];
+  /** People who stand or reach into each other. */
+  staging: Finding[];
 }
 
 export interface EstimateRequest {
@@ -315,9 +321,11 @@ const open = async (directory: string) => {
         const composition = find(id);
         const { inputProps, loadMixed, settled } = await mix(composition.props.plan as VideoPlan);
         const heard: HeardSound[] = [];
+        const standing: Standing[] = [];
         let held = 0;
         const onArtifact = ({ filename, content }: { filename: string; content: string | Uint8Array }) => {
           if (filename.startsWith(HEARD)) heard.push(JSON.parse(content.toString()) as HeardSound);
+          else if (filename.startsWith(STANDING)) standing.push(JSON.parse(content.toString()) as Standing);
         };
         const shaders = watchShaders();
         const shared = {
@@ -381,9 +389,12 @@ const open = async (directory: string) => {
               // Nothing is seen here, so 3D pictures are not drawn (Scene3D).
               await renderMedia({ ...shared, inputProps: { ...inputProps, soundOnly: true }, puppeteerInstance, codec: "wav", frameRange: [from, to - 1], outputLocation, onArtifact });
               writeFileSync(path.join(folder, "heard.json"), JSON.stringify(heard));
+              writeFileSync(path.join(folder, "standing.json"), JSON.stringify(standing));
             });
             // Also right if the sound was ready from an earlier run.
             heard.splice(0, heard.length, ...(JSON.parse(readFileSync(path.join(folder, "heard.json"), "utf8")) as HeardSound[]));
+            const stood = path.join(folder, "standing.json");
+            if (existsSync(stood)) standing.splice(0, standing.length, ...(JSON.parse(readFileSync(stood, "utf8")) as Standing[]));
             await joinPieces(files, sound, options.output, shared.metadata.comment);
             rmSync(folder, { recursive: true, force: true });
           }
@@ -402,6 +413,7 @@ const open = async (directory: string) => {
           balance,
           effects,
           soundEnds: [...findings, ...heldFindings(held)],
+          staging: stagingFindings(standing, settled),
         };
       },
     };

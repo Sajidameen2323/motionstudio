@@ -27,6 +27,7 @@ downloads several hundred MB, so tell the user before.
 
 The second script prints two folders. **MotionStudio** is the engine. **Workspace** is where the user's work is: projects in
 `projects/<name>/`, renders in `out/<name>/`, their characters in `cast/`, their style packs in `packs/`. `MOTIONSTUDIO_WORKSPACE` moves it.
+**A finished video goes to the user's folder:** run `render` from the folder they called you in. If that is not one of MotionStudio's, the whole video is moved to `<name>/` there, and `render` prints where. Previews and stills stay in `out/`.
 
 **Never change the engine while making a video.** Everything you write goes into `projects/<name>/`, or into `cast/` for a character
 that several videos share. If the engine has a fault or lacks something, work around it in the project and tell the user. Change
@@ -62,7 +63,7 @@ A pack holds characters, style, moves and voices that several videos share, for 
 - **A pack might fit, but they did not name it:** ask, together with the questions of step 1.
 - **They plan a series, or want these characters again,** and there is no pack: offer to make one, first or from this video once it is approved.
 
-Never change a pack for one video. A correction is a new version, and the user decides on it.
+Never change a pack for one video. A correction is a new version, and the user decides on it. Note what they correct while you work, and suggest at the end what the pack should learn (step 8).
 
 ## How to make a video
 
@@ -174,7 +175,7 @@ Write something new only if the engine cannot do it, and keep it in the project'
 
 Read [rendering-guide.md](references/rendering-guide.md). Run `check <name>`, then `preview <name>`. Open the
 contact sheets it names **and look at them**. Begin with `still <name> --at 0,0.5,1,2,3`: would you stop for this, without sound? Then look at full-size stills of every moment that matters. The automatic
-checks find empty, faint, frozen and silent parts, sounds that are too loud, too quiet or cut off. Look at the biggest moment three times a second. They cannot see a covered face or a weak joke. Fix and repeat until you
+checks find empty, faint, frozen and silent parts, sounds that are too loud, too quiet or cut off. Look at the biggest moment three times a second. `preview` also lists people who are in the same place or reach into each other, and hands that lie on the own face: look at each, and fix it unless it is meant. Somebody who stands in front and hides somebody else is natural, and is not listed. They cannot see a covered face or a weak joke. Fix and repeat until you
 would not change anything.
 
 ### 8. Say how long it takes, then render and deliver
@@ -192,13 +193,17 @@ After `render <name>`, look at its contact sheets once more, and give the user t
 error is not yet a finished video. Say plainly what you checked by eye, that you cannot hear the sound, which facts
 need checking, and anything that did not turn out as planned.
 
+**Made with a style pack?** Close the job with [what belongs in the pack](../style-pack/SKILL.md#after-a-video-suggest-what-belongs-in-the-pack): which of the corrections every later video would need too. Suggest only what is worth it, and change the pack only after a yes.
+
 ## Sound rules
 
 These hold in every video. Sound is planned with the story, in the storyboard: what the viewer should feel, then the sound that does it. [audio-guidelines.md](references/audio-guidelines.md) says how.
 
 - **The voice comes first.** While someone speaks, background (wind, sea, rain, a crowd) stays at least 20 dB below the voice, and music about 10 dB. The engine measures and sets the music: give it no `volume`.
 - **Background goes in `Ambience`, events go in `Sound`.** `Ambience` fades and moves below speech by itself. A long noise in `Sound` does not.
-- **Music is heard.** A film has music, not a rumour of it: over 16 dB below the voice nobody hears it, and phones play next to nothing below
+- **A tale in which people talk has no music under the talking.** Music for its opening and ending, natural sounds of what happens, and at most a short soft phrase where time or place changes: `music: false`. A score that runs through
+  the whole act tires the listener. Only if the user asks for it, or for a film that a narrator carries, the next two rules count.
+- **Music that plays is heard,** not a rumour of it: over 16 dB below the voice nobody hears it, and phones play next to nothing below
   170 Hz. Carry it with notes in the middle range, and let it rise in every gap.
 - **Voice and music fit this story.** Chosen for its feeling, with a reason, and heard by the user. Never left on what the preset brought.
 - **The music tells the story.** One even tune under everything is not enough. Plan calm, tension, a stop, a climax and a rest in the storyboard.
@@ -212,7 +217,7 @@ These hold in every video. Sound is planned with the story, in the storyboard: w
   moves. Titles, charts, camera moves and cuts make no sound. What happens more than once goes in `Sounds`, so that no two are alike. How to choose: "Sound effects" in [audio-guidelines.md](references/audio-guidelines.md).
 - **Contrast before volume.** The loudest second belongs to the payoff, and the quiet before it makes it large.
 - **Few effects.** Each one has a cause that is seen, and a name for thing and material in the storyboard. One big moment in a video: if everything is dramatic, nothing is.
-- **Never dead silence.** Voice, music or an action fills every moment.
+- **No dead silence by accident.** Voice, music, a place or an action fills every moment. A short pause before a punchline is meant.
 
 ## What good looks like
 

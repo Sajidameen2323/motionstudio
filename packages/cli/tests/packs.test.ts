@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createProject } from "../src/create.ts";
-import { describePack, describePacks, findPack, newPack, packFindings, packFolderOf, packForVideo, packLine, packVoices, setPackVoice, stateOf, updatePack, usePack, type PackVersion } from "../src/packs.ts";
+import { describePack, describePacks, findPack, newPack, packFindings, packFolderOf, packForVideo, packLine, packReminder, packVoices, setPackVoice, stateOf, updatePack, usePack, type PackVersion } from "../src/packs.ts";
 
 let root = "";
 let packs = "";
@@ -84,6 +84,8 @@ describe("style packs", () => {
     expect(packForVideo("tales", packs).version).toBe(1);
     expect(packForVideo("tales@2", packs).version).toBe(2);
     expect(packLine(project, packs)).toBe("Pack tales@1");
+    expect(packReminder(project)).toContain("Made with pack tales@1. Suggest");
+    expect(packReminder(packs)).toBeNull();
     await approve(second);
     expect(packForVideo("tales", packs).version).toBe(2);
     expect(packLine(project, packs)).toContain("Version 2 is newer");

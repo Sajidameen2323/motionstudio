@@ -12,8 +12,9 @@ import { createProject } from "./create.ts";
 import { inspectVideo, type RenderRecord } from "./inspect.ts";
 import { updateManifest } from "./manifest.ts";
 import { stillSheet } from "./media.ts";
+import { callerFolder, deliver } from "./deliver.ts";
 import { GALLERY, ID, OUT, projectDir, ROOT, UserError, WORKSPACE } from "./paths.ts";
-import { approvePack, describePack, describePacks, findPack, newPack, packFindings, packLine, packVoices, setPackVoice, updatePack, usePack, withSheet } from "./packs.ts";
+import { approvePack, describePack, describePacks, findPack, newPack, packFindings, packLine, packReminder, packVoices, setPackVoice, updatePack, usePack, withSheet } from "./packs.ts";
 import { ASK_ABOVE, spokenTime, toldSeconds, type ToldTimes } from "./estimate.ts";
 import { resolveRange, type Range } from "./plan.ts";
 import { withProject, WORTH_COMPARING } from "./renderer.ts";
@@ -71,6 +72,7 @@ const HELP = `MotionStudio
 
   Projects, renders and downloaded models are in ${WORKSPACE}
   Set MOTIONSTUDIO_WORKSPACE to use another folder
+  A finished video goes to <name>/ in the folder you call from, if that is not one of these
 
   preview and render: --scene <id>  or  --from <seconds> --to <seconds>
                       --scale <0.1-2> --concurrency <n>
@@ -288,15 +290,20 @@ const renderCommand = async (id: string | undefined, kind: "preview" | "final") 
         `concurrency ${stats.concurrency}, memory +${stats.memoryGb.toFixed(1)} GB`,
     );
     if (promised !== null && promised > ASK_ABOVE) console.log(`  Took ${(stats.seconds / 60).toFixed(1)} minutes. Expected: ${spokenTime(promised)}.`);
-    const record: RenderRecord = { plan, range, scale, balance: stats.balance, effects: stats.effects, soundEnds: stats.soundEnds };
+    const record: RenderRecord = { plan, range, scale, balance: stats.balance, effects: stats.effects, soundEnds: stats.soundEnds, staging: stats.staging };
     writeFileSync(recordFile(output), JSON.stringify(record, null, 2));
-    return { output, record };
+    return { output, record, whole: kind === "final" && !partial };
   });
   if (made === null) {
     process.exitCode = WAITS_FOR_USER;
     return;
   }
   await inspect(made.output, made.record);
+  // The user looks for it where they called, not among the files of this tool.
+  const folder = made.whole ? callerFolder() : null;
+  if (folder !== null) console.log(`Finished video: ${deliver(made.output, name, folder)}`);
+  const reminder = made.whole ? packReminder(projectDir(name)) : null;
+  if (reminder !== null) console.log(reminder);
 };
 
 const packCommand = async (name: string | undefined, action: string | undefined) => {

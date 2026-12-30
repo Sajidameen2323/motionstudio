@@ -57,6 +57,20 @@ In `video.ts`, give them their own voice: `voices: { marcus: marcus.voice ?? {} 
 - Sitting (natural build): `sit: true` in a beat, and `sit: false` to stand up. `seatHeight(design) * scale` above the feet is the top of the seat. Draw the chair before the
   character, and what stands in front of the legs after.
 
+## Room for bodies and arms
+
+Two bodies cannot be in the same place, and no gesture goes through a neighbour. In a vertical picture this is the first thing that goes wrong.
+
+- **In front of somebody is natural, and welcome:** it gives a picture depth. One person, animal or thing may hide another partly or fully. Whoever is in front stands lower in the picture, with the feet at least 40 times `scale` below, is a little
+  larger, and is drawn later. Who speaks, and what the moment is about, stays visible
+- **Distance** between the middles of two people of the natural build who stand side by side, on the same ground: at least 250 times `scale`, and 330 if one gestures towards the other. So three fit a vertical picture at scale 0.9. For more, use a wider picture, a second row
+  further back, or fewer people
+- **Wide gestures** need 300 times `scale`: `open-arms`, `cheer`, `shrug`, `startle` on both sides, `present` and `point-right` on the right, `point-left` on the left. With somebody that near use `hips`, `to-self`, `point-up` or `relaxed`
+- **Turned to a side, both hands move to that side.** Play wide gestures with `facing: "front"` and let `look` go to the other person
+- **Touch only if the story is about it,** with `reach` to a place on the other body, and look at it large. Otherwise somebody stands beside, and does not hold
+- **One gesture for one thought.** Hold it until the thought ends. Who listens moves little
+- `preview` reports what runs into what, with its time. These are hints and stop nothing: fix what looks wrong, and keep what the story wants, such as an embrace. It does not see animals and things, or somebody drawn in the wrong order: look at those yourself
+
 ## Using things: rules for every action
 
 Whenever somebody drinks, pours, types, opens, carries or touches something, use `doing`. `show doings` lists the actions and `show things` the things.
@@ -82,7 +96,8 @@ export const Sip = () => (
 `doing` closes the hand, brings the right part to the right place on any body, tips it, and moves head, eyes and face with it. For the
 rest, and for actions that it does not have, answer these six questions before you draw:
 
-1. **Grip.** How does a hand really hold it? `grip` a handle or pole, `hold` a cup or box, `carry` something that hangs. Never an open hand or a fist
+1. **Grip.** How does a hand really hold it? `grip` a handle or pole, `hold` a cup or box, `carry` something that hangs, `pinch` something small such as a nut, a coin or a cord. A hand that only lies on something is `relaxed`. A hand that has let go, or whose thing is eaten or thrown, is `relaxed` too: no fist round nothing.
+   Look at every hand at full size: it goes on from the forearm, the fingers touch the thing, and nothing floats beside them. Never an open hand or a fist
    with a prop on top.
 2. **Contact.** Which point of the thing meets which point of the body or the stage? Rim and lips, spout and cup, tip and paper, finger and key. They meet
    exactly, and stay together while the body moves.

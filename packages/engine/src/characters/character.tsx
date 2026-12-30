@@ -13,6 +13,7 @@ import { isThing, type Thing } from "./doing";
 import { checkReach, Pouring } from "./pouring";
 import { Rig } from "./rig";
 import { SculptedRig } from "./sculpted";
+import { Stands } from "./staging";
 
 export interface CharacterProps {
   /** A built-in character, or your own from `extendCharacter`. */
@@ -30,7 +31,7 @@ export interface CharacterProps {
   /**
    * What the hands hold. Best is a thing from `things` together with `doing`: it is then gripped, tipped and brought
    * to the mouth by the rules. Any other drawing has the middle of the palm at 0. Drawings stay upright and swing a little with the hand.
-   * Use them with `hands: { right: "hold" }` for a cup, "grip" for a handle or pole, "carry" for something that hangs.
+   * Use them with `hands: { right: "hold" }` for a cup, "grip" for a handle or pole, "carry" for something that hangs, "pinch" for something small.
    * In those shapes a hand on the other side of its wrist mirrors the drawing, so leave text out.
    */
   holding?: { left?: ReactNode | Thing; right?: ReactNode | Thing };
@@ -108,6 +109,7 @@ export const Character = ({ design, x, y, scale = 1, acting = [], speaker, holdi
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       {shadow ? <ellipse cx={pose.x} rx={(stance + 76) * lift} ry={15 * lift} fill={palette.line ?? palette.ink} opacity={0.18} /> : null}
+      <Stands pose={pose} design={character} origin={options.origin} />
       <Pouring pose={pose} things={options.things} time={time} acting={acting} origin={options.origin} />
       {/* A sculpted body has light of its own, so only paper adds its shadow. */}
       {sculpted && medium.relief !== "cutout" ? <SculptedRig {...body} src={sculpted.src} /> : (

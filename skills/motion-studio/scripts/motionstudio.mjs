@@ -34,5 +34,5 @@ const args = command === "check" ? ["packages/cli/src/check.ts", ...rest] : ["pa
 const workspace = await findWorkspace(home);
 console.log(`MotionStudio: ${home}\nWorkspace: ${workspace}`);
 const [script = "", ...options] = args;
-const { status } = spawnSync(process.execPath, [path.join(home, script), ...options], { cwd: existsSync(workspace) ? workspace : home, stdio: "inherit" });
+const { status } = spawnSync(process.execPath, [path.join(home, script), ...options], { cwd: existsSync(workspace) ? workspace : home, stdio: "inherit", env: { ...process.env, MOTIONSTUDIO_CALLER: process.cwd() } });
 process.exitCode = status ?? 1;

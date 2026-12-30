@@ -19,6 +19,9 @@ export const HEARD = "motionstudio-heard/";
 
 const VideoFrameContext = createContext<number | null>(null);
 
+/** Frame of the whole video. Null where no video is around it, as in the gallery. */
+export const useVideoFrame = () => useContext(VideoFrameContext);
+
 /** Tells the sounds in a scene which frame of the whole video it is: a scene counts its own frames from 0. */
 export const VideoFrame = ({ children }: { children: ReactNode }) => (
   <VideoFrameContext.Provider value={useCurrentFrame()}>{children}</VideoFrameContext.Provider>

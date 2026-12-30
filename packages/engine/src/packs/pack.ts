@@ -30,8 +30,8 @@ export interface StylePackInput {
   voices?: Readonly<Record<string, VoiceChoice>>;
   /** Who tells the stories. Default: the narrator of the preset. */
   narrator?: VoiceChoice;
-  /** A theme that every video shares. Default: the music of the preset. */
-  music?: MusicInput;
+  /** A theme that every video shares. `false` for no music under the story, for a pack whose opening and ending bring their own. Default: the music of the preset. */
+  music?: MusicInput | false;
   /** Whole pictures for the sheet: places, things, a title card, or characters with a drawing of their own. Each is a component like a scene. */
   pictures?: Readonly<Record<string, PackPicture>>;
 }
@@ -42,7 +42,7 @@ export interface StylePack extends StylePackInput {
   moves: Readonly<Record<string, Readonly<Record<string, Move>>>>;
   pictures: Readonly<Record<string, PackPicture>>;
   /** Spread it into `defineVideo`: style, voices and, if the pack has some, music. */
-  video: { style: StyleDefinition; voices: Readonly<Record<string, VoiceChoice>>; music?: MusicInput };
+  video: { style: StyleDefinition; voices: Readonly<Record<string, VoiceChoice>>; music?: MusicInput | false };
 }
 
 /**
@@ -72,6 +72,6 @@ export const definePack = <const P extends StylePackInput>(input: P) => {
     characters: characters as P["characters"] extends object ? P["characters"] : Record<never, CharacterDesign>,
     moves: moves as P["moves"] extends object ? P["moves"] : Record<never, Record<string, Move>>,
     pictures: input.pictures ?? {},
-    video: { style, voices, ...(input.music ? { music: input.music } : {}) },
+    video: { style, voices, ...(input.music === undefined ? {} : { music: input.music }) },
   } satisfies StylePack;
 };

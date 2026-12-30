@@ -2560,7 +2560,7 @@
           "name": "holding",
           "type": "{ left?: ReactNode | Thing; right?: ReactNode | Thing; } | undefined",
           "required": false,
-          "description": "What the hands hold. Best is a thing from `things` together with `doing`: it is then gripped, tipped and brought\nto the mouth by the rules. Any other drawing has the middle of the palm at 0. Drawings stay upright and swing a little with the hand.\nUse them with `hands: { right: \"hold\" }` for a cup, \"grip\" for a handle or pole, \"carry\" for something that hangs.\nIn those shapes a hand on the other side of its wrist mirrors the drawing, so leave text out."
+          "description": "What the hands hold. Best is a thing from `things` together with `doing`: it is then gripped, tipped and brought\nto the mouth by the rules. Any other drawing has the middle of the palm at 0. Drawings stay upright and swing a little with the hand.\nUse them with `hands: { right: \"hold\" }` for a cup, \"grip\" for a handle or pole, \"carry\" for something that hangs, \"pinch\" for something small.\nIn those shapes a hand on the other side of its wrist mirrors the drawing, so leave text out."
         },
         {
           "name": "shadow",
@@ -2837,7 +2837,7 @@
           "name": "holding",
           "type": "{ left?: ReactNode | Thing; right?: ReactNode | Thing; } | undefined",
           "required": false,
-          "description": "What the hands hold. Best is a thing from `things` together with `doing`: it is then gripped, tipped and brought\nto the mouth by the rules. Any other drawing has the middle of the palm at 0. Drawings stay upright and swing a little with the hand.\nUse them with `hands: { right: \"hold\" }` for a cup, \"grip\" for a handle or pole, \"carry\" for something that hangs.\nIn those shapes a hand on the other side of its wrist mirrors the drawing, so leave text out."
+          "description": "What the hands hold. Best is a thing from `things` together with `doing`: it is then gripped, tipped and brought\nto the mouth by the rules. Any other drawing has the middle of the palm at 0. Drawings stay upright and swing a little with the hand.\nUse them with `hands: { right: \"hold\" }` for a cup, \"grip\" for a handle or pole, \"carry\" for something that hangs, \"pinch\" for something small.\nIn those shapes a hand on the other side of its wrist mirrors the drawing, so leave text out."
         },
         {
           "name": "shadow",
@@ -3107,8 +3107,8 @@
       "name": "HandShape",
       "kind": "type",
       "system": "characters",
-      "description": "\"hold\" wraps the fingers round something as thick as a cup. \"grip\" closes them round an upright\nhandle or a pole. \"carry\" hangs something from a bar, such as a kettle or a bag.",
-      "signature": "\"hold\" | \"relaxed\" | \"open\" | \"fist\" | \"point\" | \"thumb\" | \"peace\" | \"grip\" | \"carry\""
+      "description": "\"hold\" wraps the fingers round something as thick as a cup. \"grip\" closes them round an upright\nhandle or a pole. \"carry\" hangs something from a bar, such as a kettle or a bag. \"pinch\" takes something small between thumb and\nfinger: a nut, a coin, a pen, a cord. \"relaxed\" also lies on a thing or on the body.",
+      "signature": "\"hold\" | \"relaxed\" | \"open\" | \"fist\" | \"point\" | \"thumb\" | \"peace\" | \"grip\" | \"carry\" | \"pinch\""
     },
     {
       "name": "Landmarks",
@@ -7863,7 +7863,7 @@
       "kind": "function",
       "system": "packs",
       "description": "A look that several videos share: style, characters, their moves and their voices. It lives in `packs/` of the workspace, made by `ms pack`.\nGive the result to `defineVideo` with `...pack.video`, and take characters and moves from it in scenes.",
-      "signature": "<const P extends StylePackInput>(input: P): P & { style: StyleDefinition; characters: P[\"characters\"] extends object ? P[\"characters\"] : Record<never, CharacterDesign>; moves: P[\"moves\"] extends object ? P[\"moves\"] : Record<never, Record<string, Move>>; pictures: Readonly<Record<string, PackPicture>>; video: { music?: MusicInput | undefined; style: StyleDefinition; voices: Record<string, VoiceChoice>; }; }",
+      "signature": "<const P extends StylePackInput>(input: P): P & { style: StyleDefinition; characters: P[\"characters\"] extends object ? P[\"characters\"] : Record<never, CharacterDesign>; moves: P[\"moves\"] extends object ? P[\"moves\"] : Record<never, Record<string, Move>>; pictures: Readonly<Record<string, PackPicture>>; video: { music?: false | MusicInput | undefined; style: StyleDefinition; voices: Record<string, VoiceChoice>; }; }",
       "example": "const pack = definePack({ id: \"village-tales\", title: \"Village tales\", style: \"cartoon\", characters: { mo }, moves: { mo: { idea: (at) => [{ at, gesture: \"point-up\" }] } } })"
     },
     {
@@ -7912,7 +7912,7 @@
         },
         {
           "name": "video",
-          "type": "{ style: StyleDefinition; voices: Readonly<Record<string, VoiceChoice>>; music?: MusicInput | undefined; }",
+          "type": "{ style: StyleDefinition; voices: Readonly<Record<string, VoiceChoice>>; music?: false | MusicInput | undefined; }",
           "required": true,
           "description": "Spread it into `defineVideo`: style, voices and, if the pack has some, music."
         },
@@ -7942,9 +7942,9 @@
         },
         {
           "name": "music",
-          "type": "MusicInput | undefined",
+          "type": "false | MusicInput | undefined",
           "required": false,
-          "description": "A theme that every video shares. Default: the music of the preset."
+          "description": "A theme that every video shares. `false` for no music under the story, for a pack whose opening and ending bring their own. Default: the music of the preset."
         }
       ]
     },
@@ -7998,9 +7998,9 @@
         },
         {
           "name": "music",
-          "type": "MusicInput | undefined",
+          "type": "false | MusicInput | undefined",
           "required": false,
-          "description": "A theme that every video shares. Default: the music of the preset."
+          "description": "A theme that every video shares. `false` for no music under the story, for a pack whose opening and ending bring their own. Default: the music of the preset."
         },
         {
           "name": "pictures",

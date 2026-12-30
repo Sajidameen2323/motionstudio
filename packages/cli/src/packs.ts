@@ -115,6 +115,12 @@ export const packLine = (project: string, root: string = PACKS): string | null =
   return `Pack ${linked.id}@${linked.version}${newer ? `. Version ${newer.version} is newer: pack ${linked.id} use ${path.basename(project)}` : ""}`;
 };
 
+/** Said when a video is finished, because corrections are forgotten after a long job. */
+export const packReminder = (project: string): string | null => {
+  const linked = linkedPack(project);
+  return linked && `Made with pack ${linked.id}@${linked.version}. Suggest to the user which corrections of this video belong in the pack, if any (style-pack skill, "After a video").`;
+};
+
 const titleOf = (id: string) => id.split("-").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 
 export const newPack = (id: string | undefined, { title, style }: { title?: string | undefined; style?: string | undefined } = {}, root: string = PACKS): PackVersion => {

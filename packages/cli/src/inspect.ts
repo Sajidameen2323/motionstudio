@@ -16,6 +16,7 @@ export interface RenderRecord {
   balance?: Closest[];
   effects?: Effect[];
   soundEnds?: Finding[];
+  staging?: Finding[];
 }
 
 export const compareToPlan = (
@@ -68,7 +69,7 @@ export const soundFindings = (
   }
   for (const [from, to] of loudness.gaps ?? []) {
     const offset = record ? record.range.from / record.plan.fps : 0;
-    findings.push({ level: "warning", message: `Nothing is heard from ${(from + offset).toFixed(1)}s to ${(to + offset).toFixed(1)}s. It sounds like a mistake: shorten the pause, or let music or an action fill it.` });
+    findings.push({ level: "warning", message: `Nothing is heard from ${(from + offset).toFixed(1)}s to ${(to + offset).toFixed(1)}s. It sounds like a mistake: shorten the pause, or let a quiet place (Ambience), an action or music fill it.` });
   }
   return findings;
 };
@@ -96,7 +97,7 @@ export const inspectVideo = async (
     findings.unshift({ level: "error", message: `Only ${count} of ${info.frames} frames decode.` });
   }
   const loudness = info.hasAudio ? await measureLoudness(file) : null;
-  findings.push(...soundFindings(loudness, record), ...balanceFindings(record?.balance ?? []), ...(record?.soundEnds ?? []));
+  findings.push(...soundFindings(loudness, record), ...balanceFindings(record?.balance ?? []), ...(record?.soundEnds ?? []), ...(record?.staging ?? []));
   const directory = path.join(
     path.dirname(file),
     `${path.basename(file, path.extname(file))}-inspect`,

@@ -7,6 +7,8 @@ import { mixPoint, type Point, type Pose } from "./pose";
 
 const within = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
 /** Two equal bones. Returns the middle joint. `flip` is which way it bends, from -1 to 1. */
 const joint = (a: Point, b: Point, bone: number, flip: number): Point => {
   const [dx, dy] = [b.x - a.x, b.y - a.y];
@@ -36,6 +38,8 @@ export const bendArm = ({ shoulder, hand, side, reach, yaw, exact, design }: {
   // A hand raised in front of the body keeps its elbow down, lower, so the forearm does not cross the face.
   const inside = within((side * (shoulder.x - hand.x) - 10) / 40);
   const raised = within((dy + 10) / 50, -1);
+  // A natural arm folded to the chin hangs its elbow down, and does not shrink into the shoulder.
+  const folded = design.build === "natural" ? within((Math.abs(dx) - 4) / 16) * within((0.5 - Math.hypot(dx, dy) / reach) / 0.12) * within((34 - dy) / 20) : 0;
   const straightOn = side * (raised < 0 ? raised * (1 - 0.6 * inside) : raised);
   // Turned to one side, both elbows point backwards and down.
   const aside = within((Math.abs(yaw) - 0.2) / 0.3);
@@ -43,7 +47,7 @@ export const bendArm = ({ shoulder, hand, side, reach, yaw, exact, design }: {
   const behind = within((-Math.sign(yaw) * dx - 10) / 50) * within((90 - dy) / 60);
   // A natural arm that hangs is almost straight.
   const rest = design.build === "natural" ? within((dy / reach - 0.8) / 0.12) : 0;
-  const flip = (straightOn * (1 - aside) - Math.sign(yaw) * aside * (1 - 2 * behind)) * (1 - 0.6 * rest);
+  const flip = mix((straightOn * (1 - aside) - Math.sign(yaw) * aside * (1 - 2 * behind)) * (1 - 0.6 * rest), -Math.sign(dx), folded);
   const elbow = (to: Point): Point => {
     const middle = joint(shoulder, to, reach / 2, flip);
     if (design.build === "natural") return middle;
@@ -105,8 +109,20 @@ export const limbsOf = (pose: Pose, design: CharacterDesign) => {
   const { body, hip, yaw, shoulder, down } = joints;
   const [ahead, across] = [Math.sin(yaw), Math.cos(yaw)];
   const natural = design.build === "natural";
+  /** Turned to a side, a raised hand would come round into the own face. It stays beside the head, on its own side. */
+  const besideFace = ({ x, y }: Point, side: number): number => {
+    const { neck } = joints;
+    const clear = 139 * 0.76 * design.proportions.headWidth * design.proportions.head + 30;
+    const high = within((neck.y - y) / 12);
+    const missing = Math.max(0, clear - side * (x - neck.x));
+    return x + side * missing * high;
+  };
+  /** 1 where a hand is put on the own hip. */
+  const onHip = ({ x, y }: Point) => within(1 - Math.hypot(Math.abs(x) - 118, y + 165) / 60);
+  /** 1 where a hand is put to the own chin, to think. A natural one is as large as the chin, so it goes right under it and leaves the mouth free. */
+  const atChin = ({ x, y }: Point) => (natural ? within(1.4 - Math.hypot(Math.abs(x) - 78, y + 338) / 50) : 0);
   /** A hand seen straight on, brought round with the body. Raised hands are further in front of it. */
-  const turnHand = (hand: Point): Point => {
+  const turnHand = (hand: Point, resting = 0): Point => {
     let { x, y } = hand;
     const raised = within((-y + body.hip + 10) / 130);
     const turned = Math.min(1, Math.abs(ahead) * 1.8);
@@ -117,15 +133,21 @@ export const limbsOf = (pose: Pose, design: CharacterDesign) => {
     }
     // Arms that hang stay close to the shoulders, and almost straight.
     // A natural hand on the hip stays there.
-    const forward = natural ? raised ** 2 : raised;
-    const place = { x: x * across * (1 - 0.34 * turned * (1 - raised)) + (12 + 124 * forward) * ahead * design.proportions.arms, y: y + 20 * turned * (1 - raised) + down };
+    const forward = natural ? raised ** 2 * (1 - resting) : raised;
+    // The far hand on a hip is behind the body.
+    const hidden = Math.sign(hand.x) === Math.sign(yaw) ? resting * Math.min(1, Math.abs(ahead) * 2.4) * 0.62 : 0;
+    const drawn = { x: x * across * (1 - 0.34 * turned * (1 - raised)) * (1 - hidden) + (12 + 124 * forward) * ahead * design.proportions.arms, y: y + 20 * turned * (1 - raised) + down };
+    const place = natural ? { ...drawn, x: besideFace(drawn, Math.sign(hand.x)) } : drawn;
     if (pose.sit === 0) return place;
     // Hands that hang lie on the lap.
     const lap = { x: hip.x + Math.sign(hand.x) * 66 * across + boneOf(design) * 0.62 * ahead, y: hip.y - 26 + 14 * across };
     return mixPoint(place, lap, pose.sit * (1 - raised) ** 2);
   };
+  const underChin = (side: number): Point => { const { x, y } = joints.place("chin", side); return { x: x + side * 14, y: y + 24 }; };
   const arm = (side: -1 | 1, hand: Point, reach: number, target: Point) => ({
-    side, shoulder: shoulder(side), hand: mixPoint(turnHand(placeHand(hand, design, body)), target, reach), exact: reach,
+    side, shoulder: shoulder(side), hand: mixPoint(mixPoint(turnHand(placeHand(hand, design, body), natural ? onHip(hand) : 0), underChin(side), atChin(hand)), target, reach), exact: Math.max(reach, atChin(hand)),
+    /** The hand lies on the own hip or chest. */
+    lies: reach < 0.5 && (onHip(hand) > 0.5 || (Math.abs(hand.x) < 70 && hand.y < -170 && hand.y > -285)),
     /** The far arm hangs behind the body. */
     tucked: reach < 0.2 && Math.abs(yaw) > 0.4 && Math.sign(yaw) === side && hand.y > -200,
   });

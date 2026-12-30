@@ -134,7 +134,24 @@ Show `cast.png` of its last sheet, and offer the film. Nothing is changed.
 7. **Show before and after,** say what changed and what did not, and offer to save as in Create, step 6.
 8. **After saving:** finished videos keep their version and can be rendered again exactly as they were. If videos use an older one, name them and ask whether to move any with `use`. Then look at their stills again.
 
-After a video, if something in it deserves to come back, such as a new friend, a place or a gesture that worked, offer to add it to the pack.
+## After a video: suggest what belongs in the pack
+
+What the user corrects in one video would have to be corrected again in the next, unless the pack learns it. So a job with a pack ends with this step, also when they do not ask.
+
+1. **Collect while you work.** Write each change the user asks for, and each flaw you had to fix yourself, as one line under "Corrections" in the `STORYBOARD.md` of the video. A long job is forgotten otherwise.
+2. **When the video is delivered, sort them.** Would the next video with this pack need it too?
+
+| It is about | Where it goes |
+|---|---|
+| A character's look, manner, move or voice, the style, the opening and ending, music and sound, how people stand, a word or gesture to avoid | **The pack.** Suggest it |
+| A new friend, place, animal, thing or gesture that worked and can come back | **The pack.** Suggest it |
+| This story: its lines, jokes, timing, one camera, one prop | Only this video. Do not suggest it |
+| How MotionStudio itself draws, sounds or saves, whatever the pack | Not the pack. Tell the user that it is a matter of the tool |
+
+3. **Look into the pack first.** Leave out what its newest version, saved or draft, has already. If nothing is left, do not invent something: say nothing about it, or one line.
+4. **Suggest at most five, the most useful first,** numbered, in the message that delivers the video: what changes in the pack, which correction it comes from, and what it does to later videos. Say which you recommend. Ask once
+   whether to add all, some or none.
+5. **Only after their yes,** go on with [Update](#update), step 5. They still see the sheet before it is saved, and finished videos stay as they are. After a no, change nothing and do not ask again for this video.
 
 ## Use
 
@@ -150,10 +167,11 @@ const { raman } = pack.characters;
 <Character design={raman} speaker="raman" acting={[...pack.moves.raman.idea(cue), { at: cue + 3, look: "right" }]} … />
 ```
 
-- `...pack.video` in `video.ts` brings style, voices and music. What stands after it wins: `style: "whiteboard"` keeps the characters and changes the look.
+- `...pack.video` in `video.ts` brings style, voices and music. `music: false` in a pack means that its opening and ending bring their own. What stands after it wins: `style: "whiteboard"` keeps the characters and changes the look.
 - `create --preset` brings example scenes with other characters. Replace those, and the voices of their speakers.
 - Without `@2`, a new video gets the newest saved version, never a draft while there is a saved one.
 - Do not change designs, colours or voices inside a video. That is how a series falls apart. If something is wrong, update the pack.
+- At the end, [suggest what belongs in the pack](#after-a-video-suggest-what-belongs-in-the-pack).
 
 ## Voices from ElevenLabs
 
@@ -176,6 +194,8 @@ pack thenali-raman voice narrator <voice id>
 - A picture or recording lies in the pack and is used with `new URL("./art/palace.png", import.meta.url).href`. `asset()` looks in the project and finds nothing.
   A voice to imitate is a path from the workspace: `like: "packs/<name>/v1/voices/raman.wav"`.
 - A hat, turban or crown is a drawing of your own as `hair`. Give its `side` a `color` and a `nape` above the ear, or the head has hair there when it turns. `show HairSide` explains it.
+- **An opening and an ending belong into the pack whole:** pictures, length, natural sounds and music, with the audio file in the pack (`import music from "./music/opening.wav"`). Export one function that puts them around the scenes of a tale, so that no video builds
+  its own. PACK.md also says what music, if any, is under the tale, and how near people may stand.
 - Work in shares of the frame, so that everything fits landscape, vertical and square.
 
 Read [character-animation.md](../motion-studio/references/character-animation.md) and [visual-styles.md](../motion-studio/references/visual-styles.md) before you design.

@@ -90,6 +90,7 @@ Each character can have your own ElevenLabs voice: "In the Village Tales pack, g
 
 - **It stays on your computer,** in `packs/` of your workspace. Git ignores it.
 - **You see it before it counts.** `sheet` draws every character from all sides, with every face and move, and nothing is saved before your yes.
+- **It learns from your corrections.** When a video is finished, Claude suggests which of the changes you asked for belong in the pack. You decide.
 - **Corrections never change old videos.** An update is a new version. New videos use it, finished ones keep theirs until you move them.
 
 ```
@@ -108,6 +109,8 @@ pnpm ms pack thenali-raman use the-kings-cat
 In a workspace apart from the skill, so that updates never touch them: `motion-studio` in your home folder, with `projects/`, `out/` for renders
 `cast/` for your characters and `packs/` for your style packs. Set `MOTIONSTUDIO_WORKSPACE` to use another folder. A checkout that has a `projects/` folder of its own uses that,
 and git ignores it.
+
+A finished video goes to the folder you called from, in a folder with its name. Only previews and working files stay in `out/`.
 
 The rest of this page is for using the engine by hand, from a checkout.
 

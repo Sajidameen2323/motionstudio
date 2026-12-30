@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { tint } from "../../core/color";
 import type { CharacterDesign } from "../design";
+import { isThing } from "../doing";
 import { HandAt, isClosing } from "../hands";
 import { bendArm, FOOT, type bendLeg } from "../limbs";
 import type { Paint } from "../paint";
@@ -54,9 +55,14 @@ const Joined = ({ pieces, size, color, paint, open = 0, bareTop = false, childre
 export interface NaturalArmProps extends Omit<ArmProps, "front" | "camo"> {
   /** "whole" is outlined all round. "joined" lies on the body with no line round the shoulder, and "over" leaves the shoulder out, for what is worn on it. */
   layer: "whole" | "joined" | "over"; id: string;
+  /** The hand lies on the own body. */
+  lies?: boolean;
 }
 
-export const NaturalArm = ({ layer, shoulder, hand, side, shape: grip, reach, yaw, exact, drag, swing, design, paint, holding, tilt, aim, time, id }: NaturalArmProps) => {
+export const NaturalArm = ({ layer, shoulder, hand, side, shape: asked, lies = false, reach, yaw, exact, drag, swing, design, paint, holding, tilt, aim, time, id }: NaturalArmProps) => {
+  // A hand closes only round something, and a fist or a spread hand does not lie on a hip or a heart.
+  const gone = isThing(holding) && !holding.draw({ tilt: 0, time });
+  const grip = (isClosing(asked) && gone) || (lies && (asked === "fist" || asked === "open")) ? "relaxed" : asked;
   const { control, end, aside } = bendArm({ shoulder, hand, side, reach, yaw, exact, design });
   const { colors, outfit, proportions } = design;
   const size = proportions.limbs;
@@ -81,11 +87,13 @@ export const NaturalArm = ({ layer, shoulder, hand, side, shape: grip, reach, ya
       <path d={d} fill={`url(#${cloth}${side}${layer}${name})`} />
     </g>
   ));
-  const handDrawing = (
+  const handPart = (part?: "back" | "front") => (
     <g transform={`translate(${end.x} ${end.y}) rotate(${angle})`}>
-      <HandAt {...{ side, shape: grip, hand, angle, aside, exact, drag, swing, tilt, aim, time, holding, design, paint, shoulder }} elbow={control} wrist={end} cuff={null} />
+      <HandAt {...{ side, shape: grip, hand, angle, aside, exact, drag, swing, tilt, aim, time, holding, design, paint, shoulder }} elbow={control} wrist={end} cuff={null} {...(part ? { part } : {})} />
     </g>
   );
+  /** Behind the arm is the thing in the hand. The hand itself goes on from the wrist. */
+  const closes = isClosing(grip);
   const bangles = outfit.bangles ? [0.8, 0.87, 0.94].map((t) => {
     const at = onLimb(e, w, long ? FORESLEEVE : FORE, size);
     const line: P[] = [at(t, -1.22), [mix(at(t, 0)[0], w[0], 0.12), mix(at(t, 0)[1], w[1], 0.12)], at(t, 1.22)];
@@ -96,7 +104,7 @@ export const NaturalArm = ({ layer, shoulder, hand, side, shape: grip, reach, ya
       {/* Drawn first, so that the wrist runs into the hand without a line. */}
       {long ? (
         <>
-          {handDrawing}
+          {closes ? <>{handPart("back")}{handPart("front")}</> : handPart()}
           <Joined pieces={[{ a: s, b: e, muscle: SLEEVE }, { a: e, b: w, muscle: FORESLEEVE, flatEnd: true, bow: 0.05 }]} size={size} color={fabric} paint={paint} open={open} bareTop={bareTop} shine={0.08}>
             {weave(limb(s, e, SLEEVE, size, { from: open }), s, e, "a")}{weave(limb(e, w, FORESLEEVE, size, { flatEnd: true }), e, w, "b")}
             <Folds color={fabric} width={8} lines={[[mixP(e, s, 0.16), 0.3], [mixP(e, w, 0.14), 0.4]].map(([p], i): P[] => { const at = onLimb(i ? e : s, i ? w : e, i ? FORESLEEVE : SLEEVE, size); void p; return i ? [at(0.05, inner * 0.9), at(0.16, inner * 0.2), at(0.2, -inner * 0.3)] : [at(0.92, inner * 0.9), at(0.8, inner * 0.2), at(0.76, -inner * 0.3)]; })} />
@@ -105,13 +113,13 @@ export const NaturalArm = ({ layer, shoulder, hand, side, shape: grip, reach, ya
         </>
       ) : (
         <>
-          {isClosing(grip) ? handDrawing : null}
+          {closes ? handPart("back") : null}
           <Joined pieces={[{ a: s, b: e, muscle: UPPER, from: bare ? 0 : 0.4 }, { a: e, b: w, muscle: FORE, to: 0.96, flatEnd: true }]} size={size} color={colors.skin} paint={paint} open={bare ? open : 0.4} bareTop={bareTop}>
             {/* The fold inside the elbow. */}
             <path d={brush([upper(0.93, inner * 0.92), upper(0.99, inner * 0.35), upper(1.02, -inner * 0.05)], 3)} fill={crease} opacity={0.7} />
             {design.face.mark === "ash" && bare ? [0.42, 0.52].map((t) => <path key={t} d={brush([upper(t, -0.84), upper(t + 0.02, 0), upper(t, 0.84)], 6, { blunt: 0.5 })} fill="#FFF7E6" opacity={0.85} />) : null}
           </Joined>
-          {isClosing(grip) ? null : handDrawing}
+          {handPart(closes ? "front" : undefined)}
           {bare ? null : (
             <Joined pieces={[{ a: s, b: e, muscle: SHORT, to: hem, flatEnd: true, bow: 0.06 }]} size={size} color={fabric} paint={paint} open={open} bareTop={bareTop} shine={0.08}>
               {weave(limb(s, e, SHORT, size, { from: open, to: hem, flatEnd: true }), s, e, "a")}

@@ -1,9 +1,10 @@
 export interface Point { x: number; y: number }
 /**
  * "hold" wraps the fingers round something as thick as a cup. "grip" closes them round an upright
- * handle or a pole. "carry" hangs something from a bar, such as a kettle or a bag.
+ * handle or a pole. "carry" hangs something from a bar, such as a kettle or a bag. "pinch" takes something small between thumb and
+ * finger: a nut, a coin, a pen, a cord. "relaxed" also lies on a thing or on the body.
  */
-export type HandShape = "relaxed" | "open" | "fist" | "point" | "thumb" | "peace" | "hold" | "grip" | "carry";
+export type HandShape = "relaxed" | "open" | "fist" | "point" | "thumb" | "peace" | "hold" | "grip" | "carry" | "pinch";
 
 /** -1 is left, 1 is right, and between them a thing is being turned round. "free" follows the forearm. */
 export type Aim = "free" | number;

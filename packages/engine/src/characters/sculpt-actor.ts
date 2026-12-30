@@ -46,7 +46,7 @@ export interface HandState {
   holds: boolean;
 }
 
-const LONG = { hold: true, grip: true, carry: true } as const;
+const LONG = { hold: true, grip: true, carry: true, pinch: true } as const;
 export const closes = (shape: Pose["shapeL"]): shape is keyof typeof LONG => Object.hasOwn(LONG, shape);
 
 /** Moves the points of a straight limb, 100 long, onto a curve in space. */
@@ -425,7 +425,9 @@ export class SculptedActor {
         limb.bySide.scale.set(1, up, 1);
         limb.bySide.rotation.z = -radians(degrees + state.drag * (1 - exact) + straighten);
       }
-      for (const part of limb.bySide.children) part.visible = part.name === `hand_${shape}` || part.name === `hand_${shape}_back` || part.name === `hand_${shape}_front`;
+      // Models have no hand of their own for small things.
+      const own = shape === "pinch" ? "hold" : shape;
+      for (const part of limb.bySide.children) part.visible = part.name === `hand_${own}` || part.name === `hand_${own}_back` || part.name === `hand_${own}_front`;
     });
 
     const stride = Math.sign(pose.heading || yaw) * Math.max(Math.abs(ahead), Math.abs(pose.heading) * 0.95);

@@ -39,7 +39,7 @@ Fill it with what [attention.md](../motion-studio/references/attention.md) asks 
 - Few words. Take out each sentence that the picture already tells.
 - Let places carry the mood: `Environment` with its time and weather changes as the feeling changes.
 - Design the hero with `extendCharacter`: one clear shape and one colour that nothing else has.
-- Plan the music as part of the story, with one moment of near silence.
+- If people talk, no music under the talking: only the opening and the ending have some, and perhaps a short phrase between two places. If a narrator carries the tale, soft music may go under it, with one moment of near silence.
 
 Read [character-animation.md](../motion-studio/references/character-animation.md) and [audio-guidelines.md](../motion-studio/references/audio-guidelines.md) before you build.
 
