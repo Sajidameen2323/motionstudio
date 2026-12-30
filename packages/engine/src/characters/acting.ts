@@ -7,7 +7,9 @@ import { mouthAt, type Speech } from "./lipsync";
 import { BODY_PLACES, fingerOf, jointsOf, turnPoint, type BodyPlace, type Joints } from "./anchors";
 import { characters, type CharacterDesign, type Manner } from "./design";
 import { ruleOf, type Act, type Contact, type Doing, type Thing } from "./doing";
-import { blendPose, expressions, gestures, mixPoint, neutral, type ExpressionName, type GestureName, swingPoint, type Aim, type HandShape, type Point, type Pose } from "./pose";
+import { bendArm, limbsOf } from "./limbs";
+import { keysOf, moveBody, moveHands, travelled, type Move } from "./moves";
+import { blendPose, expressions, gestures, mixPoint, neutral, type ExpressionName, type GestureName, swingPoint, type Aim, type ArmFlow, type HandShape, type Point, type Pose } from "./pose";
 import { BODY_TURN, HEAD_TURN } from "./turn";
 
 type Action = { seconds: number; play: (pose: Pose, t: number) => Pose };
@@ -84,7 +86,7 @@ export const actions = {
       return { ...p, handL: { x: p.handL.x, y: p.handL.y - tap(0) }, handR: { x: p.handR.x, y: p.handR.y - tap(0.5) }, nod: p.nod + Math.sin(t * 6 * Math.PI) * 0.06 };
     },
   },
-  tremble: { seconds: 1, play: (p, t) => ({ ...p, bodyX: p.bodyX + Math.sin(t * 24 * Math.PI) * 5 * hold(t), headTilt: p.headTilt + Math.sin(t * 22 * Math.PI) * 1.5 * hold(t) }) },
+  tremble: { seconds: 1, play: (p, t) => ({ ...p, bodyX: p.bodyX + Math.sin(t * 14 * Math.PI) * 5 * hold(t), headTilt: p.headTilt + Math.sin(t * 13 * Math.PI) * 1.5 * hold(t) }) },
 } satisfies Record<string, Action>;
 export type ActionName = keyof typeof actions;
 
@@ -126,15 +128,20 @@ export interface Beat {
   glasses?: keyof typeof GLASSES;
   /** Plays once on top of everything else. */
   action?: ActionName;
+  /**
+   * Any action of the whole body, from its extremes: a kick is where the foot hits, a throw where the hand lets go. Wind-up, arcs, balance, knees, landing and
+   * swing-out are worked out. Goes back to the acting by itself, unless its last extreme has `stay`; null ends that.
+   */
+  move?: Move | readonly Move[] | null;
   /** Walk to this horizontal position, in pixels of the stage. */
   walkTo?: number;
   /** Walking speed in pixels per second. Default suits the character's legs. */
   speed?: number;
   /** Exact values for single controls. Only for this beat: the next one drops them. */
   pose?: Partial<Pose>;
-  /** Seconds to reach the new pose. Default 0.5, with a soft settle. */
+  /** Seconds to reach the new pose. Left out, every part takes the time it needs: a hand that goes far takes longer than one that goes near. */
   duration?: number;
-  /** Default "settle". */
+  /** Default "natural". */
   ease?: Ease;
 }
 
@@ -159,6 +166,10 @@ export interface Performance {
 
 const PLAIN: Manner = { energy: 1, pace: 1, posture: {} };
 
+/** Seconds that a hand takes for a way, in drawing units, and a body for a turn. Real ones do not go twice as far in the same time. */
+const handSeconds = (far: number) => Math.min(0.85, 0.42 + far / 1000);
+const turnSeconds = (far: number) => Math.min(1.1, 0.5 + far * 0.5);
+
 /** Eyes lead, the head follows, then the body, then the hands. */
 const LAG: Partial<Record<keyof Pose, number>> = {
   headTilt: 0.04, turn: 0.03, nod: 0.03, facing: 0.08, lean: 0.06, bodyX: 0.06, bodyY: 0.06, handL: 0.09, handR: 0.07, shapeL: 0.09, shapeR: 0.07,
@@ -166,12 +177,12 @@ const LAG: Partial<Record<keyof Pose, number>> = {
 
 interface Walk { at: number; from: number; to: number; seconds: number }
 
-const walksOf = (acting: readonly Beat[], step: number, { x, scale }: { x: number; scale: number }): Walk[] => {
+const walksOf = (acting: readonly Beat[], step: number, { x, scale }: { x: number; scale: number }, carried: (time: number) => number): Walk[] => {
   const walks: Walk[] = [];
   let from = 0;
   for (const beat of acting) {
     if (beat.walkTo === undefined) continue;
-    const to = (finite(beat.walkTo, "walkTo") - x) / scale;
+    const to = (finite(beat.walkTo, "walkTo") - x) / scale - carried(beat.at);
     const speed = beat.speed === undefined ? step * 2.5 : finite(beat.speed, "walking speed") / scale;
     if (speed <= 0) throw new MotionStudioError(`Walking speed must be above 0, got ${beat.speed}.`);
     const last = walks.at(-1);
@@ -311,6 +322,14 @@ const walkAt = (pose: Pose, time: number, walks: readonly Walk[], stance: number
 
 const BLINK = 3.1;
 
+/** Moments around now, and how much each counts: a wide bell for where the arm is, and a narrow one for the shape of the hand, which changes quicker. */
+const bellOf = (by: number, half: number) => (Math.abs(by) >= half ? 0 : 0.5 + 0.5 * Math.cos((by / half) * Math.PI));
+const AROUND = (() => {
+  const all = Array.from({ length: 13 }, (_, i) => ({ by: (i - 6) * 0.05, arm: bellOf((i - 6) * 0.05, 0.35), fingers: bellOf((i - 6) * 0.05, 0.2) }));
+  const [arms, fingers] = [all.reduce((sum, { arm }) => sum + arm, 0), all.reduce((sum, one) => sum + one.fingers, 0)];
+  return all.map((one) => ({ by: one.by, arm: one.arm / arms, fingers: one.fingers / fingers }));
+})();
+
 /**
  * The pose of a character at any moment: directed beats, walking, speech, and the small things that
  * keep it alive. Pure, so a prop can follow a hand and hair can trail behind by sampling the past.
@@ -319,6 +338,31 @@ const BLINK = 3.1;
  * @example const { handR } = performanceAt(time, { acting })
  */
 export const performanceAt = (time: number, options: Performance = {}): Pose => {
+  const { design = characters.juno } = options;
+  const pose = poseAt(time, options);
+  const arms = [-1, 1].map((): ArmFlow & { shapes: Partial<Record<HandShape, number>> } => ({ shift: { x: 0, y: 0 }, bend: { x: 0, y: 0 }, shapes: {} }));
+  for (const { by, arm: share, fingers } of AROUND) {
+    // What strikes is quick, and is not smoothed away.
+    const near = by === 0 ? pose : poseAt(time + by * (1 - 0.8 * pose.moving), options);
+    const { joints, arms: placed } = limbsOf(near, design);
+    placed.forEach((arm, i) => {
+      const flow = arms[i];
+      if (!flow) return;
+      const shape = i === 0 ? near.shapeL : near.shapeR;
+      flow.shift.x += arm.shift.x * share;
+      flow.shift.y += arm.shift.y * share;
+      const { control, end } = bendArm({ shoulder: arm.shoulder, hand: arm.hand, side: arm.side, exact: arm.exact, reach: joints.body.reach, yaw: joints.yaw, design, moving: near.moving });
+      flow.bend.x += (control.x - (arm.shoulder.x + end.x) / 2) * share;
+      flow.bend.y += (control.y - (arm.shoulder.y + end.y) / 2) * share;
+      if (fingers > 0) flow.shapes[shape] = (flow.shapes[shape] ?? 0) + fingers;
+    });
+  }
+  const [armL, armR] = arms;
+  return { ...pose, ...(armL ? { armL } : {}), ...(armR ? { armR } : {}) };
+};
+
+/** The same without `armL` and `armR`: enough to know where something is, and much quicker. */
+export const poseAt = (time: number, options: Performance = {}): Pose => {
   const { acting = [], speech = [], seed = "character", manner = PLAIN, stance = 62, step = 112, origin = { x: 0, scale: 1 }, design = characters.juno, things = {} } = options;
   const rest: Pose = { ...neutral, footL: { x: -stance, y: 0 }, footR: { x: stance, y: 0 } };
   let expression: Partial<Pose> = {};
@@ -329,11 +373,17 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
   const reaches: { left: Reach | null; right: Reach | null } = { left: null, right: null };
   const hands: { left?: HandShape; right?: HandShape } = {};
   let doing: { since: number; what: Doing } | null = null;
-  const walks = walksOf(acting, step, origin);
+  const turnedAt = (t: number) => { const now = acting.findLast((beat) => beat.at <= t + 0.001 && beat.facing !== undefined)?.facing ?? 0; const by = typeof now === "string" ? FACINGS[now] : now; return Math.sign(by) || 1; };
+  const facingAt = (t: number) => { const now = acting.findLast((beat) => beat.at <= t && (beat.facing !== undefined || beat.look !== undefined)); const face = acting.findLast((beat) => beat.at <= t && beat.facing !== undefined)?.facing; const eyes = now?.look; return typeof face === "string" ? FACINGS[face] : face ?? (eyes === undefined ? 0 : (typeof eyes === "string" ? LOOKS[eyes] : eyes).x * LOOK.body); };
+  const moves = keysOf(acting, facingAt);
+  const carried = (t: number) => (moves.length === 0 ? 0 : travelled(moves, t, design, turnedAt));
+  const walks = walksOf(acting, step, origin, carried);
   /** Hands are placed last, when it is known where the body ends up. */
   const holds: ((joints: Joints, pose: Pose, hand: Held, side: Side) => Held)[] = [];
   let glasses = 0;
   let pose = rest;
+  /** Where the last beat leaves both hands and the body, to know how far the next one goes. */
+  let left: { left: Point; right: Point; facing: number } = { left: rest.handL, right: rest.handR, facing: 0 };
   let blink = 1;
   const close = (at: number) => {
     blink = Math.min(blink, 1 - Math.max(0, 1 - Math.abs(time - at) / (time < at ? 0.07 : 0.12)));
@@ -349,9 +399,9 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
     if (before && beat.at < before.at) {
       throw new MotionStudioError(`acting must be in time order: ${beat.at}s follows ${before.at}s.`);
     }
-    const duration = finite(beat.duration ?? 0.5, "acting `duration`");
-    if (duration <= 0) throw new MotionStudioError(`acting \`duration\` must be above 0, got ${duration}.`);
-    const ease = resolveEase(beat.ease ?? "settle");
+    const duration = beat.duration === undefined ? null : finite(beat.duration, "acting `duration`");
+    if (duration !== null && duration <= 0) throw new MotionStudioError(`acting \`duration\` must be above 0, got ${duration}.`);
+    const ease = resolveEase(beat.ease ?? "natural");
     if (beat.action) pick<Action>(actions, beat.action, "action");
     if (beat.expression) expression = pick<Partial<Pose>>(expressions, beat.expression, "expression");
     if (beat.gesture) gestured = beat.gesture;
@@ -418,14 +468,37 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
       const shape = (part ? part.shape ?? work?.thing?.hand : undefined) ?? hands[side];
       if (shape) target[side === "left" ? "shapeL" : "shapeR"] = shape;
     }
+    const stood = jointsOf(target, design);
+    const walked = walks.findLast(({ at }) => at <= beat.at)?.to ?? 0;
+    const ends = (side: Side): Point => {
+      const reach = reaches[side];
+      if (!reach) return side === "left" ? target.handL : target.handR;
+      if ("to" in reach) return stood.place(reach.to, side === "left" ? -1 : 1);
+      const { x, y } = onStage(reach, "reach");
+      return { x: x - walked, y };
+    };
+    const arrives = { left: ends("left"), right: ends("right"), facing: body };
+    const far = (side: Side) => Math.hypot(arrives[side].x - left[side].x, arrives[side].y - left[side].y);
+    const turning = Math.abs(arrives.facing - left.facing);
+    const takes = {
+      left: Math.max(handSeconds(far("left")), turning > 0.2 ? turnSeconds(turning) : 0),
+      right: Math.max(handSeconds(far("right")), turning > 0.2 ? turnSeconds(turning) : 0), facing: turnSeconds(turning),
+    };
+    left = arrives;
+    const secondsOf = (key: keyof Pose) => duration ?? (key.startsWith("hand") || key.startsWith("shape") ? (key.endsWith("L") ? takes.left : takes.right) : key === "facing" || key === "sit" ? takes.facing : key === "lean" || key === "bodyX" || key === "bodyY" ? 0.65 : 0.5);
     const weigh = (key: keyof Pose) => {
-      const t = ((time - beat.at - (LAG[key] ?? 0)) * manner.pace) / duration;
+      const t = ((time - beat.at - (LAG[key] ?? 0)) * manner.pace) / secondsOf(key);
       return t >= 1 || (index === 0 && beat.at <= 0) ? 1 : t <= 0 ? 0 : ease(t);
     };
     const reaching = { ...reaches };
     holds.push((joints, now, hand, side) => {
       const t = weigh(side === "left" ? "handL" : "handR");
-      const fixed = (point: Point): Point => ({ x: point.x - now.x, y: point.y - now.y });
+      const fixed = (point: Point): Point => {
+        const p = { x: point.x - now.x, y: point.y - now.y };
+        if (now.spin === 0) return p;
+        const by = turnPoint({ x: p.x - joints.hip.x, y: p.y - joints.hip.y }, -now.spin);
+        return { x: joints.hip.x + by.x, y: joints.hip.y + by.y };
+      };
       const part: Act["main"] | null | undefined = work && (side === work.hand ? work.act.main : work.act.other);
       const reach = reaching[side];
       let next: Omit<Held, "reach"> | null = null;
@@ -467,6 +540,7 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
     pose = { ...pose, [key]: pose[key] + value };
   }
   pose = walkAt(pose, time, walks, stance, step);
+  if (moves.length > 0) pose = moveBody({ ...pose, x: pose.x + carried(time) }, time, moves, design, origin);
 
   // Alive while holding still: breath, a slow shift of weight, glances and blinks.
   const rng = createRandom(seed);
@@ -498,10 +572,11 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
   // A point of the stage stays where it is while the body moves. A place on the body moves along.
   const joints = jointsOf(pose, design);
   const place = (side: Side) => holds.reduce((hand, next) => next(joints, pose, hand, side), FREE);
-  const [left, right] = [place("left"), place("right")];
+  const [l, r] = [place("left"), place("right")];
   pose = {
-    ...pose, reachL: left.reach, targetL: left.at, tiltL: left.tilt, aimL: left.aim, busyL: left.busy,
-    reachR: right.reach, targetR: right.at, tiltR: right.tilt, aimR: right.aim, busyR: right.busy,
+    ...pose, reachL: l.reach, targetL: l.at, tiltL: l.tilt, aimL: l.aim, busyL: l.busy,
+    reachR: r.reach, targetR: r.at, tiltR: r.tilt, aimR: r.aim, busyR: r.busy,
   };
+  if (moves.length > 0) pose = moveHands(pose, time, moves, design, origin);
   return { ...pose, lidL: Math.max(0, pose.lidL * blink), lidR: Math.max(0, pose.lidR * blink), mouthOpen: Math.max(0, pose.mouthOpen), cheek: Math.min(1, Math.max(0, pose.cheek)) };
 };

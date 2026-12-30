@@ -28,10 +28,12 @@ moment, the end of each camera move, the middle of each transition, and the last
 5. **Sync:** does each picture arrive with its word? Compare a still at the time of the word.
 6. **Truth:** are numbers, names, directions and labels right, and do they match the narration?
 7. **Continuity:** do characters, colours and places match from scene to scene?
-8. **Movement:** do stills 0.1 seconds apart show sliding feet, things that pass through each other, or cloth that crawls?
-9. **Life:** does a picture stand still for more than about 3 seconds without meaning to?
-10. **Sameness:** does the sheet look like one picture repeated? Change the shots.
-11. **Ending:** does it end on something, and can the last words finish?
+8. **Bodies:** on the `poses` pages, does every arm begin at a shoulder and bend like an arm? Is every hand where it can do what it does? Is each thing held by somebody, or lying on something? Does nothing go through a body?
+   On the `moves` pages, frame after frame: does the arm go through every place between, with its elbow, and do the fingers open and close bit by bit? "Moves too fast to follow" and "something floats at a hand" are always faults: fix them before the user sees anything
+9. **Movement:** do stills 0.1 seconds apart show sliding feet, things that pass through each other, or cloth that crawls?
+10. **Life:** does a picture stand still for more than about 3 seconds without meaning to?
+11. **Sameness:** does the sheet look like one picture repeated? Change the shots.
+12. **Ending:** does it end on something, and can the last words finish?
 
 Write down what is wrong, worst first, and fix it. Then look again at what you changed **and** at the scenes next to it.
 
@@ -49,6 +51,9 @@ Write down what is wrong, worst first, and fix it. Then look again at what you c
 | Sound is cut off where a scene ends | Move it to the `sounds` of that scene in `video.ts` |
 | Sound covers the voice, hurts, or cannot be heard | Multiply its `volume` by the number it gives, or leave it out |
 | Nothing is rendered yet | Not a fault. Tell the user the time and the faster ways, ask, then run the line they chose |
+| A hand closes round nothing | Give it the thing with `holding`, or use `relaxed`. Right only if it holds on to something fixed, such as a lid: look whether they meet |
+| An arm sticks out behind the own back | Reach to the side the body is turned to, or turn the body |
+| A hand does not get to its place | Stand closer, lean, or move the place |
 | Most effects are general ones | Ask for each what the thing in the picture is made of. Take its real sound, or leave it out: "Sound effects" in audio-guidelines |
 | Almost nothing can be seen | Fill the picture, or cut earlier. Smoke, water or a fade often covers everything for too long. Fine for white or dust that you planned over a cut: look at it, and tell the user |
 | A shader did not compile | The line after `>` is the fault. Without this message the shape would only be missing |

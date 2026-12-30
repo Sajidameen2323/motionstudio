@@ -1,4 +1,4 @@
-import { bendLeg, limbsOf } from "../limbs";
+import { bendLeg, farArmInFront, limbsOf } from "../limbs";
 import { paintOf } from "../paint";
 import { ClothPatterns, type RigProps } from "../rig";
 import { AwayRig } from "./away";
@@ -16,7 +16,8 @@ export const NaturalRig = ({ design, pose, hair, outline, id, holding, trail, ti
   const ink = paintOf(colors.ink, outline * LINE, 2.5);
   const line = paintOf(colors.ink, (outline * LINE) / proportions.head, 3.4);
   if (Math.abs(pose.facing) > 1) return <AwayRig {...{ design, pose, hair, id, holding, time, ink, line }} {...(trail ? { trail } : {})} />;
-  const { joints: { body, hip, yaw, neck, headTilt }, arms: placed, legs: found } = limbsOf(pose, design);
+  const { joints, arms: placed, legs: found } = limbsOf(pose, design);
+  const { body, hip, yaw, neck, headTilt } = joints;
   const camo = `${id}-camo`;
   const trunk = trunkOf(design, yaw);
   const legs = found.map((leg) => ({ ...leg, ...bendLeg({ ...leg, design }) }));
@@ -31,6 +32,7 @@ export const NaturalRig = ({ design, pose, hair, outline, id, holding, trail, ti
   const isFar = (side: number) => turned && Math.sign(yaw) === side;
   /** Hanging down, so that a cloth over the shoulder falls in front of it. */
   const hangs = ({ shoulder, hand, side }: (typeof limbs)[number]) => hand.y > shoulder.y + body.reach * 0.9 && side * (hand.x - shoulder.x) > -30;
+  const beforeChest = ({ hand, holding: thing }: (typeof limbs)[number]) => farArmInFront(hand, joints, pose.sit, Boolean(thing));
   const draped = outfit.pattern === "shawl" || outfit.pattern === "sari" || outfit.drape !== undefined;
   const inBody = `rotate(${pose.lean} ${hip.x} ${hip.y}) translate(${hip.x} ${hip.y})`;
   const inHead = `translate(${neck.x} ${neck.y}) rotate(${headTilt}) scale(${proportions.head}) translate(0 ${-4 - 124 * proportions.headHeight})`;
@@ -50,18 +52,21 @@ export const NaturalRig = ({ design, pose, hair, outline, id, holding, trail, ti
       {ordered.map((leg, i) => <NaturalLeg key={leg.side} {...leg} far={i === 0 && turned} design={design} paint={ink} />)}
       <g transform={inBody}><Skin trunk={trunk} design={design} paint={ink} id={id} turn={pose.turn + pose.facing} /></g>
       {outfit.bottom === "gown" ? skirt(outfit.pattern === "sari" ? "sari" : "gown", 0.93, colors.bottom, colors.border ?? GOLD) : outfit.bottom === "skirt" ? skirt("short", 0.5, colors.bottom, colors.bottom)
-        : <Seat legs={legs} design={design} paint={ink} shift={trunk.mid(10)} half={trunk.half(10) + (outfit.bottom === "dhoti" ? 4 : 1)} front={Math.sin(yaw)} lean={pose.lean} />}
+        : <Seat legs={legs} design={design} paint={ink} shift={trunk.mid(10)} half={trunk.half(10) + (outfit.bottom === "dhoti" ? 4 : 1)} front={Math.sin(yaw)} lean={pose.lean} moving={pose.moving} />}
       {long ? skirt("coat", 0.5, colors.top, GOLD) : null}
       <g transform={inBody}><Top trunk={trunk} design={design} paint={ink} id={`${id}-b`} camo={camo} turn={pose.turn} />{outfit.straps ? <Straps trunk={trunk} design={design} paint={ink} /> : null}</g>
       {bagHidden(trunk) ? null : bag}
-      {/* A hand that does something on the far side is in front of the body, but its shoulder is not. */}
-      {limbs.filter(({ side, tucked }) => isFar(side) && !tucked).map((one) => arm(one, "over"))}
+      {/* A far hand at the own chest is in front of the body, but its shoulder is not. */}
+      {limbs.filter((one) => isFar(one.side) && !one.tucked && beforeChest(one)).map((one) => arm(one, one.side > 0 ? "over" : "joined"))}
       {limbs.filter(({ side }) => !isFar(side)).map((one) => arm(one, "joined"))}
       <g transform={inBody}>
         {outfit.chain ? <Chain trunk={trunk} design={design} paint={ink} /> : null}
         {draped ? <Drape trunk={trunk} design={design} paint={ink} id={id} /> : null}
         {outfit.sash ? <Sash trunk={trunk} design={design} paint={ink} id={id} /> : null}
       </g>
+      {/* Its hand in front of the chest is in front of the cloth there too, or it would vanish under it with what it holds. */}
+      {/* The cloth hangs over the right shoulder. The left one is bare, so that arm is in front of it from the top. */}
+      {draped ? limbs.filter((one) => isFar(one.side) && !one.tucked && beforeChest(one)).map((one) => arm(one, one.side > 0 ? "over" : "joined")) : null}
       <g transform={inHead}><NaturalHead {...head} /></g>
       {limbs.filter((one) => !isFar(one.side) && (one.side < 0 || !hangs(one))).map((one) => arm(one, one.side > 0 && draped ? "over" : "joined"))}
     </g>

@@ -175,8 +175,11 @@ Write something new only if the engine cannot do it, and keep it in the project'
 
 Read [rendering-guide.md](references/rendering-guide.md). Run `check <name>`, then `preview <name>`. Open the
 contact sheets it names **and look at them**. Begin with `still <name> --at 0,0.5,1,2,3`: would you stop for this, without sound? Then look at full-size stills of every moment that matters. The automatic
-checks find empty, faint, frozen and silent parts, sounds that are too loud, too quiet or cut off. Look at the biggest moment three times a second. `preview` also lists people who are in the same place or reach into each other, and hands that lie on the own face: look at each, and fix it unless it is meant. Somebody who stands in front and hides somebody else is natural, and is not listed. They cannot see a covered face or a weak joke. Fix and repeat until you
-would not change anything.
+checks find empty, faint, frozen and silent parts, sounds that are too loud, too quiet or cut off. Look at the biggest moment three times a second. `preview` also lists people who are in the same place or reach into each other, and hands that lie on the own face: look at each, and fix it unless it is meant. Somebody who stands in front and hides somebody else is natural, and is not listed. They cannot see a covered face or a weak joke.
+
+**With characters, open every page of `poses-1.png`, `poses-2.png` and so on, and of `moves-1.png`,** which `preview` names. `poses` shows each new pose large, `moves` the fastest movements frame after frame. The contact sheets are far too small for this: an arm on backwards and a cloth that floats before a
+chest look fine there. Ask of every picture: *could a person stand like this? What moves this thing?* List what is wrong with its time, fix it, and preview those scenes again. **Do not show the user a preview while a pose is wrong or a warning about a body is
+unexplained.** Fix and repeat until you would not change anything.
 
 ### 8. Say how long it takes, then render and deliver
 
@@ -224,6 +227,7 @@ These hold in every video. Sound is planned with the story, in the storyboard: w
 - Frame 0 is already worth looking at, and the first words raise a question that the video really answers.
 - At every moment there is a reason to stay: something unknown, something at risk, or something about to happen.
 - The payoff is the best picture and the best sound of the video, and it is larger than the promise.
+- Nothing moves by itself. A pot tips because a hand tips it, and a cloth hangs from the fingers that took it.
 - Whatever a hand uses is gripped, and meets its place exactly: cup rim on the lips, spout over the cup, finger on the key.
   Use `doing` for this, never a guessed hand position, and look at a still of each contact before you go on.
 - People on screen behave like people: weight on the feet, a cause before each move, no two in the same rhythm.
@@ -231,6 +235,7 @@ These hold in every video. Sound is planned with the story, in the storyboard: w
 - The film ends. Its last scene answers the opening, and the music comes to rest.
 - One idea per scene, and something on screen changes with each sentence.
 - The picture shows what the voice says. Text on screen is a few words, never the narration again.
+- An action of the whole body (kick, throw, fall, jump, push, dance) is a `move` made from its extremes, never a `gesture`, and never "not supported". See "Any action" in [character-animation.md](references/character-animation.md).
 - Every move has a cause. If you cannot say why something moves, keep it still.
 - Vary shot size and layout between scenes. The same centred layout three times in a row is a slide show.
 - Hold still after a punchline or an important number.

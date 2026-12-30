@@ -4,7 +4,7 @@ import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
 import { analyseFrames, type Finding } from "./analyse.ts";
 import { balanceFindings, type Closest } from "./balance.ts";
 import type { Effect } from "./ends.ts";
-import { contactSheets, grayFrames, measureLoudness, probe, type Loudness, type MediaInfo } from "./media.ts";
+import { contactSheets, grayFrames, poseSheets, measureLoudness, probe, type Loudness, type MediaInfo } from "./media.ts";
 import { segmentsIn, type Range, type Segment } from "./plan.ts";
 
 /** Written beside every render, so a file can be inspected later without rebuilding its project. */
@@ -17,6 +17,9 @@ export interface RenderRecord {
   effects?: Effect[];
   soundEnds?: Finding[];
   staging?: Finding[];
+  poses?: number[];
+  /** Frames in a row of the fastest movements. */
+  moves?: number[];
 }
 
 export const compareToPlan = (
@@ -81,6 +84,9 @@ export interface InspectionReport {
   loudness: Loudness | null;
   findings: Finding[];
   sheets: string[];
+  /** Large pictures of every new pose of a character. */
+  poses: string[];
+  moves: string[];
 }
 
 export const inspectVideo = async (
@@ -104,7 +110,9 @@ export const inspectVideo = async (
   );
   const offset = record ? record.range.from / record.plan.fps : 0;
   const sheets = await contactSheets(file, info, segments, directory, offset);
-  const report = { file, info, loudness, findings, sheets };
+  const poses = await poseSheets(file, info, (record?.poses ?? []).map((frame) => frame - (record?.range.from ?? 0)).filter((frame) => frame >= 0 && frame < info.frames), directory, offset);
+  const moves = await poseSheets(file, info, (record?.moves ?? []).map((frame) => frame - (record?.range.from ?? 0)).filter((frame) => frame >= 0 && frame < info.frames), directory, offset, "moves");
+  const report = { file, info, loudness, findings, sheets, poses, moves };
   writeFileSync(path.join(directory, "report.json"), JSON.stringify(report, null, 2));
   return report;
 };

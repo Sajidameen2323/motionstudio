@@ -161,6 +161,10 @@ const inspect = async (file: string, record?: RenderRecord) => {
   if (effects.length > 0) console.log(`  Effects against the voice at their loudest, in dB: ${effects.map(({ name, at, above }) => `${name} at ${at.toFixed(1)}s ${(above ?? 0) > 0 ? "+" : ""}${(above ?? 0).toFixed(0)}`).join(", ")}`);
   if (report(result.findings) === 0) console.log("  No faults detected.");
   for (const sheet of result.sheets) console.log(`  Look at: ${show(sheet)}`);
+  if (result.poses.length > 0) console.log("  Every pose, large. Look at each hand and elbow, and at what they touch, before anybody sees the video:");
+  for (const sheet of result.poses) console.log(`    ${show(sheet)}`);
+  if (result.moves.length > 0) console.log("  The fastest movements, frame after frame. The arm has to flow from one to the next, with no jump and no broken elbow:");
+  for (const sheet of result.moves) console.log(`    ${show(sheet)}`);
 };
 
 const qualityFor = (directory: string) => qualityOf(values.quality ?? readSettings(directory).quality ?? DEFAULT_QUALITY);
@@ -290,7 +294,7 @@ const renderCommand = async (id: string | undefined, kind: "preview" | "final") 
         `concurrency ${stats.concurrency}, memory +${stats.memoryGb.toFixed(1)} GB`,
     );
     if (promised !== null && promised > ASK_ABOVE) console.log(`  Took ${(stats.seconds / 60).toFixed(1)} minutes. Expected: ${spokenTime(promised)}.`);
-    const record: RenderRecord = { plan, range, scale, balance: stats.balance, effects: stats.effects, soundEnds: stats.soundEnds, staging: stats.staging };
+    const record: RenderRecord = { plan, range, scale, balance: stats.balance, effects: stats.effects, soundEnds: stats.soundEnds, staging: stats.staging, poses: stats.poses, moves: stats.moves };
     writeFileSync(recordFile(output), JSON.stringify(record, null, 2));
     return { output, record, whole: kind === "final" && !partial };
   });

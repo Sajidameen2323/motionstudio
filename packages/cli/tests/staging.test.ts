@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Standing } from "../../engine/src/characters/staging.tsx";
-import { clashOf, stagingFindings } from "../src/staging.ts";
+import { clashOf, moveFrames, poseFrames, stagingFindings } from "../src/staging.ts";
 
 type Point = { x: number; y: number };
 /** Somebody whose arms hang, on the ground at 1000. */
@@ -41,6 +41,38 @@ describe("stagingFindings", () => {
     const found = stagingFindings(during(60, both), plan);
     expect(found).toHaveLength(1);
     expect(found[0]?.message).toMatch(/^A and b stand inside each other from 0\.0s to 2\.0s \(court\)/);
+  });
+  it("finds a hand closed round nothing, an arm behind the own back and one that is too short", () => {
+    const one = (change: object, y = 640, way = -1) => [person("guru", 300, { way, arms: [{ ...arm(true, { x: 340, y: 690 }, { x: 420, y: 700 }, { x: 440, y }), ...change }] })];
+    const said = (people: Standing[]) => stagingFindings(during(30, people), plan).map(({ message }) => message).join();
+    expect(said(one({ empty: true }))).toMatch(/closes round nothing.*holding/);
+    expect(said(one({}))).toMatch(/behind their own back/);
+    expect(said(one({ short: 40 }))).toMatch(/too short/);
+    // Pointing backwards is meant, an arm that hangs may swing back, and in front of the body is right.
+    for (const fine of [one({ pointing: true }), one({}, 880), one({}, 640, 1), one({}, 640, 0)]) expect(said(fine)).toBe("");
+  });
+  it("finds a hand without its arm, and a leg that is too short", () => {
+    const [left, right] = person("a", 300).arms;
+    if (!left || !right) throw new Error("no arms");
+    const says = (change: Partial<Standing>) => stagingFindings(during(60, [person("a", 300, change)]), plan).map(({ message }) => message).join();
+    expect(says({ arms: [{ ...left, cut: true }, right] })).toMatch(/without its arm.*forearm/);
+    expect(says({ legs: [{ points: [], short: 40 }, { points: [], short: 0 }] })).toMatch(/foot of a does not get.*closer/);
+    expect(says({ legs: [{ points: [], short: 5 }, { points: [], short: 0 }] })).toBe("");
+  });
+  it("finds an arm that jumps, even for one frame, and a thing that floats at a hand", () => {
+    const calm = during(60, [person("a", 300)]);
+    const jump = calm.map((it, i) => (i === 4 ? { ...it, step: 120 } : { ...it, step: 10 }));
+    expect(stagingFindings(calm, plan)).toEqual([]);
+    expect(stagingFindings(jump, plan).map(({ message }) => message).join()).toMatch(/moves too fast to follow.*duration/);
+    expect(moveFrames(jump, 30)).toHaveLength(6);
+    const loose = person("a", 300, { arms: [{ ...arm(false, { x: 340, y: 690 }, { x: 350, y: 800 }, { x: 350, y: 880 }), loose: true }] });
+    expect(stagingFindings(during(60, [loose]), plan).map(({ message }) => message).join()).toMatch(/floats.*palm/);
+  });
+  it("chooses one frame for every new pose, once it stands", () => {
+    const acts = during(120, [person("a", 300)]).map((it) => ({ ...it, since: it.frame < 60 ? 0 : 2 }));
+    expect(poseFrames(acts, 30)).toEqual([21, 81]);
+    expect(poseFrames([...acts, ...acts.map((it) => ({ ...it, key: "b" }))], 30)).toEqual([21, 81]);
+    expect(poseFrames(during(30, [person("old", 300)]), 30)).toEqual([]);
   });
   it("finds a gesture in the own face, but not a hand that was sent there", () => {
     const hand = (led: boolean) => [person("king", 300, { arms: [arm(led, { x: 220, y: 690 }, { x: 180, y: 700 }, { x: 290, y: 540 })] })];

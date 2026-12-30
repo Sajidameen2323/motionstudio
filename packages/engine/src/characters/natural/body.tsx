@@ -297,10 +297,24 @@ export const Skirt = ({ legs, design, paint, id, length, color, trim, kind, yaw,
   const flare = (kind === "coat" ? 46 : kind === "short" ? 50 : 38) * (0.35 + 0.65 * p.bodyWidth);
   const [left, right] = [Math.min(along(a) - flare, hip.x - waist * (kind === "coat" ? 1.1 : 0.94)), Math.max(along(b) + flare, hip.x + waist * (kind === "coat" ? 1.1 : 0.94))];
   const [kneeL, kneeR] = [Math.min(mix(hip.x - waist, left, 0.5) - 4, Math.min(a.knee.x, b.knee.x) - 36 * p.limbs), Math.max(mix(hip.x + waist, right, 0.5) + 4, Math.max(a.knee.x, b.knee.x) + 36 * p.limbs)];
+  /** One side of the cloth. Over a raised thigh it lies on it as far as the knee and hangs down from there, as long as it is. */
+  const edge = (way: -1 | 1, t: number): P => {
+    const leg = way * (a.knee.x - b.knee.x) > 0 ? a : b;
+    const thigh = Math.hypot(leg.knee.x - leg.hip.x, leg.knee.y - leg.hip.y);
+    const raised = way * (leg.knee.x - leg.hip.x) > 0 ? within((0.8 - (leg.knee.y - leg.hip.y) / Math.max(1, thigh)) / 0.45) : 0;
+    const [knee, hem] = [way < 0 ? kneeL : kneeR, way < 0 ? left : right];
+    const bend: P = [mix(knee, leg.knee.x + way * 34 * p.limbs, raised), mix(mix(top, low, 0.55), leg.knee.y - 6, raised)];
+    const end: P = [mix(hem, leg.knee.x + way * 26, raised), mix(low, Math.min(low, leg.knee.y + Math.max(34, low - hip.y - thigh)), raised)];
+    if (t >= 0.55) return mixP(bend, end, (t - 0.55) / 0.45);
+    const on = mixP([hip.x + way * waist, top], bend, t / 0.55);
+    // The thigh is as thick as it is, whichever way it points.
+    const [ox, oy] = [(way * (leg.knee.y - leg.hip.y)) / Math.max(1, thigh), (-way * (leg.knee.x - leg.hip.x)) / Math.max(1, thigh)];
+    const thick = 42 * p.limbs * Math.sin((Math.PI * t) / 0.55) * (way * (leg.knee.x - leg.hip.x) > 0 ? within((0.97 - (leg.knee.y - leg.hip.y) / Math.max(1, thigh)) / 0.2) : 0);
+    return [on[0] + ox * thick, on[1] + oy * thick];
+  };
   const at = (s: number, t: number): P => { // s from -1 to 1 across, t from the waist to the hem
-    const l = t < 0.55 ? mix(hip.x - waist, kneeL, t / 0.55) : mix(kneeL, left, (t - 0.55) / 0.45);
-    const r = t < 0.55 ? mix(hip.x + waist, kneeR, t / 0.55) : mix(kneeR, right, (t - 0.55) / 0.45);
-    return [mix(l, r, (s + 1) / 2), mix(top, low, t) + 11 * (1 - s * s) * t];
+    const [l, r] = [edge(-1, t), edge(1, t)];
+    return [mix(l[0], r[0], (s + 1) / 2), mix(l[1], r[1], (s + 1) / 2) + 11 * (1 - s * s) * t];
   };
   const line = (s: number, from = 0, to = 1) => steps(from, to, 5).map((t) => at(s, t));
   const across = (t: number) => steps(-1, 1, 9).map((s) => at(s, t));

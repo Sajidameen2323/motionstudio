@@ -12,7 +12,7 @@ import {
 } from "@remotion/renderer";
 import type { HeardSound } from "../../engine/src/audio/heard.tsx";
 import type { Standing } from "../../engine/src/characters/staging.tsx";
-import { stagingFindings } from "./staging.ts";
+import { moveFrames, poseFrames, stagingFindings } from "./staging.ts";
 import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
 import { measureBalance, Recording, settleMusic, type Closest } from "./balance.ts";
 import { measureEnds, type Effect } from "./ends.ts";
@@ -86,6 +86,10 @@ export interface RenderStats {
   soundEnds: Finding[];
   /** People who stand or reach into each other. */
   staging: Finding[];
+  /** Frames in which a character has taken a new pose. */
+  poses: number[];
+  /** Frames in a row of the fastest movements. */
+  moves: number[];
 }
 
 export interface EstimateRequest {
@@ -414,6 +418,8 @@ const open = async (directory: string) => {
           effects,
           soundEnds: [...findings, ...heldFindings(held)],
           staging: stagingFindings(standing, settled),
+          poses: poseFrames(standing, composition.fps),
+          moves: moveFrames(standing, composition.fps),
         };
       },
     };

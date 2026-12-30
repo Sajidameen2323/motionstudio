@@ -2,9 +2,9 @@ export interface Point { x: number; y: number }
 /**
  * "hold" wraps the fingers round something as thick as a cup. "grip" closes them round an upright
  * handle or a pole. "carry" hangs something from a bar, such as a kettle or a bag. "pinch" takes something small between thumb and
- * finger: a nut, a coin, a pen, a cord. "relaxed" also lies on a thing or on the body.
+ * finger: a nut, a coin, a pen, a cord. "palm" is flat and turned up, for what stands on it: draw that with its foot at 0. "relaxed" also lies on a thing or on the body.
  */
-export type HandShape = "relaxed" | "open" | "fist" | "point" | "thumb" | "peace" | "hold" | "grip" | "carry" | "pinch";
+export type HandShape = "relaxed" | "open" | "fist" | "point" | "thumb" | "peace" | "hold" | "grip" | "carry" | "pinch" | "palm";
 
 /** -1 is left, 1 is right, and between them a thing is being turned round. "free" follows the forearm. */
 export type Aim = "free" | number;
@@ -60,8 +60,24 @@ export interface Pose {
   sit: number;
   /** Feet turned to walk left (-1) or right (1). 0 is facing the viewer. */
   heading: number;
+  /** Degrees that the whole body is turned over around its hips, clockwise. Set by `move`. */
+  spin: number;
+  /** How much of the body a `move` leads, 0 to 1. */
+  moving: number;
   /** Where glasses sit: 0 on the nose, 1 pushed up on the head, below 0 slid down to look over them. */
   glasses: number;
+  /** What only the moments around this one can tell. Set by `performanceAt`. */
+  armL?: ArmFlow; armR?: ArmFlow;
+}
+
+/** Keeps an arm fluent where the drawing alone would jump: when the body turns, the elbow changes sides or the fingers change shape. */
+export interface ArmFlow {
+  /** How far the turned body moves a gesture from where it is seen from the front. */
+  shift: Point;
+  /** How far the elbow stands off the middle between shoulder and wrist. A place and not an angle: close to the shoulder an angle spins round. */
+  bend: Point;
+  /** How much of each shape the hand has. Together 1. */
+  shapes: Partial<Record<HandShape, number>>;
 }
 
 export const neutral: Pose = {
@@ -70,7 +86,7 @@ export const neutral: Pose = {
   mouthShift: 0, teeth: 0, tongue: 0.5,
   handL: { x: -158, y: -114 }, handR: { x: 158, y: -114 }, shapeL: "relaxed", shapeR: "relaxed",
   reachL: 0, reachR: 0, targetL: { x: -158, y: -114 }, targetR: { x: 158, y: -114 }, tiltL: 0, tiltR: 0, aimL: "free", aimR: "free", busyL: 0, busyR: 0, flow: 0,
-  footL: { x: -62, y: 0 }, footR: { x: 62, y: 0 }, sit: 0, heading: 0, glasses: 0,
+  footL: { x: -62, y: 0 }, footR: { x: 62, y: 0 }, sit: 0, heading: 0, spin: 0, moving: 0, glasses: 0,
 };
 
 /**
@@ -157,14 +173,16 @@ export const swingPoint = (a: Point, b: Point, t: number): Point => {
   const [dx, dy] = [b.x - a.x, b.y - a.y];
   const bow = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * 0.16;
   // Away from the body, whichever side the hand is on.
-  const out = Math.sign((a.x + b.x) * dy) || 1;
+  // Not a plain sign: `a` may still be moving, and the curve must not flip over on the way.
+  const soft = (value: number) => Math.max(-1, Math.min(1, value / 90));
+  const out = soft(a.x + b.x) * soft(dy);
   return { x: straight.x + out * dy * bow, y: straight.y - out * dx * bow };
 };
 
 /** Blend two poses. `weight` may differ per control, so parts can move one after another. */
 export const blendPose = (a: Pose, b: Pose, weight: (key: keyof Pose) => number): Pose => {
   const result: Record<string, unknown> = {};
-  for (const key of Object.keys(a) as (keyof Pose)[]) {
+  for (const key of Object.keys(a) as Exclude<keyof Pose, "armL" | "armR">[]) {
     const [from, to, t] = [a[key], b[key], weight(key)];
     if (typeof from === "number" && typeof to === "number") result[key] = mix(from, to, t);
     else if (typeof from === "object" && typeof to === "object") result[key] = (key === "handL" || key === "handR" || key === "targetL" || key === "targetR" ? swingPoint : mixPoint)(from, to, t);

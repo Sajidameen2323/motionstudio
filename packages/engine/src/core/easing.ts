@@ -20,10 +20,22 @@ export const springEase = (oscillations: number, damping = 7): EasingFunction =>
 };
 
 /**
+ * How an arm gets somewhere: no jolt at the start or the end, and a speed that rises and falls like a bell, a little sooner than halfway.
+ * It is the curve of least jerk that people's hands really follow, with more time to slow down.
+ */
+const natural: EasingFunction = (t) => {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const u = t ** 0.86;
+  return u ** 3 * (10 - 15 * u + 6 * u * u);
+};
+
+/**
  * Named easing curves. Pick by intent, not by shape:
  * - `linear`: constant speed. Only for continuous motion such as rotation or scrolling.
  * - `enter`: arrives fast, settles gently. Things coming into view.
  * - `exit`: leaves slowly, accelerates away. Things going out of view.
+ * - `natural`: how a living body moves. Hands, heads and people. The default for `acting`.
  * - `move`: eases at both ends. Travelling between two visible places.
  * - `glide`: long, soft version of `move`. Camera and documentary motion.
  * - `snap`: almost instant travel then a long settle. Comedy and punchy type.
@@ -38,6 +50,7 @@ export const springEase = (oscillations: number, damping = 7): EasingFunction =>
  */
 export const eases = {
   linear: (t: number) => t,
+  natural,
   enter: Easing.bezier(0.16, 1, 0.3, 1),
   exit: Easing.bezier(0.7, 0, 0.84, 0),
   move: Easing.bezier(0.65, 0, 0.35, 1),

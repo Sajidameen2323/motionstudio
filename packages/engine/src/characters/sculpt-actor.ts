@@ -46,7 +46,7 @@ export interface HandState {
   holds: boolean;
 }
 
-const LONG = { hold: true, grip: true, carry: true, pinch: true } as const;
+const LONG = { hold: true, grip: true, carry: true, pinch: true, palm: true } as const;
 export const closes = (shape: Pose["shapeL"]): shape is keyof typeof LONG => Object.hasOwn(LONG, shape);
 
 /** Moves the points of a straight limb, 100 long, onto a curve in space. */
@@ -384,9 +384,9 @@ export class SculptedActor {
     this.arms.forEach((limb, i) => {
       const [arm, state] = [arms[i], hands[i]];
       if (!arm || !state) return;
-      const { side, shoulder, hand, exact, tucked } = arm;
+      const { side, shoulder, hand, exact, tucked, bend: elbow } = arm;
       const [shape, tilt, aim] = side < 0 ? [pose.shapeL, pose.tiltL, pose.aimL] : [pose.shapeR, pose.tiltR, pose.aimR];
-      const { control, end, aside } = bendArm({ shoulder, hand, side, reach: body.reach, yaw, exact, design });
+      const { control, end, aside } = bendArm({ shoulder, hand, side, reach: body.reach, yaw, exact, design, ...(elbow === undefined ? {} : { bend: elbow }) });
       const depth = -side * body.shoulderX * ahead;
       /** 1 for the arm on the side of the viewer once the body is turned. All of it passes outside the body. */
       const beside = within(-side * ahead * 2.5);

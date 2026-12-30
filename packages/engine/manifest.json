@@ -2476,6 +2476,12 @@
           "description": "Plays once on top of everything else."
         },
         {
+          "name": "move",
+          "type": "Move | readonly Move[] | null | undefined",
+          "required": false,
+          "description": "Any action of the whole body, from its extremes: a kick is where the foot hits, a throw where the hand lets go. Wind-up, arcs, balance, knees, landing and\nswing-out are worked out. Goes back to the acting by itself, unless its last extreme has `stay`; null ends that."
+        },
+        {
           "name": "walkTo",
           "type": "number | undefined",
           "required": false,
@@ -2497,13 +2503,93 @@
           "name": "duration",
           "type": "number | undefined",
           "required": false,
-          "description": "Seconds to reach the new pose. Default 0.5, with a soft settle."
+          "description": "Seconds to reach the new pose. Left out, every part takes the time it needs: a hand that goes far takes longer than one that goes near."
         },
         {
           "name": "ease",
           "type": "Ease | undefined",
           "required": false,
-          "description": "Default \"settle\"."
+          "description": "Default \"natural\"."
+        }
+      ]
+    },
+    {
+      "name": "BodyMove",
+      "kind": "type",
+      "system": "characters",
+      "description": "One extreme of a movement: the picture that has to be hit. The way there, the weight and what the rest of the body does are worked out.\nWhat a later one leaves out stays as it was, and null lets go of it.",
+      "fields": [
+        {
+          "name": "hands",
+          "type": "{ left?: Spot | null | undefined; right?: Spot | null | undefined; } | undefined",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "feet",
+          "type": "{ left?: Spot | null | undefined; right?: Spot | null | undefined; } | undefined",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "lean",
+          "type": "number | null | undefined",
+          "required": false,
+          "description": "Degrees that the trunk leans ahead. Left out, it balances the legs."
+        },
+        {
+          "name": "crouch",
+          "type": "number | null | undefined",
+          "required": false,
+          "description": "0 stands, 1 is a deep squat."
+        },
+        {
+          "name": "shift",
+          "type": "number | null | undefined",
+          "required": false,
+          "description": "Leg lengths that the hips are pushed ahead of the feet. Left out, they stay above the foot that carries."
+        },
+        {
+          "name": "lift",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Leaves the ground: how high, in leg lengths. The take-off, the time in the air and the landing follow from it."
+        },
+        {
+          "name": "spin",
+          "type": "number | null | undefined",
+          "required": false,
+          "description": "Degrees that the whole body is turned over, forwards. 90 lies on the belly, -90 on the back, 360 is a somersault. It always rests on the ground."
+        },
+        {
+          "name": "travel",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Leg lengths that the body travels ahead on the way here, with steps, or by itself in the air. It stays there."
+        },
+        {
+          "name": "force",
+          "type": "number | undefined",
+          "required": false,
+          "description": "0 is calm, 1 a strike with full force: it is wound up, whips through and swings out."
+        },
+        {
+          "name": "seconds",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds on the way here. Left out, as long as the way needs."
+        },
+        {
+          "name": "hold",
+          "type": "number | undefined",
+          "required": false,
+          "description": "Seconds that it is held."
+        },
+        {
+          "name": "stay",
+          "type": "boolean | undefined",
+          "required": false,
+          "description": "For the last one: stay like this, until a beat with `move: null` or another move."
         }
       ]
     },
@@ -2513,6 +2599,13 @@
       "system": "characters",
       "description": "A place on the character's own body, so a hand finds it whatever the pose. \"ear\" is the one on the side of the hand.",
       "signature": "\"mouth\" | \"chin\" | \"forehead\" | \"ear\" | \"chest\" | \"belly\""
+    },
+    {
+      "name": "BodySpot",
+      "kind": "type",
+      "system": "characters",
+      "description": "Where a hand or a foot goes. Either a point of the stage in pixels, to touch something there, or a place from the own body, which fits every\ncharacter: `ahead` is the way the body is turned (seen from the front: outwards, to the side of that limb), `up` is upwards.\nFor a hand both start at the shoulder and 1 is the length of the arm. For a foot they start on the ground below the hips, 1 ahead is the length of the leg, 1 up the height of the hips.",
+      "signature": "Point | { ahead: number; up: number; }"
     },
     {
       "name": "Character",
@@ -2598,7 +2691,7 @@
         },
         {
           "name": "build",
-          "type": "\"classic\" | \"natural\" | undefined",
+          "type": "\"natural\" | \"classic\" | undefined",
           "required": false,
           "description": "Changing a classic character to \"natural\" also gives it a smaller head and longer limbs."
         },
@@ -2672,7 +2765,7 @@
         },
         {
           "name": "build",
-          "type": "\"classic\" | \"natural\" | undefined",
+          "type": "\"natural\" | \"classic\" | undefined",
           "required": false,
           "description": "How the body is drawn. \"natural\" has elbows and knees, hands with four fingers, a neck, and finer lines. \"classic\" is rounder: soft bent tubes,\nmitten hands and a large head, and the one that Blender can sculpt. Default \"classic\", so that characters made before stay as they were."
         },
@@ -3107,8 +3200,16 @@
       "name": "HandShape",
       "kind": "type",
       "system": "characters",
-      "description": "\"hold\" wraps the fingers round something as thick as a cup. \"grip\" closes them round an upright\nhandle or a pole. \"carry\" hangs something from a bar, such as a kettle or a bag. \"pinch\" takes something small between thumb and\nfinger: a nut, a coin, a pen, a cord. \"relaxed\" also lies on a thing or on the body.",
-      "signature": "\"hold\" | \"relaxed\" | \"open\" | \"fist\" | \"point\" | \"thumb\" | \"peace\" | \"grip\" | \"carry\" | \"pinch\""
+      "description": "\"hold\" wraps the fingers round something as thick as a cup. \"grip\" closes them round an upright\nhandle or a pole. \"carry\" hangs something from a bar, such as a kettle or a bag. \"pinch\" takes something small between thumb and\nfinger: a nut, a coin, a pen, a cord. \"palm\" is flat and turned up, for what stands on it: draw that with its foot at 0. \"relaxed\" also lies on a thing or on the body.",
+      "signature": "\"hold\" | \"relaxed\" | \"open\" | \"fist\" | \"point\" | \"thumb\" | \"peace\" | \"grip\" | \"carry\" | \"pinch\" | \"palm\""
+    },
+    {
+      "name": "hitAt",
+      "kind": "function",
+      "system": "characters",
+      "description": "Seconds of the scene at which every extreme of the moves is reached, in order: when the foot meets the ball or the fist lands. Start there what answers it: the ball, the sound, the other person.",
+      "signature": "(acting: readonly { at: number; move?: Move | readonly Move[] | null | undefined; }[]): number[]",
+      "example": "const [kicked = 0] = hitAt(acting); const ball = time < kicked ? 0 : (time - kicked) * 900;"
     },
     {
       "name": "Landmarks",
@@ -3707,10 +3808,34 @@
           "description": "Feet turned to walk left (-1) or right (1). 0 is facing the viewer."
         },
         {
+          "name": "spin",
+          "type": "number",
+          "required": true,
+          "description": "Degrees that the whole body is turned over around its hips, clockwise. Set by `move`."
+        },
+        {
+          "name": "moving",
+          "type": "number",
+          "required": true,
+          "description": "How much of the body a `move` leads, 0 to 1."
+        },
+        {
           "name": "glasses",
           "type": "number",
           "required": true,
           "description": "Where glasses sit: 0 on the nose, 1 pushed up on the head, below 0 slid down to look over them."
+        },
+        {
+          "name": "armL",
+          "type": "ArmFlow | undefined",
+          "required": false,
+          "description": "What only the moments around this one can tell. Set by `performanceAt`."
+        },
+        {
+          "name": "armR",
+          "type": "ArmFlow | undefined",
+          "required": false,
+          "description": ""
         }
       ]
     },
@@ -4472,22 +4597,23 @@
       "kind": "type",
       "system": "core",
       "description": "A token name, or a custom curve for the rare case no token fits.",
-      "signature": "EasingFunction | \"linear\" | \"enter\" | \"exit\" | \"move\" | \"glide\" | \"snap\" | \"overshoot\" | \"anticipate\" | \"settle\" | \"bouncy\" | \"fall\""
+      "signature": "EasingFunction | \"linear\" | \"natural\" | \"enter\" | \"exit\" | \"move\" | \"glide\" | \"snap\" | \"overshoot\" | \"anticipate\" | \"settle\" | \"bouncy\" | \"fall\""
     },
     {
       "name": "EaseName",
       "kind": "type",
       "system": "core",
       "description": "",
-      "signature": "\"linear\" | \"enter\" | \"exit\" | \"move\" | \"glide\" | \"snap\" | \"overshoot\" | \"anticipate\" | \"settle\" | \"bouncy\" | \"fall\""
+      "signature": "\"linear\" | \"natural\" | \"enter\" | \"exit\" | \"move\" | \"glide\" | \"snap\" | \"overshoot\" | \"anticipate\" | \"settle\" | \"bouncy\" | \"fall\""
     },
     {
       "name": "eases",
       "kind": "constant",
       "system": "core",
-      "description": "Named easing curves. Pick by intent, not by shape:\n- `linear`: constant speed. Only for continuous motion such as rotation or scrolling.\n- `enter`: arrives fast, settles gently. Things coming into view.\n- `exit`: leaves slowly, accelerates away. Things going out of view.\n- `move`: eases at both ends. Travelling between two visible places.\n- `glide`: long, soft version of `move`. Camera and documentary motion.\n- `snap`: almost instant travel then a long settle. Comedy and punchy type.\n- `overshoot`: passes the target slightly, returns. Playful entrances.\n- `anticipate`: pulls back before going. Gives an action weight.\n- `settle`: soft spring, one small swing.\n- `bouncy`: rubbery spring, several swings. Use rarely.\n- `fall`: accelerates like gravity.",
+      "description": "Named easing curves. Pick by intent, not by shape:\n- `linear`: constant speed. Only for continuous motion such as rotation or scrolling.\n- `enter`: arrives fast, settles gently. Things coming into view.\n- `exit`: leaves slowly, accelerates away. Things going out of view.\n- `natural`: how a living body moves. Hands, heads and people. The default for `acting`.\n- `move`: eases at both ends. Travelling between two visible places.\n- `glide`: long, soft version of `move`. Camera and documentary motion.\n- `snap`: almost instant travel then a long settle. Comedy and punchy type.\n- `overshoot`: passes the target slightly, returns. Playful entrances.\n- `anticipate`: pulls back before going. Gives an action weight.\n- `settle`: soft spring, one small swing.\n- `bouncy`: rubbery spring, several swings. Use rarely.\n- `fall`: accelerates like gravity.",
       "options": [
         "linear",
+        "natural",
         "enter",
         "exit",
         "move",

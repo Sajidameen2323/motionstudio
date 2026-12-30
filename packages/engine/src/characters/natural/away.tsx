@@ -152,7 +152,7 @@ export const AwayRig = ({ design, pose: seen, hair, id, holding, trail, time = 0
       {ordered.map((leg, i) => <NaturalLeg key={leg.side} {...leg} far={i === 0 && turned} design={design} paint={ink} />)}
       <g transform={inBody}><Skin trunk={trunk} design={design} paint={ink} id={id} turn={0} /></g>
       {outfit.bottom === "gown" ? skirt(sari ? "sari" : "gown", 0.93, colors.bottom, colors.border ?? GOLD) : outfit.bottom === "skirt" ? skirt("short", 0.5, colors.bottom, colors.bottom)
-        : <Seat legs={legs} design={design} paint={ink} shift={trunk.mid(10)} half={trunk.half(10) + (outfit.bottom === "dhoti" ? 4 : 1)} front={-Math.sin(yaw)} lean={pose.lean} />}
+        : <Seat legs={legs} design={design} paint={ink} shift={trunk.mid(10)} half={trunk.half(10) + (outfit.bottom === "dhoti" ? 4 : 1)} front={-Math.sin(yaw)} lean={pose.lean} moving={pose.moving} />}
       {long ? skirt("coat", 0.5, colors.top, GOLD) : null}
       <g transform={inBody}>
         <Top trunk={trunk} design={design} paint={ink} id={`${id}-b`} camo={camo} turn={0} />

@@ -4,6 +4,17 @@ The engine version is recorded in each project's `project.json`. `ms validate` w
 
 ## Unreleased
 
+- `move` in `acting`: any action of the whole body from its extremes, such as a kick, a throw, a leap, a fall or a push. Wind-up, arcs, balance, knees, take-off, gravity, landing, swing-out and the answer of the free arms are worked out, for every character. `hitAt` tells when each extreme is reached
+- Skirts, saris and coats lie on a raised leg and follow it. A far hand that holds something in front of the thigh shows its whole arm. `preview` and `render` warn about a hand that comes out of the body without its arm, and about a foot that does not get to its place
+- Characters move as people do. New ease `natural`, now the default of `acting`: speed rises and falls like a bell. Without `duration`, a hand takes longer for a longer way (0.42 to 0.85 seconds) and a body for a larger turn. The elbow swings along and no
+  longer flips from one frame to the next, and a movement that is interrupted runs on into the next. Beats without `duration` arrive up to 0.35 seconds later than before, so finished videos look different when they are rendered again
+- The natural build has new hands: one hand with joints for all shapes, which opens, closes and points finger by finger
+- New hand shape `palm`: flat and turned up, for what stands on it
+- The far arm of a turned body comes from behind it, so that a shawl no longer cuts it in two
+- `preview` and `render` warn about arms that move too fast to follow and about things that float at a hand, and write `moves-1.png`: the fastest movements, frame after frame
+- Turned to a side, gestures of the natural build go to that side. Before, the near arm of `point-up`, `cheer`, `startle`, `open-arms`, `explain`, `shrug` and `peace` went through the face or stuck out behind the head. `to-self` touches the chest from every side, and a
+  far hand on the chest is drawn over a shawl, with its elbow in front. Videos that use these gestures look different when they are rendered again
+- `preview` and `render` write `poses-1.png` and so on: every new pose of every character, large. They also list hands that close round nothing, arms behind the own back, and hands that do not get to their place
 - Skill `style-pack` leads through packs step by step: it asks for name, references and descriptions, agrees on a brief, shows the sheet and offers to save. Procedures to list, show, update and use
 - `ms pack` lists packs with a number, what they are about, their characters and videos. `ms pack <name>` shows one. `ms pack <name> save` is the new name of `approve`, which still works
 - Characters have a second build, `build: "natural"`, drawn like an illustrated character sheet: real proportions, a face with a true profile, arms and hands with shape, soft

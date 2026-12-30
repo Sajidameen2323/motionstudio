@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import { tint } from "../../core/color";
 import type { CharacterDesign } from "../design";
 import { isThing } from "../doing";
-import { HandAt, isClosing } from "../hands";
-import { bendArm, FOOT, type bendLeg } from "../limbs";
+import { carries, NaturalHand } from "./hand";
+import { bendArm, type bendLeg } from "../limbs";
 import type { Paint } from "../paint";
-import type { Point } from "../pose";
+import type { HandShape, Point } from "../pose";
 import type { ArmProps } from "../rig";
 import { Border, Folds, type LegLine } from "./body";
 import { GOLD, light, shadow } from "./colors";
@@ -57,13 +57,17 @@ export interface NaturalArmProps extends Omit<ArmProps, "front" | "camo"> {
   layer: "whole" | "joined" | "over"; id: string;
   /** The hand lies on the own body. */
   lies?: boolean;
+  shapes?: Partial<Record<HandShape, number>>;
 }
 
-export const NaturalArm = ({ layer, shoulder, hand, side, shape: asked, lies = false, reach, yaw, exact, drag, swing, design, paint, holding, tilt, aim, time, id }: NaturalArmProps) => {
+export const NaturalArm = ({ layer, shoulder, hand, side, shape: asked, lies = false, reach, yaw, exact, drag, swing, design, paint, holding, tilt, aim, time, id, bend, shapes }: NaturalArmProps) => {
   // A hand closes only round something, and a fist or a spread hand does not lie on a hip or a heart.
   const gone = isThing(holding) && !holding.draw({ tilt: 0, time });
-  const grip = (isClosing(asked) && gone) || (lies && (asked === "fist" || asked === "open")) ? "relaxed" : asked;
-  const { control, end, aside } = bendArm({ shoulder, hand, side, reach, yaw, exact, design });
+  const fitting = (one: HandShape): HandShape => ((carries(one) && gone) || (lies && (one === "fist" || one === "open")) ? "relaxed" : one);
+  const grip = fitting(asked);
+  const mixed: Partial<Record<HandShape, number>> = {};
+  for (const [one, share] of Object.entries(shapes ?? { [asked]: 1 }) as [HandShape, number][]) mixed[fitting(one)] = (mixed[fitting(one)] ?? 0) + share;
+  const { control, end } = bendArm({ shoulder, hand, side, reach, yaw, exact, design, ...(bend === undefined ? {} : { bend }) });
   const { colors, outfit, proportions } = design;
   const size = proportions.limbs;
   const [s, e, w] = [xy(shoulder), xy(control), xy(end)];
@@ -87,13 +91,12 @@ export const NaturalArm = ({ layer, shoulder, hand, side, shape: asked, lies = f
       <path d={d} fill={`url(#${cloth}${side}${layer}${name})`} />
     </g>
   ));
-  const handPart = (part?: "back" | "front") => (
-    <g transform={`translate(${end.x} ${end.y}) rotate(${angle})`}>
-      <HandAt {...{ side, shape: grip, hand, angle, aside, exact, drag, swing, tilt, aim, time, holding, design, paint, shoulder }} elbow={control} wrist={end} cuff={null} {...(part ? { part } : {})} />
+  const handPart = (part: "back" | "front") => (
+    <g transform={`translate(${end.x} ${end.y})`}>
+      <NaturalHand {...{ side, shape: grip, shapes: mixed, hand, angle, exact, drag, swing, tilt, aim, time, holding, design, paint, shoulder, part }} elbow={control} wrist={end} />
     </g>
   );
   /** Behind the arm is the thing in the hand. The hand itself goes on from the wrist. */
-  const closes = isClosing(grip);
   const bangles = outfit.bangles ? [0.8, 0.87, 0.94].map((t) => {
     const at = onLimb(e, w, long ? FORESLEEVE : FORE, size);
     const line: P[] = [at(t, -1.22), [mix(at(t, 0)[0], w[0], 0.12), mix(at(t, 0)[1], w[1], 0.12)], at(t, 1.22)];
@@ -104,7 +107,7 @@ export const NaturalArm = ({ layer, shoulder, hand, side, shape: asked, lies = f
       {/* Drawn first, so that the wrist runs into the hand without a line. */}
       {long ? (
         <>
-          {closes ? <>{handPart("back")}{handPart("front")}</> : handPart()}
+          {handPart("back")}{handPart("front")}
           <Joined pieces={[{ a: s, b: e, muscle: SLEEVE }, { a: e, b: w, muscle: FORESLEEVE, flatEnd: true, bow: 0.05 }]} size={size} color={fabric} paint={paint} open={open} bareTop={bareTop} shine={0.08}>
             {weave(limb(s, e, SLEEVE, size, { from: open }), s, e, "a")}{weave(limb(e, w, FORESLEEVE, size, { flatEnd: true }), e, w, "b")}
             <Folds color={fabric} width={8} lines={[[mixP(e, s, 0.16), 0.3], [mixP(e, w, 0.14), 0.4]].map(([p], i): P[] => { const at = onLimb(i ? e : s, i ? w : e, i ? FORESLEEVE : SLEEVE, size); void p; return i ? [at(0.05, inner * 0.9), at(0.16, inner * 0.2), at(0.2, -inner * 0.3)] : [at(0.92, inner * 0.9), at(0.8, inner * 0.2), at(0.76, -inner * 0.3)]; })} />
@@ -113,13 +116,13 @@ export const NaturalArm = ({ layer, shoulder, hand, side, shape: asked, lies = f
         </>
       ) : (
         <>
-          {closes ? handPart("back") : null}
+          {handPart("back")}
           <Joined pieces={[{ a: s, b: e, muscle: UPPER, from: bare ? 0 : 0.4 }, { a: e, b: w, muscle: FORE, to: 0.96, flatEnd: true }]} size={size} color={colors.skin} paint={paint} open={bare ? open : 0.4} bareTop={bareTop}>
             {/* The fold inside the elbow. */}
             <path d={brush([upper(0.93, inner * 0.92), upper(0.99, inner * 0.35), upper(1.02, -inner * 0.05)], 3)} fill={crease} opacity={0.7} />
             {design.face.mark === "ash" && bare ? [0.42, 0.52].map((t) => <path key={t} d={brush([upper(t, -0.84), upper(t + 0.02, 0), upper(t, 0.84)], 6, { blunt: 0.5 })} fill="#FFF7E6" opacity={0.85} />) : null}
           </Joined>
-          {handPart(closes ? "front" : undefined)}
+          {handPart("front")}
           {bare ? null : (
             <Joined pieces={[{ a: s, b: e, muscle: SHORT, to: hem, flatEnd: true, bow: 0.06 }]} size={size} color={fabric} paint={paint} open={open} bareTop={bareTop} shine={0.08}>
               {weave(limb(s, e, SHORT, size, { from: open, to: hem, flatEnd: true }), s, e, "a")}
@@ -142,9 +145,9 @@ const TROUSERLEG: Muscle = [[0, 32, 32], [0.5, 29, 29], [1, 26, 26]];
 const DHOTI: Muscle = [[0, 44, 44], [0.35, 47, 47], [0.75, 45, 45], [1, 43, 43]];
 const DHOTILEG: Muscle = [[0, 43, 43], [0.2, 45, 45], [0.5, 41, 41], [0.8, 32, 32], [1, 30, 30]];
 
-export interface NaturalLegProps extends LegLine, Pick<ReturnType<typeof bendLeg>, "forward" | "pitch"> { foot: Point; design: CharacterDesign; paint: Paint; far: boolean }
+export interface NaturalLegProps extends LegLine, Pick<ReturnType<typeof bendLeg>, "forward" | "pitch" | "ankle"> { foot: Point; design: CharacterDesign; paint: Paint; far: boolean }
 
-const Foot = ({ foot, side, forward, pitch, design, paint }: Pick<NaturalLegProps, "foot" | "side" | "forward" | "pitch" | "design" | "paint">) => {
+const Foot = ({ ankle, side, forward, pitch, design, paint }: Pick<NaturalLegProps, "ankle" | "side" | "forward" | "pitch" | "design" | "paint">) => {
   const { colors, outfit } = design;
   const facing = side * (1 - Math.abs(forward)) + forward;
   const { skin, shoes } = colors;
@@ -155,7 +158,7 @@ const Foot = ({ foot, side, forward, pitch, design, paint }: Pick<NaturalLegProp
     ? "M -25 -30 C -32 -20 -32 -4 -24 -1 L 44 -1 C 62 -1 74 -10 77 -24 C 78 -33 70 -36 67 -29 C 64 -21 52 -24 38 -29 C 22 -34 2 -28 -25 -30 Z"
     : "M -24 -44 C -32 -32 -33 -8 -28 -3 L 62 -3 C 70 -4 68 -18 56 -23 C 40 -28 28 -34 20 -46 C 8 -40 -10 -40 -24 -44 Z";
   return (
-    <g transform={`translate(${foot.x} ${foot.y})${pitch === 0 ? "" : ` rotate(${pitch} ${(forward * pitch > 0 ? 60 : -26) * FOOT * Math.sign(forward)} 0)`} scale(${(facing < 0 ? -1 : 1) * Math.max(0.62, Math.abs(facing)) * 0.9} 0.9)`}>
+    <g transform={`translate(${ankle.x} ${ankle.y}) rotate(${pitch}) translate(0 44) scale(${(facing < 0 ? -1 : 1) * Math.max(0.62, Math.abs(facing)) * 0.9} 0.9)`}>
       {outfit.shoes === "sandals" || outfit.shoes === "barefoot" || outfit.shoes === "juttis" ? (
         <g>
           {outfit.shoes === "sandals" ? <path d="M -32 -8 C -34 4 -26 6 -12 6 L 50 6 C 66 6 74 0 70 -10 L 40 -8 Z" fill={shadow(shoes, 0.3)} {...outline} /> : null}
@@ -180,7 +183,7 @@ const Foot = ({ foot, side, forward, pitch, design, paint }: Pick<NaturalLegProp
   );
 };
 
-export const NaturalLeg = ({ hip, knee, ankle, foot, side, forward, pitch, design, paint, far }: NaturalLegProps) => {
+export const NaturalLeg = ({ hip, knee, ankle, side, forward, pitch, design, paint, far }: NaturalLegProps) => {
   const { colors, outfit, proportions } = design;
   const size = proportions.limbs;
   const [h, k, a] = [xy(hip), xy(knee), xy(ankle)];
@@ -198,7 +201,7 @@ export const NaturalLeg = ({ hip, knee, ankle, foot, side, forward, pitch, desig
   return (
     <g>
       <Joined pieces={[{ a: h, b: k, muscle: THIGH }, { a: k, b: a, muscle: SHIN }]} size={size} color={colors.skin} paint={paint} soft={!trousers} />
-      <Foot {...{ foot, side, forward, pitch, design, paint }} />
+      <Foot {...{ ankle, side, forward, pitch, design, paint }} />
       {trousers || outfit.bottom === "cropped" ? (
         <Joined pieces={[{ a: h, b: k, muscle: TROUSER }, { a: k, b: a, muscle: TROUSERLEG, to: trousers ? 0.96 : 0.35, flatEnd: true, bow: 0.03 }]} open={0.02} size={wide * 0.94} color={cloth} paint={paint} shine={0.08}>
           <Folds color={cloth} width={9} lines={[
@@ -214,7 +217,7 @@ export const NaturalLeg = ({ hip, knee, ankle, foot, side, forward, pitch, desig
           <Folds color={cloth} width={17} lines={[...(far ? [[u(0.34, inner * 0.72), u(0.7, side * 0.05), u(0.78, side * 0.94)], [u(0.62, inner * 0.82), l(0.06, side * 0.02), l(0.06, side * 0.94)]] : []),
             [l(0.12, inner * 0.9), l(0.36, 0), l(0.3, side * 0.95)], [l(0.34, inner * 0.92), l(0.58, inner * 0.05), l(0.52, side * 0.9)],
           ]} />
-          <path d={shape([0, 0.25, 0.5, 0.74].map((t) => l(t, 1)), [0, 0.25, 0.5, 0.74].map((t) => l(t, 0.62 + 0.3 * Math.abs(t - 0.4))).toReversed())} fill={shadow(cloth, 0.6)} opacity={across(lower, 1) > 0 ? 0.26 : 0} />
+          <path d={shape([0, 0.25, 0.5, 0.74].map((t) => l(t, 1)), [0, 0.25, 0.5, 0.74].map((t) => l(t, 1 - (0.38 - 0.3 * Math.abs(t - 0.4)) * Math.min(1, t / 0.25))).toReversed())} fill={shadow(cloth, 0.6)} opacity={across(lower, 1) > 0 ? 0.26 : 0} />
           <Border line={[l(end - 0.05, side), l(end - 0.012, side * 0.55), l(end + 0.012, 0), l(end - 0.012, inner * 0.55), l(end - 0.05, inner)]} color={border} width={13} />
         </Joined>
       ) : null}
@@ -223,7 +226,7 @@ export const NaturalLeg = ({ hip, knee, ankle, foot, side, forward, pitch, desig
 };
 
 /** What joins both legs at the top: the seat of trousers, or the waist of a dhoti with its folded front. */
-export const Seat = ({ legs, design, paint, half, front, shift, lean }: { /** How far the body leans, in degrees: the waist goes with it. */ lean: number; /** How far the waist is from the middle of the hips. */ shift: number; legs: readonly LegLine[]; design: CharacterDesign; paint: Paint; half: number; front: number }) => {
+export const Seat = ({ legs, design, paint, half, front, shift, lean, moving }: { /** How much a `move` leads the body. */ moving: number; /** How far the body leans, in degrees: the waist goes with it. */ lean: number; /** How far the waist is from the middle of the hips. */ shift: number; legs: readonly LegLine[]; design: CharacterDesign; paint: Paint; half: number; front: number }) => {
   const [a, b] = legs.toSorted((one, two) => one.hip.x - two.hip.x);
   const { colors, outfit, proportions } = design;
   if (!a || !b || outfit.bottom === "gown" || outfit.bottom === "skirt") return null;
@@ -250,7 +253,26 @@ export const Seat = ({ legs, design, paint, half, front, shift, lean }: { /** Ho
   // From the side, what somebody sits on.
   const onSeat: P[] | null = sits > 0.5 && Math.abs(ahead) > 26
     ? [[cx - way * half, top], [cx - way * (half + 9), top + 26], [cx - way * (half + 5), top + 52], [cx - way * (half - 18), top + 68], [cx, top + 70], [cx + way * half, top + 62], [cx + way * half, top]] : null;
-  const x = cx + front * half * 0.92;
+  // Hips that fold far, in a kick or a squat, have no room for cloth that hangs: it goes tight from the waist to the thighs.
+  const folds = Math.max(...[a, b].map((leg) => Math.abs(Math.atan2(leg.knee.x - leg.hip.x, leg.knee.y - leg.hip.y))));
+  const tight = moving > 0.05 && (folds > 0.55 || Math.abs(lean) > 16);
+  const [mx, my] = [(a.hip.x + b.hip.x) / 2, (a.hip.y + b.hip.y) / 2];
+  const turned = (lean * Math.PI) / 180;
+  /** Goes with the trunk. */
+  const onTrunk = (px: number, py: number): P => [mx + (px + shift) * Math.cos(turned) - py * Math.sin(turned), my + (px + shift) * Math.sin(turned) + py * Math.cos(turned)];
+  const thigh = 43 * wide * (dhoti ? 1 : 0.94);
+  /** From the waist down one side to where the outline of the thigh goes on. */
+  const flank = (way: -1 | 1): P[] => { const leg = way < 0 ? a : b; const [top, end]: [P, P] = [onTrunk(way * half, -above), [leg.hip.x + way * thigh * 0.98, leg.hip.y + thigh * 0.5]]; return [top, [mix(top[0], end[0], 0.5) + way * 7, mix(top[1], end[1], 0.5)], end, ...seat(leg, way)]; };
+  /** Behind a thigh that goes forwards the seat is round, as far as the lower side of that thigh. */
+  const seat = (leg: LegLine, way: -1 | 1): P[] => {
+    const from = 1.05;
+    const to = way * Math.atan2(leg.knee.x - leg.hip.x, leg.knee.y - leg.hip.y) + Math.PI / 2;
+    return to >= from - 0.1 ? [] : [0.34, 0.67, 1].map((t): P => { const turn = mix(from, to, t); return [leg.hip.x + way * Math.sin(turn) * thigh, leg.hip.y + Math.cos(turn) * thigh]; });
+  };
+  const pelvis = shape(flank(-1), [flank(-1).at(-1) ?? [mx, my], [mx, my + thigh * 0.6], flank(1).at(-1) ?? [mx, my]], flank(1).toReversed());
+  /** A side over which a thigh is raised has no outline there: the thigh is in front of it. */
+  const free = ([-1, 1] as const).filter((way) => { const leg = way < 0 ? a : b; return way * Math.atan2(leg.knee.x - leg.hip.x, leg.knee.y - leg.hip.y) < 0.9; });
+  const x = tight ? onTrunk(front * half * 0.92, 0)[0] : cx + front * half * 0.92;
   const long = 154 * wide;
   const slim = Math.max(0.42, Math.sqrt(1 - front * front));
   const border = colors.border ?? (outfit.pattern === "shawl" ? colors.trim : GOLD);
@@ -258,15 +280,15 @@ export const Seat = ({ legs, design, paint, half, front, shift, lean }: { /** Ho
   const strip = shape([[x - 17, top + 2], [x - 18 + sway * 0.4, top + long * 0.5], [x - 19 + sway, top + long]], [[x - 19 + sway, top + long], [x + 19 + sway, top + long - 9]], [[x + 19 + sway, top + long - 9], [x + 18 + sway * 0.4, top + long * 0.5], [x + 17, top + 2]]);
   return (
     <g>
-      {onSeat ? <><path d={curve(onSeat, true)} fill={cloth} /><path d={curve(onSeat.slice(0, 5))} fill="none" {...paint.outline} /></> : <><path d={d} fill={cloth} />
+      {tight ? <><path d={pelvis} fill={cloth} />{free.map((way) => <path key={way} d={curve(flank(way))} fill="none" {...paint.outline} />)}</> : onSeat ? <><path d={curve(onSeat, true)} fill={cloth} /><path d={curve(onSeat.slice(0, 5))} fill="none" {...paint.outline} /></> : <><path d={d} fill={cloth} />
       <path d={`${curve([left, [mix(cx - half, outer(a, -1, side), 0.6), top + 36], [outer(a, -1, side), side]])} ${curve([right, [mix(cx + half, outer(b, 1, side), 0.6), top + 36], [outer(b, 1, side), side]])}`} fill="none" {...paint.outline} /></>}
       {/* The waist closes the cloth, or its sides stand out beside a slim body. */}
-      {dhoti ? <path d={curve([left, [cx, top + 6], right])} fill="none" {...paint.outline} strokeWidth={paint.line * 0.9} /> : null}
-      {b.knee.x - a.knee.x < 44 || Math.abs(front) > 0.7 ? null : <path d={curve([[mid - 7, crotch], [mid, crotch - 3], [mid + 7, crotch]])} fill="none" {...paint.outline} />}
+      {dhoti ? <path d={curve(tight ? [onTrunk(-half, -above), onTrunk(0, -above + 6), onTrunk(half, -above)] : [left, [cx, top + 6], right])} fill="none" {...paint.outline} strokeWidth={paint.line * 0.9} /> : null}
+      {tight || b.knee.x - a.knee.x < 44 || Math.abs(front) > 0.7 ? null : <path d={curve([[mid - 7, crotch], [mid, crotch - 3], [mid + 7, crotch]])} fill="none" {...paint.outline} />}
       {dhoti ? (
         <g>
-          <Folds color={cloth} width={13} lines={Math.abs(front) > 0.8 ? [] : [[[cx - half * 0.96, top + 26], [cx - half * 0.5, top + 32], [x - 16, top + 14]], [[cx - half * 0.94, top + 56], [cx - half * 0.45, top + 56], [x - 16, top + 28]], [[cx + half * 0.96, top + 26], [cx + half * 0.5, top + 32], [x + 16, top + 14]]]} />
-          <Folds color={cloth} width={19} lines={[-1, 1].filter((way) => Math.abs(front) < 0.8 || way !== Math.sign(front)).flatMap((way) => [0.36, 0.56, 0.76, 0.94].map((t, i): P[] => { const y = mix(top, crotch, t); const leg = way < 0 ? a : b; const far = mix(leg.hip.x, leg.knee.x, within((y - leg.hip.y) / Math.max(1, leg.knee.y - leg.hip.y))) + way * 42 * wide; const from = i > 2 ? mid + way * 20 : x + way * 15 * slim; return [[from, y - 26 + i * 5], [mix(from, far, 0.5), y + 4], [far, y - 12]]; }))} />
+          <Folds color={cloth} width={13} lines={tight || Math.abs(front) > 0.8 ? [] : [[[cx - half * 0.96, top + 26], [cx - half * 0.5, top + 32], [x - 16, top + 14]], [[cx - half * 0.94, top + 56], [cx - half * 0.45, top + 56], [x - 16, top + 28]], [[cx + half * 0.96, top + 26], [cx + half * 0.5, top + 32], [x + 16, top + 14]]]} />
+          <Folds color={cloth} width={19} lines={tight ? [] : [-1, 1].filter((way) => Math.abs(front) < 0.8 || way !== Math.sign(front)).flatMap((way) => [0.36, 0.56, 0.76, 0.94].map((t, i): P[] => { const y = mix(top, crotch, t); const leg = way < 0 ? a : b; const far = mix(leg.hip.x, leg.knee.x, within((y - leg.hip.y) / Math.max(1, leg.knee.y - leg.hip.y))) + way * 42 * wide; const from = i > 2 ? mid + way * 20 : x + way * 15 * slim; return [[from, y - 26 + i * 5], [mix(from, far, 0.5), y + 4], [far, y - 12]]; }))} />
           <g transform={`translate(${x} 0) scale(${slim} 1) translate(${-x} 0)`}>
           {/* The end of the pleats, folded like a fan. */}
           <path d={shape([[x - 16 + sway, top + long - 8], [x + 14 + sway, top + long + 10], [x - 10 + sway, top + long + 26], [x + 8 + sway, top + long + 44]], [[x + 8 + sway, top + long + 44], [x + 20 + sway, top + long + 20], [x + 17 + sway, top + long - 12]])} fill={shadow(cloth, 0.22)} {...paint.outline} strokeWidth={paint.line * 0.8} />

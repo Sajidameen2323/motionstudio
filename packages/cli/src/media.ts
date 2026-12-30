@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { UserError } from "./paths.ts";
@@ -294,6 +294,22 @@ export const contactSheets = async (
     pages.push(output);
   }
   return pages;
+};
+
+/** Six large frames on a page, or four wide ones: big enough to see a hand. */
+export const poseSheets = async (file: string, info: MediaInfo, frames: readonly number[], directory: string, startSeconds: number, name: "poses" | "moves" = "poses"): Promise<string[]> => {
+  for (const old of readdirSync(directory)) if (new RegExp(`^${name}-\\d+\\.png$`).test(old)) rmSync(path.join(directory, old));
+  if (frames.length === 0) return [];
+  const wide = info.width >= info.height;
+  const [columns, rows, width] = wide ? [2, 2, 960] : [3, 2, 600];
+  await capture("ffmpeg", [
+    "-v", "error", "-y", "-i", file, "-vf",
+    `select='${frames.map((frame) => `eq(n\\,${frame})`).join("+")}',scale=${width}:-2,` +
+    `drawtext=${LABEL_FONT}:text='%{pts\\:flt\\:${startSeconds}}':x=8:y=8:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=5,` +
+    `tile=${columns}x${rows}:padding=6:color=0x222222`,
+    "-fps_mode", "passthrough", path.join(directory, `${name}-%d.png`),
+  ]);
+  return Array.from({ length: Math.ceil(frames.length / (columns * rows)) }, (_, i) => path.join(directory, `${name}-${i + 1}.png`));
 };
 
 /** How opaque each pixel of a picture is, 0 to 255. */

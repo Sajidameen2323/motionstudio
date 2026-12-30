@@ -36,6 +36,8 @@ export interface ArmProps {
   tilt: number; aim: Aim; time: number;
   /** The far arm hangs behind the body. */
   tucked: boolean;
+  /** Where the elbow is while the arm moves. */
+  bend?: Point | undefined;
 }
 
 /**
@@ -45,9 +47,9 @@ export interface ArmProps {
 const Arm = ({ tucked, front, ...arm }: ArmProps) =>
   front ? (tucked ? null : <ArmPart {...arm} front tucked={false} />) : <><ArmPart {...arm} front={false} tucked={tucked} />{tucked ? <ArmPart {...arm} front tucked /> : null}</>;
 
-const ArmPart = ({ shoulder, hand, side, shape, front, reach, yaw, exact, drag, swing, design, paint, holding, camo, tilt, aim, time, tucked }: ArmProps) => {
+const ArmPart = ({ shoulder, hand, side, shape, front, reach, yaw, exact, drag, swing, design, paint, holding, camo, tilt, aim, time, tucked, bend }: ArmProps) => {
   const palmSize = 0.4 + 0.6 * design.proportions.limbs;
-  const { control, end, aside, near } = bendArm({ shoulder, hand, side, reach, yaw, exact, design });
+  const { control, end, aside, near } = bendArm({ shoulder, hand, side, reach, yaw, exact, design, ...(bend === undefined ? {} : { bend }) });
   // A hand in front of the body brings its forearm along. Beside the body only the cuff and hand are
   // in front, so a hanging sleeve tucks behind without a visible join.
   const { bodyWidth, belly } = design.proportions;

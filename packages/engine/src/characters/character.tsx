@@ -4,7 +4,8 @@ import { velocityAt } from "../core/principles";
 import { useStyle } from "../styles/context";
 import { Piece } from "../styles/material";
 import { useNarration } from "../timeline/context";
-import { performanceAt, type Beat } from "./acting";
+import { performanceAt, poseAt, type Beat } from "./acting";
+import { jointsOf } from "./anchors";
 import { BODY_TURN, radians } from "./turn";
 import { resolveCharacter, type CharacterDesign, type CharacterName } from "./design";
 import { speechOf } from "./lipsync";
@@ -13,7 +14,7 @@ import { isThing, type Thing } from "./doing";
 import { checkReach, Pouring } from "./pouring";
 import { Rig } from "./rig";
 import { SculptedRig } from "./sculpted";
-import { Stands } from "./staging";
+import { fastestStep, posedSince, Stands } from "./staging";
 
 export interface CharacterProps {
   /** A built-in character, or your own from `extendCharacter`. */
@@ -66,8 +67,8 @@ export const Character = ({ design, x, y, scale = 1, acting = [], speaker, holdi
     seed: `${character.id}-${speaker ?? x}`,
     speech: speaker === undefined ? [] : speechOf(lines, speaker),
   };
-  const at = (t: number) => performanceAt(t, options);
-  const pose = at(time);
+  const at = (t: number) => poseAt(t, options);
+  const pose = performanceAt(time, options);
   checkReach(pose, character, time, acting);
   // Hair follows the head a moment later.
   const headAt = (t: number) => {
@@ -104,17 +105,20 @@ export const Character = ({ design, x, y, scale = 1, acting = [], speaker, holdi
   const hair = Math.max(-16, Math.min(16, velocityAt(headAt, time - 0.07) * 0.09));
   const press = Math.max(-0.3, Math.min(0.8, -velocityAt(heightAt, time - 0.03) / 7000));
   const lift = Math.max(0.3, 1 + pose.y / 600);
+  const { hip } = jointsOf(pose, character);
+  /** Turned over as a whole, around the hips. */
+  const over = pose.spin % 360 === 0 ? {} : { transform: `rotate(${pose.spin} ${pose.x + hip.x} ${pose.y + hip.y})` };
   const sculpted = (look ?? (medium.line === "hand" ? "drawn" : "model")) === "model" && character.build !== "natural" ? character.model : undefined;
   const body = { design: character, pose, hair, press, holding, trail, time };
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       {shadow ? <ellipse cx={pose.x} rx={(stance + 76) * lift} ry={15 * lift} fill={palette.line ?? palette.ink} opacity={0.18} /> : null}
-      <Stands pose={pose} design={character} origin={options.origin} />
+      <Stands at={() => fastestStep((t) => performanceAt(t, options), time, character)} pose={pose} design={character} origin={options.origin} holds={{ left: Boolean(holding.left), right: Boolean(holding.right) }} since={posedSince(acting, time)} />
       <Pouring pose={pose} things={options.things} time={time} acting={acting} origin={options.origin} />
       {/* A sculpted body has light of its own, so only paper adds its shadow. */}
-      {sculpted && medium.relief !== "cutout" ? <SculptedRig {...body} src={sculpted.src} /> : (
+      {sculpted && medium.relief !== "cutout" ? <g {...over}><SculptedRig {...body} src={sculpted.src} /></g> : (
         <Piece>
-          {sculpted ? <SculptedRig {...body} src={sculpted.src} /> : <Rig {...body} outline={shape.outline * 1.125} id={id} />}
+          <g {...over}>{sculpted ? <SculptedRig {...body} src={sculpted.src} /> : <Rig {...body} outline={shape.outline * 1.125} id={id} />}</g>
         </Piece>
       )}
     </g>

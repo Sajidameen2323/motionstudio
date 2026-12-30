@@ -35,8 +35,78 @@ In `video.ts`, give them their own voice: `voices: { marcus: marcus.voice ?? {} 
 - One clear pose per sentence. Between poses do nothing: blinking and breathing go on by themselves.
 - What they leave unsaid is the better joke. Let the voice stay calm while the face reacts, or the other way round.
 - A listener acts too. Let them look at the speaker and react **after** the important word, not during it.
-- Actions such as `nod`, `take` and `wave` play once on top of a pose. Use one or two in a scene.
+- Actions such as `nod`, `take` and `wave` play once on top of a pose. Use one or two in a scene. Everything else the body does is a `move`, see "Any action".
 - Let them look at what matters. The audience looks where the character looks.
+
+## Movement that flows
+
+The engine moves a body as people move: a hand speeds up and slows down along a curve, needs longer for a longer way, and changes its shape finger by finger. The elbow swings along, and a movement
+that is interrupted runs into the next one. This happens by itself as long as you leave it alone:
+
+- **Leave out `duration` and `ease`.** Give them only for something that must be sudden: a hit, a snatch, a fright. A hand across the body in 0.2 seconds is a jump, not a movement
+- **Give a movement time.** A hand needs 0.5 to 0.85 seconds, a turn of the body up to 1.1. Start the beat that much before the word it belongs to, and put the next beat for the same hand at least 0.8 seconds later, or the first pose is never seen
+- **Turn first, gesture then.** A turn and a wide gesture in one beat are two big movements at once. Put 0.3 seconds between them
+- **Prepare, act, settle.** Before a strong action a small move the other way, such as drawing back before a throw. After it a pose that holds. `move` with `force` does both
+- **Never move by hand what the engine can move.** No row of `linear` beats to imitate a curve. The one exception is a hand that stays on a thing which moves itself
+- **What moves in the scene follows the same rules.** Something that a person moves starts when the hand moves it, with the same curve (`eases.natural`), and never on its own
+- **Look at movement, not only at poses.** `preview` saves the fastest movements frame after frame as `moves-1.png`. The arm has to go through every place between, with its elbow
+
+## Any action: `move`
+
+There is no list of actions to choose from. A kick, a throw, a fall, a dance step, a fight: every action of the whole body is made from its **extremes**, the one or few pictures that tell it. Give those with `move`.
+The engine works out the rest: the wind-up, arcs of hands and feet, hips over the foot that carries, knees, the trunk that leans against a stretched leg, free arms that swing against the legs, take-off, gravity, landing, swing-out and the way back.
+
+```tsx
+import type { Beat } from "@motionstudio/engine";
+export const kick: Beat = { at: 2, facing: "side-right", expression: "angry", move: { feet: { right: { ahead: 0.85, up: 0.75 } }, force: 1 } };
+```
+
+**Think in this order, for every action:**
+
+1. **What is the picture everybody would recognise?** The kick at full stretch, the push with the back leg long. That is the extreme. Draw this one first
+2. **Does the action need a picture before it?** With `force` the wind-up comes by itself. Give your own only if it goes another way than straight back, such as an arm over the shoulder for a throw
+3. **Which foot carries?** Name the feet that leave the ground or step. What you do not name stands, and the body balances over it
+4. **What does it cost?** `force` 1 for a hit, 0.4 for a lunge, none for a bow, a stretch or a slow push. Heavy things: longer `seconds`, more `lean` and `crouch`
+5. **What does it touch?** Give that hand or foot a point of the stage. The ball, the door or the other person reacts from that moment on, not earlier and not by itself
+6. **How does it end?** It goes back to the acting by itself. `hold` keeps the picture so that it is read (0.3 to 0.6 seconds), `stay` for who stays on the ground, `move: null` to get up
+
+| Field | Meaning |
+|---|---|
+| `hands`, `feet` | `{ ahead, up }` from the own body, or `{ x, y }` on the stage. For hands 0 is the shoulder and 1 the arm's length. For feet 0 is the ground below the hips, 1 ahead the leg's length, 1 up the hips. `up: 0` steps there |
+| `lean`, `shift` | trunk in degrees, hips in leg lengths, both ahead. Leave them out and the body balances itself |
+| `crouch` | 0 to 1 |
+| `lift` | off the ground, in leg lengths: 0.3 a hop, 0.7 a jump, 1.5 a somersault. Never add a crouch for it |
+| `spin` | the whole body turned over: 90 on the belly, -90 on the back, 360 a somersault with `lift` |
+| `travel` | leg lengths ahead, with steps or through the air. The character stays there |
+| `force`, `seconds`, `hold`, `stay` | how hard, how long the way takes, how long it is kept |
+
+"Ahead" is where the body is turned. **Turn to the side for whatever goes ahead** (`side-right` for fights and sport, `right` for calm things). Seen from the front, "ahead" is outwards for each limb: right for a star jump or a squat, wrong for a kick.
+
+Starting points, to change and combine:
+
+```tsx
+import type { Beat, BodyMove } from "@motionstudio/engine";
+// Throw over the shoulder: own wind-up, then the hand lets go. Take the thing out of `holding` at the second extreme.
+export const throwing: BodyMove[] = [{ hands: { right: { ahead: -0.45, up: 0.6 } }, lean: -10 }, { hands: { right: { ahead: 0.85, up: 0.3 } }, feet: { left: { ahead: 0.45, up: 0 } }, lean: 14, force: 0.9 }];
+// Punch, with a guard and a step
+export const punching: BodyMove = { hands: { right: { ahead: 1, up: 0.05 }, left: { ahead: 0.35, up: 0.1 } }, feet: { right: { ahead: -0.4, up: 0 }, left: { ahead: 0.3, up: 0 } }, force: 0.9 };
+// Push something heavy
+export const pushing: BodyMove = { hands: { left: { ahead: 0.9, up: 0 }, right: { ahead: 0.9, up: 0.05 } }, feet: { left: { ahead: -0.7, up: 0 }, right: { ahead: 0.2, up: 0 } }, lean: 24, hold: 1 };
+// Leap over something
+export const leaping: BodyMove = { lift: 0.9, travel: 1, feet: { left: { ahead: 0.5, up: 0.25 }, right: { ahead: -0.5, up: 0.3 } } };
+// Knocked over: loses the balance, falls on the back, stays there
+export const falling: BodyMove[] = [{ spin: -35, hands: { left: { ahead: 0.7, up: 0.5 }, right: { ahead: 0.7, up: 0.5 } } }, { spin: -90, feet: { left: { ahead: 0.35, up: 0.35 } }, stay: true }];
+// Two actions in a row run into each other: more extremes in one `move`
+export const twoInARow: BodyMove[] = [{ feet: { left: { ahead: 0.6, up: 0.5 } }, force: 0.7 }, { hands: { right: { ahead: 1, up: 0.1 } }, force: 0.9 }];
+// Used in a beat:
+export const acting: Beat[] = [{ at: 0, facing: "side-right" }, { at: 1, move: throwing }, { at: 4, move: falling }, { at: 7, move: null }];
+```
+
+- **A gesture is not an action.** Where a person would use their weight (lift, pull, run into, hit, dance, stumble), use `move` and not `gesture` or `reach`
+- **The other person answers.** A hit without somebody who reels back, or a ball that does not fly off, has no force. Give them a `move` of their own at the moment of contact
+- **When does it hit?** Not at `at`: the wind-up comes first. `hitAt(acting)` gives the seconds of every extreme. Use them for the ball, the sound and the camera, and to start the beat early enough for the word
+- **Look at it frame by frame**, on `moves-1.png` or with `still --at` over 6 to 8 moments. Ask: does it read as a black shape? Is a foot below the weight? Does the way go through an arc?
+- Skirts, saris and coats follow the legs. Classic characters have very short legs: jumps, falls and arms look good on them, high kicks do not
 
 ## Staging
 
@@ -66,7 +136,7 @@ Two bodies cannot be in the same place, and no gesture goes through a neighbour.
 - **Distance** between the middles of two people of the natural build who stand side by side, on the same ground: at least 250 times `scale`, and 330 if one gestures towards the other. So three fit a vertical picture at scale 0.9. For more, use a wider picture, a second row
   further back, or fewer people
 - **Wide gestures** need 300 times `scale`: `open-arms`, `cheer`, `shrug`, `startle` on both sides, `present` and `point-right` on the right, `point-left` on the left. With somebody that near use `hips`, `to-self`, `point-up` or `relaxed`
-- **Turned to a side, both hands move to that side.** Play wide gestures with `facing: "front"` and let `look` go to the other person
+- **Turned to a side, both hands move to that side,** and the near arm lies across the chest. Only `point-left` and `point-right` also point backwards. Play wide gestures with `facing: "front"` and let `look` go to the other person
 - **Touch only if the story is about it,** with `reach` to a place on the other body, and look at it large. Otherwise somebody stands beside, and does not hold
 - **One gesture for one thought.** Hold it until the thought ends. Who listens moves little
 - `preview` reports what runs into what, with its time. These are hints and stop nothing: fix what looks wrong, and keep what the story wants, such as an embrace. It does not see animals and things, or somebody drawn in the wrong order: look at those yourself
@@ -96,9 +166,10 @@ export const Sip = () => (
 `doing` closes the hand, brings the right part to the right place on any body, tips it, and moves head, eyes and face with it. For the
 rest, and for actions that it does not have, answer these six questions before you draw:
 
-1. **Grip.** How does a hand really hold it? `grip` a handle or pole, `hold` a cup or box, `carry` something that hangs, `pinch` something small such as a nut, a coin or a cord. A hand that only lies on something is `relaxed`. A hand that has let go, or whose thing is eaten or thrown, is `relaxed` too: no fist round nothing.
+1. **Grip.** How does a hand really hold it? `grip` a handle or pole, `hold` a cup or box, `carry` something that hangs, `pinch` something small such as a nut, a coin or a cord, `palm` for what stands on the flat hand, such as a pot, a tray or a bird: draw that with its foot at 0, and send the hand to a place at the height of its foot, beside the shoulder and not above the head. A hand that only lies on something is `relaxed`. A hand that has let go, or whose thing is eaten or thrown, is `relaxed` too: no fist round nothing.
    Look at every hand at full size: it goes on from the forearm, the fingers touch the thing, and nothing floats beside them. Never an open hand or a fist
-   with a prop on top.
+   with a prop on top: `preview` says when something floats at a hand.
+   Somebody who holds their own clothes looks wrong, because the cloth does not give way. Let the hand lie on it instead.
 2. **Contact.** Which point of the thing meets which point of the body or the stage? Rim and lips, spout and cup, tip and paper, finger and key. They meet
    exactly, and stay together while the body moves.
 3. **Order.** Look, reach, touch, and only then tip or push. Undo it in reverse. The cup is level until it is at the lips, and level again before it leaves.
@@ -107,10 +178,14 @@ rest, and for actions that it does not have, answer these six questions before y
 6. **Result.** Something changes: the cup fills, the key goes down, a `pour`, `sip`, `clink` or `step` sounds at that second.
 
 - `at` is in pixels of the stage. It must be within reach: if not, the render stops and says how far to move. `walkTo` first.
+- Work happens at arm's length. A place right in front of the own belly folds the arm, and the hand points back at the body: knock, push or press somewhere at least 100 times `scale` beside the middle of the body
 - Handing over or pouring for another person: let one `give` to a point, and the other `take` or `pour` at the same point.
 - `drink` and `pour` need about 0.8 seconds to get there, longer for a calm `manner`. Start them that much before the word or sound.
 - A thing of your own: `{ hand: "grip", points: { tip: { x: 0, y: 90 } }, draw: ({ tilt }) => <g transform={`rotate(${tilt})`}>…</g> }`. The palm is at 0 and the working
   end points right. `show Thing` explains the points.
+- **What is in a hand goes in `holding`, always.** Never draw it as a shape of its own beside the character, with a position worked out to match the hand: it lies over the body, or comes loose, as soon as anything changes. When it is
+  picked up, stop drawing it in the scene and give it to `holding` in the same frame. When it is let go, the other way round
+- **What a hand moves, moves with the hand.** Something that is tipped, pushed or lifted needs a hand on it from the first moment to the last. Work out the place on the thing for that moment, and give it to `reach` in short `linear` beats
 - A hand without a thing: `reach: { right: { to: "chin" } }` or a point of the stage, with a shape in `hands`.
 - Another action that several videos will need: add it to `doings` in the engine. Its contact is then tested on every character.
 
