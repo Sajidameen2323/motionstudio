@@ -27,7 +27,7 @@ export const Turn = () => {
             ))}
             <Particles kind="smoke" x={desk.x} y={desk.y - 60 * size} at={0.9} duration={4} />
             <Character
-              design="juno" x={width * 0.36} y={ground} scale={0.9 * size} speaker="juno"
+              design="arun" x={width * 0.36} y={ground} scale={0.9 * size} speaker="arun"
               acting={[
                 { at: 0, expression: "happy", gesture: "relaxed", look: "right" },
                 { at: 0.5, expression: "surprised", gesture: "startle", look: "right" },

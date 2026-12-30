@@ -20,13 +20,13 @@ Run these from any folder. `<skill>` is the folder of this file.
 | `node <skill>/scripts/inspect-engine.mjs` | Everything the installed engine has, one line each |
 | `node <skill>/scripts/inspect-engine.mjs show Camera bea` | Props, valid names and an example. Also explains one character, style or prop |
 | `node <skill>/scripts/inspect-engine.mjs find rain` | Search. "Nothing" means the engine does not have it |
-| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `options`, `create`, `validate`, `voice`, `still`, `preview`, `estimate`, `render`, `check`, `audition`, `voices`, `art`, `blender`, `cast`, `sound`. `--help` lists all |
+| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `options`, `create`, `validate`, `voice`, `still`, `preview`, `estimate`, `render`, `check`, `audition`, `voices`, `art`, `blender`, `cast`, `pack`, `sound`. `--help` lists all |
 
 **The first time**, run `setup`. It installs the engine's packages and checks for FFmpeg. It needs Node 24, and
 downloads several hundred MB, so tell the user before.
 
 The second script prints two folders. **MotionStudio** is the engine. **Workspace** is where the user's work is: projects in
-`projects/<name>/`, renders in `out/<name>/`, their characters in `cast/`. `MOTIONSTUDIO_WORKSPACE` moves it.
+`projects/<name>/`, renders in `out/<name>/`, their characters in `cast/`, their style packs in `packs/`. `MOTIONSTUDIO_WORKSPACE` moves it.
 
 **Never change the engine while making a video.** Everything you write goes into `projects/<name>/`, or into `cast/` for a character
 that several videos share. If the engine has a fault or lacks something, work around it in the project and tell the user. Change
@@ -51,6 +51,18 @@ Each kind has a page that settles preset, style, format, story shape and extra c
 | [animated-story](../animated-story/SKILL.md) | Animated story: `storytelling` preset, `paper-cutout` style |
 | [documentary-film](../documentary-film/SKILL.md) | Documentary film: `documentary` preset, `cinematic` style |
 | [game-lore](../game-lore/SKILL.md) | Lore of a video game, drawn as anime: `lore` preset, `anime` style |
+
+## Style packs: the same characters and look in every video
+
+A pack holds characters, style, moves and voices that several videos share, for example "Thenali Raman". It works with every kind above and stays on the user's computer.
+[style-pack](../style-pack/SKILL.md) has the steps to create, list, show and update them. **Run `motionstudio.mjs pack` before you plan any video,** which is free:
+
+- **The user names a pack, or somebody who is in one:** use it. Read its `PACK.md` before the storyboard, and run `create` with `--pack <name>` and without `--style`. Preset, shape and
+  craft still come from the page of the kind. Style, characters and voices are settled: do not design, cast or ask about them again. Step 5 is needed only for what is new.
+- **A pack might fit, but they did not name it:** ask, together with the questions of step 1.
+- **They plan a series, or want these characters again,** and there is no pack: offer to make one, first or from this video once it is approved.
+
+Never change a pack for one video. A correction is a new version, and the user decides on it.
 
 ## How to make a video
 

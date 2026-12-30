@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
@@ -13,6 +13,7 @@ import { inspectVideo, type RenderRecord } from "./inspect.ts";
 import { updateManifest } from "./manifest.ts";
 import { stillSheet } from "./media.ts";
 import { GALLERY, ID, OUT, projectDir, ROOT, UserError, WORKSPACE } from "./paths.ts";
+import { approvePack, describePack, describePacks, findPack, newPack, packFindings, packLine, packVoices, setPackVoice, updatePack, usePack, withSheet } from "./packs.ts";
 import { ASK_ABOVE, spokenTime, toldSeconds, type ToldTimes } from "./estimate.ts";
 import { resolveRange, type Range } from "./plan.ts";
 import { withProject, WORTH_COMPARING } from "./renderer.ts";
@@ -29,6 +30,16 @@ const HELP = `MotionStudio
                                      --quality 720p|1080p|4k  what render makes. Default 1080p
                                      --style <name>  --format landscape|reel|square  instead of --for
                                      --preset comedy|educational|science|documentary|storytelling|lore|motion-graphics
+                                     --pack <name>  with the characters, style and voices of a pack. name@2 for version 2
+  ms pack                            list the packs: characters, style, moves and voices that videos share
+  ms pack <name>                     show one: what it is about, who is in it, its changes and its sheet
+  ms pack <name> new                 start one. --title "Its Name"  --style <name> to start from
+  ms pack <name> sheet               pictures and a film of everybody and every move in it, to look at
+  ms pack <name> voice               the ElevenLabs voices set in it
+  ms pack <name> voice <who> <id>    give a character, or narrator, an ElevenLabs voice id. "none" takes it back
+  ms pack <name> save                the user has seen the sheet and agreed. Changes now need a new version
+  ms pack <name> update --note "..."  a new version to change. Videos keep the one they have
+  ms pack <name> use <project>       give a video the newest version, or name@2
   ms validate <project>              check storyboard, assets and engine version
   ms voice <project> [--check]       make narration audio, or only show what is missing
                                      ElevenLabs if ELEVENLABS_API_KEY is set, otherwise Kokoro
@@ -76,6 +87,9 @@ const { positionals, values } = parseArgs({
     deny: { type: "boolean", default: false },
     style: { type: "string" },
     preset: { type: "string" },
+    pack: { type: "string" },
+    title: { type: "string" },
+    note: { type: "string" },
     scene: { type: "string" },
     from: { type: "string" },
     to: { type: "string" },
@@ -236,7 +250,7 @@ const agreedTime = async (project: Project, name: string, directory: string, ran
 const renderCommand = async (id: string | undefined, kind: "preview" | "final") => {
   const directory = projectDir(id);
   const name = path.basename(directory);
-  report(checkProjectFiles(directory));
+  report([...checkProjectFiles(directory), ...packFindings(directory)]);
   if (process.exitCode) throw new UserError("Fix these errors before rendering.");
 
   const { scale: full, crf } = QUALITIES[qualityFor(directory)];
@@ -285,12 +299,75 @@ const renderCommand = async (id: string | undefined, kind: "preview" | "final") 
   await inspect(made.output, made.record);
 };
 
+const packCommand = async (name: string | undefined, action: string | undefined) => {
+  if (name === undefined) {
+    const lines = describePacks();
+    console.log(lines.length > 0 ? lines.join("\n") : "No packs yet. Make one: pack <name> new.");
+    return;
+  }
+  if (action === "new") {
+    const { directory } = newPack(name, { title: values.title, style: values.style });
+    console.log(`Created ${show(directory)}`);
+    return;
+  }
+  if (action === "update") {
+    const { directory, version } = updatePack(name, values.note);
+    console.log(`Version ${version} to change: ${show(directory)}`);
+    return;
+  }
+  const pack = findPack(name);
+  const called = `${pack.id}@${pack.version}`;
+  if (action === undefined) {
+    console.log(describePack(pack).join("\n"));
+  } else if (action === "save" || action === "approve") {
+    approvePack(pack);
+    console.log(`${called} is saved. New videos use it. To change it: pack ${pack.id} update --note "what changes"`);
+  } else if (action === "voice") {
+    const [who, voice] = positionals.slice(3);
+    if (who !== undefined) setPackVoice(pack, who, voice);
+    const set = Object.entries(packVoices(pack)).flatMap(([speaker, { elevenlabs }]) => (elevenlabs ? [`  ${speaker}  ${elevenlabs}`] : []));
+    console.log(`ElevenLabs voices set in ${called}:\n${set.length > 0 ? set.join("\n") : "  none, so the voices of the designs count"}`);
+    if (set.length > 0 && !process.env.ELEVENLABS_API_KEY?.trim()) console.log("  ELEVENLABS_API_KEY is not set, so for now the free voices speak.");
+  } else if (action === "use") {
+    const directory = projectDir(positionals[3]);
+    const before = usePack(pack, directory);
+    console.log(`${path.basename(directory)} now uses ${called}${before ? ` instead of ${before}` : ""}. ${before ? "Look at stills of it again before you render." : `Add ...pack.video to defineVideo in video.ts, and import { pack } from "./pack".`}`);
+    report(packFindings(directory));
+  } else if (action === "sheet") {
+    await withSheet(pack, async (project, output) => {
+      await withProject(project, async (made) => {
+        const plan = made.planOf("sheet");
+        const { fps, width, height } = plan;
+        for (const { id, from, durationInFrames } of plan.scenes) {
+          // A move has to be seen on its way, the rest only once it stands.
+          const shares = id.startsWith("move-") ? [0.15, 0.3, 0.45, 0.6, 0.75, 0.9] : [0.7];
+          const stills: { file: string; at: number }[] = [];
+          for (const share of shares) {
+            const frame = Math.floor(durationInFrames * share);
+            const file = path.join(output, shares.length > 1 ? `${id}-${stills.length + 1}.png` : `${id}.png`);
+            stills.push({ at: frame / fps, file: await made.still("sheet", from + frame, file) });
+          }
+          console.log(`  Look at: ${show(stills.length > 1 ? await stillSheet(stills, height > width, path.join(output, `${id}.png`)) : path.join(output, `${id}.png`))}`);
+          if (stills.length > 1) for (const { file } of stills) rmSync(file);
+        }
+        const film = path.join(output, "sheet.mp4");
+        await made.render("sheet", { range: { from: 0, to: plan.durationInFrames }, scale: 0.5, output: film, crf: 26 });
+        console.log(`  Film for the user: ${show(film)}`);
+      });
+    });
+  } else throw new UserError(`Unknown "${action}". Use: pack <name> new | sheet | voice | save | update | use <project>.`);
+};
+
 const commands: Record<string, (target: string | undefined, detail: string | undefined) => Promise<void> | void> = {
   options: () => console.log(describeOptions()),
   create: (id) => {
-    const directory = createProject({ id, format: values.format, destination: values.for, quality: values.quality, style: values.style, preset: values.preset });
+    const directory = createProject({ id, format: values.format, destination: values.for, quality: values.quality, style: values.style, preset: values.preset, pack: values.pack });
     console.log(`Created ${show(directory)}`);
+    const line = packLine(directory);
+    if (line) console.log(`  ${line}`);
+    report(packFindings(directory));
   },
+  pack: packCommand,
   validate: async (id) => {
     const directory = projectDir(id);
     const name = path.basename(directory);
@@ -306,7 +383,9 @@ const commands: Record<string, (target: string | undefined, detail: string | und
         const next = out ? ` -> ${out.type} ${seconds(out.durationInFrames)}` : "";
         console.log(`  ${seconds(from).padStart(7)}  ${scene} (${seconds(durationInFrames)})${next}`);
       }
-      const files = [...checkProjectFiles(directory), ...planFindings(plan), ...deliveryFindings(plan, settings), ...checkVoiceFiles(plan, directory), ...checkBlenderFiles(plan, directory)];
+      const packed = packLine(directory);
+      if (packed) console.log(`  ${packed}`);
+      const files = [...checkProjectFiles(directory), ...packFindings(directory), ...planFindings(plan), ...deliveryFindings(plan, settings), ...checkVoiceFiles(plan, directory), ...checkBlenderFiles(plan, directory)];
       const balance = files.some(({ level }) => level === "error") ? [] : await project.musicBalance(name);
       const ends = balance.length === 0 ? [] : (await project.musicEnds(name)).findings;
       showBalance(balance);

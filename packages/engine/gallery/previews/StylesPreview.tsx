@@ -10,7 +10,7 @@ const Sample = () => {
     <>
       <Stage>
         <Animate enter="pop" at={-1} idle="float"><circle cx={1640} cy={230} r={110} fill={palette.series[1]} {...line} /></Animate>
-        <Character design="juno" x={430} y={1000} scale={0.95} acting={[{ at: 0, expression: "happy", gesture: "present" }]} />
+        <Character design="arun" x={430} y={1000} scale={0.95} acting={[{ at: 0, expression: "happy", gesture: "present" }]} />
         <BarChart x={860} y={430} width={930} height={470} at={-1} highlight="Cheetah" items={[{ label: "Cheetah", value: 104 }, { label: "Horse", value: 70 }, { label: "Human", value: 44 }]} />
       </Stage>
       <Text at={-1} y={170} size={130} x={110} align="left" width={1400}>{id}</Text>

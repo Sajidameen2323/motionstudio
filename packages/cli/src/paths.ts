@@ -43,9 +43,9 @@ export const engineVersion = (): string =>
   (JSON.parse(readFileSync(path.join(ENGINE, "package.json"), "utf8")) as { version: string })
     .version;
 
-export const listProjects = (): string[] =>
-  existsSync(PROJECTS)
-    ? readdirSync(PROJECTS, { withFileTypes: true })
+export const listProjects = (root: string = PROJECTS): string[] =>
+  existsSync(root)
+    ? readdirSync(root, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
     : [];

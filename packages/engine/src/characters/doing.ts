@@ -90,7 +90,7 @@ const RAISE = 0.8;
  * - `type`: both hands tap at `at`. `press`: a fingertip pushes it. `knock`: three times. `point`: a straight arm at it.
  * @capability characters
  * @preview doings
- * @example <Character design="otto" x={700} y={980} holding={{ right: things.mug() }} acting={[{ at: 0, facing: "right", doing: { do: "hold" } }, { at: 1, doing: { do: "drink" } }]} />
+ * @example <Character design="arun" x={700} y={980} holding={{ right: things.mug() }} acting={[{ at: 0, facing: "right", doing: { do: "hold" } }, { at: 1, doing: { do: "drink" } }]} />
  */
 export const doings = {
   hold: { seconds: 1, play: () => ({ main: { from: REST } }) },

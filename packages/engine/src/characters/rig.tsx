@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
-import { brightness, tint } from "../core/color";
+import { tint } from "../core/color";
 import type { CharacterDesign } from "./design";
+import { Foot } from "./foot";
 import { Head } from "./head";
 import { paintOf, stretch, type Paint } from "./paint";
 import { mixPoint, type Aim, type HandShape, type Point, type Pose } from "./pose";
 import { bendArm, bendLeg, limbsOf } from "./limbs";
-import { isThing, type Thing } from "./doing";
-import { around, bend, radians } from "./turn";
+import type { Thing } from "./doing";
+import { HandAt } from "./hands";
+import { NaturalRig } from "./natural/rig";
+import { around, bend } from "./turn";
 
 const WHITE = "#FFFDF7";
 
@@ -18,70 +21,7 @@ const Tube = ({ d, width, color, paint }: { d: string; width: number; color: str
   </g>
 );
 
-/** Hands that close round something. They are drawn finger by finger, and stay level while the arm turns. */
-type Closing = "hold" | "grip" | "carry";
-const CLOSING: Record<Closing, { palm: string; fingers: string[]; thumb: string; width: number }> = {
-  // Wrapped round a cup: the palm is behind it and to the side, the fingers come round the front.
-  hold: { palm: "M -30 -14 L -30 14", fingers: ["M -26 22 Q -4 33 16 27", "M -29 8 Q -4 19 22 13", "M -30 -7 Q -4 3 23 -2"], thumb: "M -32 -18 Q -18 -32 4 -27", width: 16 },
-  // Closed round an upright handle.
-  grip: { palm: "M -17 -10 L -17 12", fingers: ["M -10 24 L 9 23", "M -10 11 L 13 10", "M -10 -2 L 14 -3", "M -10 -15 L 11 -16"], thumb: "M -14 -20 Q -4 -33 12 -31", width: 14 },
-  // Hooked round a level bar, seen from the side of the knuckles.
-  carry: { palm: "M -15 -10 L 15 -10", fingers: ["M 21 -5 L 20 11", "M 8 -5 L 7 14", "M -5 -5 L -6 14", "M -18 -5 L -18 10"], thumb: "M -22 -12 Q -30 0 -22 10", width: 14 },
-};
-const isClosing = (shape: HandShape): shape is Closing => Object.hasOwn(CLOSING, shape);
-
-/** `part` "back" goes behind the thing that is held, "front" over it. */
-const ClosedHand = ({ shape, part, skin, paint }: { shape: Closing; part: "back" | "front"; skin: string; paint: Paint }) => {
-  const { palm, fingers, thumb, width } = CLOSING[shape];
-  const { stroke, strokeWidth } = paint.outline;
-  const line = (d: string, thick: number, edge: number, key: string) => (
-    <g key={key}>
-      <path d={d} stroke={stroke} strokeWidth={thick + edge * 2} />
-      <path d={d} stroke={skin} strokeWidth={thick} />
-    </g>
-  );
-  if (part === "back") return <g fill="none" strokeLinecap="round">{line(palm, 38, strokeWidth, "palm")}{shape === "hold" ? null : line(thumb, width, strokeWidth, "thumb")}</g>;
-  // Without outlines a darker line keeps the fingers apart.
-  const apart = strokeWidth > 0 ? strokeWidth * 0.62 : 0;
-  return (
-    <g fill="none" strokeLinecap="round">
-      {fingers.map((d) => line(d, width, apart, d))}
-      {strokeWidth > 0 ? null : fingers.map((d) => <path key={d} d={d} stroke={tint(skin, paint.ink, 0.22)} strokeWidth={3} transform={`translate(0 ${width / 2})`} />)}
-      {shape === "hold" ? line(thumb, width, strokeWidth * 0.8, "thumb") : null}
-    </g>
-  );
-};
-
-const FINGERS: Record<Exclude<HandShape, Closing>, string[]> = {
-  relaxed: ["M 4 -6 L 27 -5", "M 4 6 L 25 8"],
-  open: ["M 0 0 L 36 -25", "M 0 0 L 46 -3", "M 0 0 L 37 20"],
-  fist: [],
-  point: ["M 0 -4 L 50 -6"],
-  thumb: [],
-  peace: ["M 0 -6 L 50 -22", "M 0 4 L 52 8"],
-};
-const THUMB: Record<Exclude<HandShape, Closing>, string> = {
-  relaxed: "M 0 -4 L 14 -25", open: "M -4 -4 L 4 -40", fist: "M 2 -8 L 17 -19", point: "M 0 -6 L 10 -29", thumb: "M -4 -8 L -2 -50", peace: "M 2 -8 L 17 -19",
-};
-
-/** Points along +x. `side` mirrors it, so thumbs stay on the inside. */
-const Hand = ({ side, shape, skin, paint }: { side: number; shape: Exclude<HandShape, Closing>; skin: string; paint: Paint }) => {
-  const d = [...FINGERS[shape], THUMB[shape]].join(" ");
-  const closed = shape === "fist" || shape === "point" || shape === "thumb" || shape === "peace";
-  const palm = closed ? 27 : 24;
-  const { stroke, strokeWidth } = paint.outline;
-  return (
-    <g transform={`scale(1 ${side})`} strokeLinecap="round" fill="none">
-      <path d={d} stroke={stroke} strokeWidth={17 + strokeWidth * 2} />
-      <circle r={palm} fill={skin} stroke={stroke} strokeWidth={strokeWidth * 2} />
-      <path d={d} stroke={skin} strokeWidth={17} />
-      <circle r={palm} fill={skin} />
-      {closed ? <path d="M 15 2 L 24 3 M 13 13 L 20 15" stroke={tint(skin, paint.ink, 0.25)} strokeWidth={5} /> : null}
-    </g>
-  );
-};
-
-interface ArmProps {
+export interface ArmProps {
   shoulder: Point; hand: Point; side: number; shape: HandShape; front: boolean; reach: number;
   /** Turn of the body in radians. */
   yaw: number;
@@ -107,7 +47,6 @@ const Arm = ({ tucked, front, ...arm }: ArmProps) =>
 
 const ArmPart = ({ shoulder, hand, side, shape, front, reach, yaw, exact, drag, swing, design, paint, holding, camo, tilt, aim, time, tucked }: ArmProps) => {
   const palmSize = 0.4 + 0.6 * design.proportions.limbs;
-  const [dx, dy] = [hand.x - shoulder.x, hand.y - shoulder.y];
   const { control, end, aside, near } = bendArm({ shoulder, hand, side, reach, yaw, exact, design });
   // A hand in front of the body brings its forearm along. Beside the body only the cuff and hand are
   // in front, so a hanging sleeve tucks behind without a visible join.
@@ -162,15 +101,6 @@ const ArmPart = ({ shoulder, hand, side, shape, front, reach, yaw, exact, drag, 
   const back = { x: ((inner.x - start.x) / gap) * 3, y: ((inner.y - start.y) / gap) * 3 };
   const d = `M ${start.x} ${start.y} Q ${inner.x} ${inner.y} ${end.x} ${end.y}`;
   const size = palmSize;
-  // A hand that holds something follows the forearm only a little, or the thing would spill.
-  const away = aim === "free" ? (Math.cos(radians(angle)) < 0 ? -1 : 1) : aim < 0 ? -1 : 1;
-  // While it is turned round it looks narrow, as a cup does, but never flat.
-  const narrow = aim === "free" ? 1 : Math.max(0.35, Math.abs(aim));
-  const steep = (Math.atan2(end.y - control.y, Math.abs(end.x - control.x)) * 180) / Math.PI;
-  const level = Math.max(-26, Math.min(26, steep * 0.35)) * (aim === "free" ? 1 : 0.3) + away * tilt;
-  // A finger that points at a place lies on the line from the shoulder, whatever the elbow does.
-  const straighten = shape === "point" ? exact * (((Math.atan2(dy, dx) * 180) / Math.PI - angle + 540) % 360 - 180) : 0;
-  const held = isThing(holding) ? holding.draw({ tilt: away * (tilt + swing), time }) : holding;
   const cuff = short
           ? <path d={`M -4 0 L ${26 * size} 0`} stroke={design.colors.skin} strokeWidth={Math.min(width, 46 * size)} />
           : <rect x={-9} y={-width / 2 - 6} width={24} height={width + 12} rx={9} fill={tint(design.colors.top, paint.ink, 0.24)} {...paint.outline} />;
@@ -183,37 +113,16 @@ const ArmPart = ({ shoulder, hand, side, shape, front, reach, yaw, exact, drag, 
       {whole && short ? <path d={`M ${shoulder.x} ${shoulder.y} L ${mixPoint(shoulder, control, 0.55).x} ${mixPoint(shoulder, control, 0.55).y}`} stroke={cloth} strokeWidth={width * 1.36} strokeLinecap="round" /> : null}
       <g transform={`translate(${end.x} ${end.y}) rotate(${angle})`}>
         {short ? <path d={`M -2 0 L ${22 * size} 0`} stroke={stroke} strokeWidth={Math.min(width, 46 * size) + strokeWidth * 2} /> : null}
-        {/* What is held lies over the sleeve. */}
-        {isClosing(shape) ? cuff : null}
-        {isClosing(shape) ? (
-          <g transform={`translate(${34 * size} 0) rotate(${-angle}) scale(${away} 1) rotate(${level})`}>
-            <g transform={`scale(${size})`}><ClosedHand shape={shape} part="back" skin={design.colors.skin} paint={paint} /></g>
-            {held ? <g transform={isThing(holding) ? `rotate(${-level}) scale(${narrow} 1)` : `rotate(${away * swing - level})`}>{held}</g> : null}
-            <g transform={`scale(${size})`}><ClosedHand shape={shape} part="front" skin={design.colors.skin} paint={paint} /></g>
-          </g>
-        ) : (
-          <g transform={`translate(${34 * size} 0) rotate(${drag * (1 - exact) + straighten})`}>
-            {held ? <g transform={isThing(holding) ? `rotate(${-angle - drag}) scale(${away * narrow} 1)` : `translate(14 0) rotate(${-angle - drag})`}>{held}</g> : null}
-            <g transform={`scale(${size})`}>
-              {/* A thumb stays up whichever way the arm points. */}
-              <Hand side={shape === "thumb" || aside > 0.5 ? (Math.abs(angle) > 90 ? -1 : 1) : side} shape={shape} skin={design.colors.skin} paint={paint} />
-            </g>
-          </g>
-        )}
-        {isClosing(shape) ? null : cuff}
+        <HandAt {...{ side, shape, angle, aside, exact, drag, swing, tilt, aim, time, holding, design, paint, cuff }} shoulder={shoulder} hand={hand} elbow={control} wrist={end} />
       </g>
     </g>
   );
 };
 
-const Leg = ({ hip, foot, side, heading, bodyFacing, design, paint }: {
-  hip: Point; foot: Point; side: number; heading: number; bodyFacing: number; design: CharacterDesign; paint: Paint;
-}) => {
+export interface LegProps { hip: Point; foot: Point; side: number; heading: number; bodyFacing: number; design: CharacterDesign; paint: Paint }
+const Leg = ({ hip, foot, side, heading, bodyFacing, design, paint }: LegProps) => {
   const { proportions, colors, outfit } = design;
   const { ankle, knee, forward } = bendLeg({ hip, foot, side, heading, bodyFacing, design });
-  const facing = side * (1 - Math.abs(forward)) + forward;
-  // Laces and soles must show on white shoes too.
-  const laces = brightness(colors.shoes) > 215 ? tint(colors.shoes, paint.ink, 0.28) : tint(colors.shoes, WHITE, 0.85);
   const cropped = outfit.bottom === "cropped";
   // Where rolled trousers end, on the same curve as the leg.
   const roll = 0.56;
@@ -235,31 +144,7 @@ const Leg = ({ hip, foot, side, heading, bodyFacing, design, paint }: {
           </g>
         </g>
       ) : null}
-      {/* A turning foot passes through a narrower front view instead of vanishing. */}
-      <g transform={`translate(${foot.x} ${foot.y}) scale(${(facing < 0 ? -1 : 1) * Math.max(0.6, Math.abs(facing))} 1)`}>
-        {outfit.shoes === "sandals" ? (
-          <>
-            <path d="M -24 -10 C -28 -44 -14 -58 12 -48 C 34 -38 62 -34 64 -10 Z" fill={colors.skin} {...paint.outline} />
-            <path d="M 52 -14 L 52 -20 M 40 -14 L 40 -22" {...paint.stroke} strokeWidth={5} />
-            <path d="M 2 -12 Q 14 -30 34 -27 Q 24 -40 10 -46" fill="none" stroke={colors.shoes} strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M -32 -4 L 70 -4" stroke={colors.shoes} strokeWidth={15} strokeLinecap="round" />
-          </>
-        ) : (
-          <>
-            {outfit.shoes === "high-tops" ? (
-              <>
-                <path d="M -30 -10 C -34 -40 -32 -70 -30 -92 L 26 -92 C 26 -74 28 -60 34 -44 Z" fill={colors.shoes} {...paint.outline} />
-                <path d="M -24 -78 L 20 -78" stroke={colors.trim} strokeWidth={9} />
-                <path d="M 4 -64 L 20 -62 M 8 -54 L 24 -50" stroke={laces} strokeWidth={5} strokeLinecap="round" />
-              </>
-            ) : null}
-            <path d="M -30 -4 C -36 -50 -8 -62 16 -50 C 34 -44 66 -44 68 -14 L 68 -4 Z" fill={colors.shoes} {...paint.outline} />
-            <path d="M -32 -5 L 70 -5" stroke={laces} strokeWidth={11} />
-            {paint.outline.strokeWidth > 0 ? <path d="M -34 1 L 72 1" {...paint.stroke} strokeWidth={7} /> : null}
-            <path d="M 12 -44 L 22 -32 M 25 -43 L 34 -31" stroke={laces} strokeWidth={5} strokeLinecap="round" />
-          </>
-        )}
-      </g>
+      <Foot {...{ foot, side, forward, design, paint }} />
     </g>
   );
 };
@@ -267,29 +152,11 @@ const Leg = ({ hip, foot, side, heading, bodyFacing, design, paint }: {
 /** Fabrics that also run over the sleeves. */
 const printed = ({ outfit }: CharacterDesign) => outfit.pattern === "camo" || outfit.pattern === "print";
 
-/** Torso, drawn from the hips at 0 up to the neck. */
-const Torso = ({ design, paint, id, yaw, turn, camo }: { design: CharacterDesign; paint: Paint; id: string; yaw: number; turn: number; camo: string }) => {
-  const { colors, proportions, outfit } = design;
-  const [w, h, b] = [proportions.bodyWidth, proportions.bodyHeight, proportions.belly * 34];
-  // A body is about 0.7 times as deep as it is wide, and a belly sticks out in front.
-  const slim = Math.hypot(Math.cos(yaw), 0.71 * Math.sin(yaw));
-  const [bR, bL] = [b * (1 + Math.max(0, Math.sin(yaw)) * 0.8) * (yaw < 0 ? 1 + Math.sin(yaw) * 0.9 : 1), b * (1 + Math.max(0, -Math.sin(yaw)) * 0.8) * (yaw > 0 ? 1 - Math.sin(yaw) * 0.9 : 1)];
-  // What is sewn on travels round the body. What reaches across the whole of it stays.
-  const onBody = (x: number) => (Math.abs(x) > 142 * w ? x : around(x, 124 * w, yaw).x * (0.3 + 0.7 * slim));
-  const fit = (d: string) => bend(stretch(d, w, h), onBody);
-  /** A collar runs round the neck: its ends stay, its middle turns. */
-  const collar = (d: string) => bend(stretch(d, w, 1), (x) => x * slim + Math.sin(yaw) * 46 * w * Math.max(0, 1 - (x / (104 * w)) ** 2));
-  const d = stretch(`M -72 -206 C -116 -182 ${-130 - bL} ${-83 + b} ${-124 - bL * 0.35} 0 Q 0 32 ${124 + bR * 0.35} 0 C ${130 + bR} ${-83 + b} 116 -182 72 -206 Z`, w * slim, h);
-  const dark = tint(colors.top, paint.ink, 0.24);
-  // Details follow the head a little, which reads as the chest turning.
-  const x = turn * 20 * Math.cos(yaw);
-  const badge = (outfit.pattern === "hoodie" ? x : outfit.pattern === "varsity" ? x + 78 : x + 52) * w;
+/** What is printed on a top or sewn to it: stripes, ties, zips, aprons. `fit` lays a drawing of the front on the body. */
+export const TopDetails = ({ design, paint, fit, onBody, x, dark }: { design: CharacterDesign; paint: Paint; fit: (d: string) => string; onBody: (x: number) => number; x: number; dark: string }) => {
+  const { colors, outfit, proportions: { bodyWidth: w, bodyHeight: h } } = design;
   return (
-    <g>
-      <clipPath id={id}><path d={d} /></clipPath>
-      <path d={d} fill={colors.top} />
-      <g clipPath={`url(#${id})`}>
-        {printed(design) ? <rect x={-220 * w} y={-240 * h} width={440 * w} height={300 * h} fill={`url(#${camo})`} /> : null}
+    <>
         {outfit.pattern === "stripe" ? <path d={fit("M -200 -104 Q 0 -68 200 -104 L 200 -68 Q 0 -32 -200 -68 Z")} fill={colors.trim} /> : null}
         {outfit.pattern === "buttons" ? (
           <>
@@ -334,6 +201,34 @@ const Torso = ({ design, paint, id, yaw, turn, camo }: { design: CharacterDesign
             <path d={fit(`M ${x - 44} -62 L ${x + 44} -62 L ${x + 38} -14 Q ${x} 0 ${x - 38} -14 Z`)} fill={tint(colors.trim, WHITE, 0.25)} {...paint.outline} strokeWidth={paint.outline.strokeWidth * 0.7} />
           </>
         ) : null}
+    </>
+  );
+};
+
+/** Torso, drawn from the hips at 0 up to the neck. */
+const Torso = ({ design, paint, id, yaw, turn, camo }: { design: CharacterDesign; paint: Paint; id: string; yaw: number; turn: number; camo: string }) => {
+  const { colors, proportions, outfit } = design;
+  const [w, h, b] = [proportions.bodyWidth, proportions.bodyHeight, proportions.belly * 34];
+  // A body is about 0.7 times as deep as it is wide, and a belly sticks out in front.
+  const slim = Math.hypot(Math.cos(yaw), 0.71 * Math.sin(yaw));
+  const [bR, bL] = [b * (1 + Math.max(0, Math.sin(yaw)) * 0.8) * (yaw < 0 ? 1 + Math.sin(yaw) * 0.9 : 1), b * (1 + Math.max(0, -Math.sin(yaw)) * 0.8) * (yaw > 0 ? 1 - Math.sin(yaw) * 0.9 : 1)];
+  // What is sewn on travels round the body. What reaches across the whole of it stays.
+  const onBody = (x: number) => (Math.abs(x) > 142 * w ? x : around(x, 124 * w, yaw).x * (0.3 + 0.7 * slim));
+  const fit = (d: string) => bend(stretch(d, w, h), onBody);
+  /** A collar runs round the neck: its ends stay, its middle turns. */
+  const collar = (d: string) => bend(stretch(d, w, 1), (x) => x * slim + Math.sin(yaw) * 46 * w * Math.max(0, 1 - (x / (104 * w)) ** 2));
+  const d = stretch(`M -72 -206 C -116 -182 ${-130 - bL} ${-83 + b} ${-124 - bL * 0.35} 0 Q 0 32 ${124 + bR * 0.35} 0 C ${130 + bR} ${-83 + b} 116 -182 72 -206 Z`, w * slim, h);
+  const dark = tint(colors.top, paint.ink, 0.24);
+  // Details follow the head a little, which reads as the chest turning.
+  const x = turn * 20 * Math.cos(yaw);
+  const badge = (outfit.pattern === "hoodie" ? x : outfit.pattern === "varsity" ? x + 78 : x + 52) * w;
+  return (
+    <g>
+      <clipPath id={id}><path d={d} /></clipPath>
+      <path d={d} fill={colors.top} />
+      <g clipPath={`url(#${id})`}>
+        {printed(design) ? <rect x={-220 * w} y={-240 * h} width={440 * w} height={300 * h} fill={`url(#${camo})`} /> : null}
+        <TopDetails {...{ design, paint, fit, onBody, x, dark }} />
       </g>
       {outfit.badge ? (
         <g transform={`translate(${onBody(badge)} ${(outfit.pattern === "hoodie" ? -108 : -138) * h}) scale(${Math.max(0.2, around(badge, 124 * w, yaw).squeeze)} 1)`}>
@@ -386,8 +281,30 @@ export interface RigProps {
 
 const STILL = { left: 0, right: 0, swingLeft: 0, swingRight: 0 };
 
+/** Fabrics as patterns that the parts of the body fill themselves with. */
+export const ClothPatterns = ({ design: { colors, outfit }, id: camo }: { design: CharacterDesign; id: string }) => (
+  <>
+      {outfit.pattern === "camo" ? (
+        <pattern id={camo} width={240} height={200} patternUnits="userSpaceOnUse" x={-70} y={-20}>
+          <path d="M 6 22 L 30 8 L 62 14 L 78 4 L 112 16 L 104 32 L 76 34 L 66 50 L 88 62 L 70 74 L 44 62 L 30 68 L 14 52 L 24 38 Z M 140 70 L 168 56 L 190 66 L 226 60 L 232 78 L 204 88 L 196 108 L 166 104 L 150 118 L 128 108 L 144 92 Z M 34 130 L 64 120 L 82 132 L 108 130 L 104 148 L 76 156 L 70 176 L 42 178 L 20 164 L 38 150 Z" fill={tint(colors.top, colors.ink, 0.26)} stroke={tint(colors.top, colors.ink, 0.26)} strokeWidth={8} strokeLinejoin="round" />
+          <path d="M 134 14 L 166 8 L 184 20 L 216 14 L 222 34 L 192 42 L 172 36 L 150 44 L 130 32 Z M 12 92 L 44 84 L 70 94 L 102 86 L 108 104 L 78 112 L 50 108 L 26 114 Z M 136 144 L 164 134 L 186 142 L 224 132 L 220 156 L 190 162 L 182 182 L 150 180 L 130 166 Z" fill={tint(colors.top, WHITE, 0.2)} stroke={tint(colors.top, WHITE, 0.2)} strokeWidth={8} strokeLinejoin="round" />
+        </pattern>
+      ) : null}
+      {outfit.pattern === "print" ? (
+        <pattern id={camo} width={104} height={104} patternUnits="userSpaceOnUse" x={-52} y={-16}>
+          <path d="M 52 6 L 98 52 L 52 98 L 6 52 Z" fill={colors.trim} />
+          <path d="M 52 28 L 76 52 L 52 76 L 28 52 Z" fill={tint(colors.top, colors.ink, 0.45)} />
+          <circle cx={52} cy={52} r={8} fill={WHITE} />
+          <path d="M 0 -16 L 16 0 L 0 16 L -16 0 Z M 104 -16 L 120 0 L 104 16 L 88 0 Z M 0 88 L 16 104 L 0 120 L -16 104 Z M 104 88 L 120 104 L 104 120 L 88 104 Z" fill={WHITE} />
+        </pattern>
+      ) : null}
+  </>
+);
+
 /** Draws one pose of one design. Holds no timing: `Character` decides the pose. */
-export const Rig = ({ design, pose, hair, press, outline, id, holding, trail = STILL, time = 0 }: RigProps) => {
+export const Rig = (props: RigProps) => (props.design.build === "natural" ? <NaturalRig {...props} /> : <ClassicRig {...props} />);
+
+const ClassicRig = ({ design, pose, hair, press, outline, id, holding, trail = STILL, time = 0 }: RigProps) => {
   const paint = paintOf(design.colors.ink, outline);
   const { proportions, outfit, colors } = design;
   const { joints: { body, hip, yaw, neck }, arms: placed, legs } = limbsOf(pose, design);
@@ -406,20 +323,7 @@ export const Rig = ({ design, pose, hair, press, outline, id, holding, trail = S
     ));
   return (
     <g transform={`translate(${pose.x} ${pose.y}) scale(${1 / scaleY} ${scaleY})`}>
-      {outfit.pattern === "camo" ? (
-        <pattern id={camo} width={240} height={200} patternUnits="userSpaceOnUse" x={-70} y={-20}>
-          <path d="M 6 22 L 30 8 L 62 14 L 78 4 L 112 16 L 104 32 L 76 34 L 66 50 L 88 62 L 70 74 L 44 62 L 30 68 L 14 52 L 24 38 Z M 140 70 L 168 56 L 190 66 L 226 60 L 232 78 L 204 88 L 196 108 L 166 104 L 150 118 L 128 108 L 144 92 Z M 34 130 L 64 120 L 82 132 L 108 130 L 104 148 L 76 156 L 70 176 L 42 178 L 20 164 L 38 150 Z" fill={tint(colors.top, colors.ink, 0.26)} stroke={tint(colors.top, colors.ink, 0.26)} strokeWidth={8} strokeLinejoin="round" />
-          <path d="M 134 14 L 166 8 L 184 20 L 216 14 L 222 34 L 192 42 L 172 36 L 150 44 L 130 32 Z M 12 92 L 44 84 L 70 94 L 102 86 L 108 104 L 78 112 L 50 108 L 26 114 Z M 136 144 L 164 134 L 186 142 L 224 132 L 220 156 L 190 162 L 182 182 L 150 180 L 130 166 Z" fill={tint(colors.top, WHITE, 0.2)} stroke={tint(colors.top, WHITE, 0.2)} strokeWidth={8} strokeLinejoin="round" />
-        </pattern>
-      ) : null}
-      {outfit.pattern === "print" ? (
-        <pattern id={camo} width={104} height={104} patternUnits="userSpaceOnUse" x={-52} y={-16}>
-          <path d="M 52 6 L 98 52 L 52 98 L 6 52 Z" fill={colors.trim} />
-          <path d="M 52 28 L 76 52 L 52 76 L 28 52 Z" fill={tint(colors.top, colors.ink, 0.45)} />
-          <circle cx={52} cy={52} r={8} fill={WHITE} />
-          <path d="M 0 -16 L 16 0 L 0 16 L -16 0 Z M 104 -16 L 120 0 L 104 16 L 88 0 Z M 0 88 L 16 104 L 0 120 L -16 104 Z M 104 88 L 120 104 L 104 120 L 88 104 Z" fill={WHITE} />
-        </pattern>
-      ) : null}
+      <ClothPatterns design={design} id={camo} />
       {arms(false)}
       {/* The leg on the far side is drawn first. */}
       {(pose.heading + pose.facing < 0 ? legs : legs.toReversed()).map((leg) => (

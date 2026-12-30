@@ -47,10 +47,10 @@ export interface CharacterProps {
  * A character that acts: drawn, or sculpted if its design has a `model`. Give it directions with `acting` and lines with `speaker`; blinking,
  * breathing, walking feet, trailing hair and lip sync are worked out for you. Use it inside `Stage`.
  * It turns from the front to almost side-on with `facing`, and by itself when it walks or looks to a side.
- * There is no view from behind.
+ * Those of the natural build also turn their back, with `facing: "back"`.
  * @capability characters
  * @preview characters
- * @example <Character design="juno" x={600} y={950} speaker="juno" acting={[{ at: 0, expression: "happy" }, { at: 1.2, action: "wave" }]} />
+ * @example <Character design="arun" x={600} y={950} speaker="arun" acting={[{ at: 0, expression: "happy" }, { at: 1.2, action: "wave" }]} />
  */
 export const Character = ({ design, x, y, scale = 1, acting = [], speaker, holding = {}, shadow = true, look }: CharacterProps) => {
   const id = useId().replace(/[^\w]/g, "");
@@ -103,7 +103,7 @@ export const Character = ({ design, x, y, scale = 1, acting = [], speaker, holdi
   const hair = Math.max(-16, Math.min(16, velocityAt(headAt, time - 0.07) * 0.09));
   const press = Math.max(-0.3, Math.min(0.8, -velocityAt(heightAt, time - 0.03) / 7000));
   const lift = Math.max(0.3, 1 + pose.y / 600);
-  const sculpted = (look ?? (medium.line === "hand" ? "drawn" : "model")) === "model" ? character.model : undefined;
+  const sculpted = (look ?? (medium.line === "hand" ? "drawn" : "model")) === "model" && character.build !== "natural" ? character.model : undefined;
   const body = { design: character, pose, hair, press, holding, trail, time };
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>

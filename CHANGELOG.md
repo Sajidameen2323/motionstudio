@@ -4,6 +4,15 @@ The engine version is recorded in each project's `project.json`. `ms validate` w
 
 ## Unreleased
 
+- Skill `style-pack` leads through packs step by step: it asks for name, references and descriptions, agrees on a brief, shows the sheet and offers to save. Procedures to list, show, update and use
+- `ms pack` lists packs with a number, what they are about, their characters and videos. `ms pack <name>` shows one. `ms pack <name> save` is the new name of `approve`, which still works
+- Characters have a second build, `build: "natural"`, drawn like an illustrated character sheet: real proportions, a face with a true profile, arms and hands with shape, soft
+  light, and cloth with folds and woven borders. New built-in
+  characters `arun` and `mira` use it, and so do the templates and new style packs. Every expression, gesture, action, `doing` and the lip sync work with it
+- For that build: tops `shawl`, `kurta`, `coat` and `sari`, `dhoti` and `gown`, `drape`, `sash`, `brocade`, turbans with a plume and crowns, `juttis` and bare feet, hair `braid`, `topknot`
+  and `long`, flowers, bangles, beads, and `ears`, `iris`, `lashes`, `wrinkles` and `mark` of the face. In a wide step the heel comes up and the leg keeps its length
+- The natural build can be seen from behind (`facing: "back"`, `"back-left"`, `"back-right"`) and sit (`sit: true`, `seatHeight`). `outfit.straps` and `outfit.bag`
+- Characters made before keep the classic build and look exactly as they did
 - Style `anime` and preset `lore`, for the story behind a game: ink lines, hard shadows, glowing edges. `ms create <name> --preset lore` makes a working example
 - `AnimePortrait` (haircuts, moods, blinking, speech, wind), `Cel`, `AnimeSky`, `SpeedLines`, `Slash`, `ImpactFrame`, and `Plate` for finished paintings
 - `AnimeFigure`: a whole person from the same design as the portrait, from the front or behind, in eight `stances`, with weapons that lie in the hand, cloak, `silhouette`, and an arm that can be lost
@@ -38,6 +47,10 @@ The engine version is recorded in each project's `project.json`. `ms validate` w
 - Fixed: `Extrude` tore the face of shapes with corners closer together than their bevel is wide
 - `pictures.md`: when a painted picture is worth it, how to ask, and how to write `art.json`
 - `--scale` goes up to 2
+- `ms pack <name> voice <who> <id>` gives a character of a pack, or its narrator, an ElevenLabs voice. It is kept in `voices.json` of the pack
+- Style packs: `ms pack <name> new`, `sheet`, `approve`, `update` and `use`, and `ms create --pack <name>`. A pack holds the characters, look, moves and voices of a series, in the
+  workspace only. Each video keeps the version it was made with. `definePack` in the engine, and the skill `style-pack`
+- `HairSide` has `color`, for turbans and hats drawn as `hair`
 - Skill: the agent asks for destination and quality unless the request says them, asks before it uses Blender, and says how long the render will take before it starts
 - Skill: with the storyboard, the agent offers music and effects from ElevenLabs if it is available, and makes nothing before a yes
 - **Changed:** the built-in effects are recordings of real things in the public domain, softened, with several takes each. `whoosh`, `pop`, `tick`, `thud`, `scribble`, `clink`, `step` and `pour` keep

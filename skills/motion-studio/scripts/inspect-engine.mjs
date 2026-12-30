@@ -17,7 +17,7 @@ const cast = () => {
   return existsSync(castFolder) ? readdirSync(castFolder).filter((name) => /\.tsx?$/.test(name)) : [];
 };
 
-const overview = () => {
+const overview = async () => {
   console.log(`MotionStudio engine ${engineVersion}. Import everything from "@motionstudio/engine".`);
   const values = entries.filter(({ kind }) => kind !== "type");
   for (const system of new Set(values.map((entry) => entry.system))) {
@@ -33,6 +33,9 @@ const overview = () => {
     const about = /description: "([^"]+)"/.exec(source)?.[1] ?? "";
     console.log(`  ${name}  import { ${name} } from "../../../cast/${file.replace(/\.tsx?$/, "")}"  ${about}`);
   }
+  const packs = path.join(await findWorkspace(home), "packs");
+  const names = existsSync(packs) ? readdirSync(packs) : [];
+  if (names.length > 0) console.log(`\npacks (the owner's series: characters, style, moves)\n  ${names.join(", ")}  motionstudio.mjs pack tells more`);
   console.log("\nDetails: inspect-engine.mjs show <name> [name...]");
 };
 
@@ -63,7 +66,7 @@ const show = (entry, depth = 0) => {
 };
 
 const [command, ...words] = process.argv.slice(2);
-if (command === undefined) overview();
+if (command === undefined) await overview();
 else if (command === "show" && words.length > 0) {
   for (const word of words) {
     const name = word.replaceAll(/[<>/]/g, "");

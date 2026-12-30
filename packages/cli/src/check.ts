@@ -1,14 +1,15 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { findPack } from "./packs.ts";
 import { CACHE, ENGINE, prepareWorkspace, projectDir, ROOT, UserError, WORKSPACE } from "./paths.ts";
 
 type Check = [name: string, args: string[]];
 const tool = (file: string) => path.join(ROOT, "node_modules", file);
 
-/** `check`: the engine and everything around it. `check <project>`: the types and code rules of one video. */
+/** `check`: the engine and everything around it. `check <project>`: the types and code rules of one video. `check packs/<name>`: of one pack. */
 const id = process.argv[2];
-const config = path.join(CACHE, `check-${id ?? ""}-${process.pid}.json`);
+const config = path.join(CACHE, `check-${(id ?? "").replaceAll(/[^a-z0-9-]/g, "-")}-${process.pid}.json`);
 
 const engineChecks: Check[] = [
   ["types", [tool("typescript/bin/tsc"), "--noEmit"]],
@@ -18,7 +19,7 @@ const engineChecks: Check[] = [
 ];
 
 const projectChecks = (): Check[] => {
-  const directory = projectDir(id);
+  const directory = id?.startsWith("packs/") ? findPack(id.slice("packs/".length)).directory : projectDir(id);
   prepareWorkspace();
   mkdirSync(CACHE, { recursive: true });
   writeFileSync(config, JSON.stringify({

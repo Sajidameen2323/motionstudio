@@ -18,6 +18,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages", "projects", "cast", "skills", "*.ts"],
+  "include": ["packages", "projects", "packs", "cast", "skills", "*.ts"],
   "exclude": ["node_modules", "out"]
 }

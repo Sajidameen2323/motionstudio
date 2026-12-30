@@ -24,7 +24,7 @@ export interface HairSide {
   /** Number of separate locks that hang over it. */
   locks?: number;
 }
-export type HairName = "quiff" | "short" | "bob" | "curls" | "bun" | "tufts" | "waves" | "parted" | "fade" | "puff" | "locs" | "none";
+export type HairName = "quiff" | "short" | "bob" | "curls" | "bun" | "tufts" | "waves" | "parted" | "fade" | "puff" | "locs" | "none" | "braid" | "topknot" | "long";
 
 /** How someone carries themselves, whatever they are doing. This is what sets two characters apart. */
 export interface Manner {
@@ -51,6 +51,11 @@ export interface CharacterDesign {
   id: string;
   /** One sentence on who this is. */
   description: string;
+  /**
+   * How the body is drawn. "natural" has elbows and knees, hands with four fingers, a neck, and finer lines. "classic" is rounder: soft bent tubes,
+   * mitten hands and a large head, and the one that Blender can sculpt. Default "classic", so that characters made before stay as they were.
+   */
+  build?: "classic" | "natural";
   /** Default: average energy and pace, upright. */
   manner?: Manner;
   /** Their voice and accent. Pass it on in `voices` of `defineVideo`. */
@@ -69,6 +74,14 @@ export interface CharacterDesign {
     bottom: string;
     shoes: string;
     hat: string;
+    /** Natural build only, like the next three: a cloth round the waist. Default the `trim` colour. */
+    sash?: string;
+    /** A cloth over the shoulder. */
+    drape?: string;
+    /** Woven edges of a dhoti, gown or sari. Default gold. */
+    border?: string;
+    /** Straps and bag. Default brown. */
+    leather?: string;
     /** Outlines, pupils and mouth lines. Keep it dark. */
     ink: string;
   };
@@ -81,6 +94,8 @@ export interface CharacterDesign {
     limbs: number;
     /** Roundness of the lower body, 0 to 1. */
     belly: number;
+    /** Natural build only: how wide the waist is. Default 1. */
+    waist?: number;
   };
   hair: HairName | HairDrawing;
   face: {
@@ -95,28 +110,57 @@ export interface CharacterDesign {
     lenses: "clear" | "dark";
     /** "boxed" is a short full beard joined to a moustache. */
     facialHair: "none" | "moustache" | "beard" | "boxed" | "goatee";
-    earrings: "none" | "hoops";
+    /** "bells" hang down, in the natural build. */
+    earrings: "none" | "hoops" | "bells";
+    /** Natural build only, like the next three: size of the ears. Default 1. */
+    ears?: number;
+    /** Colour of the eyes, as "#rrggbb". Default a dark brown. */
+    iris?: string;
+    /** Lashes and coloured lips. */
+    lashes?: boolean;
+    /** Lines of age. */
+    wrinkles?: boolean;
+    /** On the forehead. "namam" is the white V with a red dot of Vaishnavas, "ash" the three lines of Shaivas. Default "none". */
+    mark?: "none" | "bindi" | "namam" | "ash";
   };
   outfit: {
     /**
      * "hoodie" is an open zip hoodie in the `top` colour over a T-shirt in the `trim` colour. "suit" is
-     * a jacket with a shirt and a tie in the `trim` colour. "print" is a bold geometric fabric.
+     * a jacket with a shirt and a tie in the `trim` colour. "print" is a bold geometric fabric. For the natural build: "shawl" is a cloth over one shoulder and a bare chest,
+     * "kurta" a long tunic with a golden edge, "coat" an open one over a shirt in the `trim` colour, "sari" a blouse under a sari in the `bottom` colour, with `bottom: "gown"`.
      * "varsity" is an open jacket with sleeves in the `trim` colour over a white T-shirt.
      */
-    pattern: "plain" | "stripe" | "buttons" | "tie" | "apron" | "camo" | "hoodie" | "suit" | "print" | "varsity";
+    pattern: "plain" | "stripe" | "buttons" | "tie" | "apron" | "camo" | "hoodie" | "suit" | "print" | "varsity" | "shawl" | "kurta" | "coat" | "sari";
     sleeves: "long" | "short";
     collar: "turtleneck" | "crew" | "shirt";
-    /** "cropped" trousers are rolled up below the knee. */
-    bottom: "trousers" | "cropped" | "skirt";
-    shoes: "sneakers" | "high-tops" | "sandals";
+    /** "cropped" trousers are rolled up below the knee. "dhoti" is a wrapped cloth to the calves, and "gown" one to the ankles, both in the natural build. */
+    bottom: "trousers" | "cropped" | "skirt" | "dhoti" | "gown";
+    /** "juttis" have curled toes, and like "barefoot" belong to the natural build. */
+    shoes: "sneakers" | "high-tops" | "sandals" | "juttis" | "barefoot";
     /** Drawn in the `hat` colour. Replaces the hair on top, and keeps it at the sides. */
-    hat: "none" | "cap";
+    hat: "none" | "cap" | "turban" | "crown";
+    /** A feather and a jewel on a turban. Natural build only, like the next four. */
+    plume?: boolean;
+    /** White flowers in a braid or a bun. */
+    flowers?: boolean;
+    /** A cloth on top of a tunic: "across" the chest, or a "stole" that hangs from the shoulder. */
+    drape?: "across" | "stole";
+    /** Wound round the waist: "cloth" has a knot and a hanging end, "belt" a golden buckle. */
+    sash?: "cloth" | "belt";
+    /** Two leather straps that cross on chest and back. */
+    straps?: boolean;
+    /** A leather bag that hangs at the left hip. */
+    bag?: boolean;
+    /** Gold patterns woven into the top. */
+    brocade?: boolean;
     /** Up to four characters printed on the chest. Empty for none. */
     badge: string;
-    /** Gold, with a pendant. */
-    chain: boolean;
+    /** Gold, with a pendant. "beads" are of dark wood. */
+    chain: boolean | "beads";
     /** Tucked into the hair. */
     pencil: boolean;
+    /** Gold, on both wrists. Natural build only. */
+    bangles?: boolean;
   };
 }
 
@@ -124,6 +168,8 @@ export interface CharacterDesign {
 export interface CharacterChanges {
   id?: string;
   description?: string;
+  /** Changing a classic character to "natural" also gives it a smaller head and longer limbs. */
+  build?: CharacterDesign["build"];
   manner?: Partial<Manner>;
   voice?: VoiceChoice;
   /** Never taken over from the character you start from: a changed look needs a model of its own. */
@@ -168,13 +214,37 @@ const bea: CharacterDesign = {
   outfit: { pattern: "apron", sleeves: "long", collar: "crew", bottom: "skirt", shoes: "sneakers", hat: "none", badge: "", chain: false, pencil: false },
 };
 
+const arun: CharacterDesign = {
+  id: "arun",
+  build: "natural",
+  description: "Easy-going young man with a natural build, short hair and a long nose. The base for new men.",
+  voice: { kokoro: "am_michael", elevenlabs: "bIHbv24MWmeRgasZH58o" },
+  colors: { skin: "#C98A5B", hair: "#2A1D1A", top: "#2F7F86", trim: "#F6D58A", bottom: "#33415E", shoes: "#8A4B32", hat: "#2B2B36", ink: "#2A1712" },
+  proportions: { head: 0.57, headWidth: 1, headHeight: 1, bodyWidth: 0.96, bodyHeight: 1, legs: 2.62, arms: 0.97, limbs: 0.96, belly: 0 },
+  hair: "short",
+  face: { eyes: 1, spacing: 1, brows: 1, nose: "long", freckles: false, glasses: "none", lenses: "clear", facialHair: "none", earrings: "none" },
+  outfit: { pattern: "plain", sleeves: "short", collar: "crew", bottom: "trousers", shoes: "sneakers", hat: "none", badge: "", chain: false, pencil: false },
+};
+
+const mira: CharacterDesign = {
+  id: "mira",
+  build: "natural",
+  description: "Quick, warm young woman with a natural build, a long dark bob and lashes. The base for new women.",
+  voice: { kokoro: "af_heart", elevenlabs: "EXAVITQu4vr4xnSDxMaL" },
+  colors: { skin: "#D79A6C", hair: "#2B1A22", top: "#C8375A", trim: "#F7C65B", bottom: "#4A2F63", shoes: "#7A3B4A", hat: "#2B2B36", ink: "#2A1712" },
+  proportions: { head: 0.56, headWidth: 0.98, headHeight: 0.97, bodyWidth: 0.82, bodyHeight: 0.94, legs: 2.45, arms: 0.92, limbs: 0.8, belly: 0, waist: 0.84 },
+  hair: "bob",
+  face: { eyes: 1.1, spacing: 1, brows: 0.66, nose: "button", freckles: false, glasses: "none", lenses: "clear", facialHair: "none", earrings: "hoops", ears: 0.86, lashes: true },
+  outfit: { pattern: "plain", sleeves: "short", collar: "crew", bottom: "gown", shoes: "sandals", hat: "none", badge: "", chain: false, pencil: false, bangles: true },
+};
+
 /**
  * Built-in characters. Change one with `extendCharacter`.
  * @capability characters
  * @preview characters
  * @example <Character design="bea" x={960} y={950} />
  */
-export const characters = { juno, otto, bea } satisfies Record<string, CharacterDesign>;
+export const characters = { juno, otto, bea, arun, mira } satisfies Record<string, CharacterDesign>;
 export type CharacterName = keyof typeof characters;
 
 export const resolveCharacter = (design: CharacterName | CharacterDesign): CharacterDesign =>
@@ -196,10 +266,16 @@ export const landmarksOf = (design: CharacterName | CharacterDesign, { y, scale 
   return {
     top: at(body.crown), eyes: face(2), mouth: face(76 + (headHeight - 1) * 40), chin: face(124 * headHeight),
     shoulders: at(body.shoulder), hips: at(body.hip),
-    width: Math.round(248 * (bodyWidth + belly * 0.18) * scale), headWidth: Math.round(282 * head * headWidth * scale),
+    width: Math.round((own.build === "natural" ? 186 : 248) * (bodyWidth + belly * 0.18) * scale), headWidth: Math.round((own.build === "natural" ? 200 : 282) * head * headWidth * scale),
     reach: Math.round((body.shoulderX + body.reach) * scale),
   };
 };
+
+/** Brings the proportions of a classic character to a natural body, and keeps what sets it apart. */
+const natural = (p: CharacterDesign["proportions"]): CharacterDesign["proportions"] => ({
+  head: 0.34 + 0.24 * p.head, headWidth: 0.4 + 0.6 * p.headWidth, headHeight: 0.4 + 0.6 * p.headHeight,
+  bodyWidth: p.bodyWidth, bodyHeight: 0.35 + 0.65 * p.bodyHeight, legs: Math.min(3, 1.9 + 0.65 * p.legs), arms: 0.45 + 0.5 * p.arms, limbs: p.limbs, belly: p.belly,
+});
 
 /**
  * Make a new character from an existing one, naming only what differs. Call it outside components.
@@ -209,7 +285,9 @@ export const landmarksOf = (design: CharacterName | CharacterDesign, { y, scale 
  */
 export const extendCharacter = (base: CharacterName | CharacterDesign, changes: CharacterChanges): CharacterDesign => {
   const source = resolveCharacter(base);
-  const proportions = { ...source.proportions, ...changes.proportions };
+  const build = changes.build ?? source.build;
+  const grown = build === "natural" && source.build !== "natural" ? natural(source.proportions) : source.proportions;
+  const proportions = { ...grown, ...changes.proportions };
   for (const [name, value] of Object.entries(proportions)) {
     const least = name === "belly" ? 0 : 0.3;
     if (!Number.isFinite(value) || value < least || value > 3) {
@@ -217,7 +295,7 @@ export const extendCharacter = (base: CharacterName | CharacterDesign, changes: 
     }
   }
   const colors = { ...source.colors, ...changes.colors };
-  for (const [name, value] of Object.entries(colors)) {
+  for (const [name, value] of Object.entries(colors) as [string, string][]) {
     if (!/^#[0-9a-f]{6}$/i.test(value)) {
       throw new MotionStudioError(`Character colour "${name}" must look like "#3BCEAC", got "${value}".`);
     }
@@ -231,6 +309,7 @@ export const extendCharacter = (base: CharacterName | CharacterDesign, changes: 
   return {
     id: changes.id ?? source.id,
     description: changes.description ?? source.description,
+    ...(build ? { build } : {}),
     manner,
     voice: changes.voice ?? source.voice,
     ...(changes.model ? { model: changes.model } : {}),

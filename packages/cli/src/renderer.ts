@@ -18,6 +18,7 @@ import type { Finding } from "./analyse.ts";
 import { decodeAudio, joinPieces, levelSound, probe } from "./media.ts";
 import { mixFor } from "./mixing.ts";
 import { CACHE, ENGINE, engineVersion, prepareWorkspace, ROOT, UserError, WORKSPACE } from "./paths.ts";
+import { packFolderOf } from "./packs.ts";
 import { paceOf, samplesOf, tabsToTry, timeLeft, type Pace } from "./estimate.ts";
 import { splitRange, type Range } from "./plan.ts";
 
@@ -176,7 +177,8 @@ const open = async (directory: string) => {
       outDir,
     });
     // A model comes along when a scene uses a sculpted character of `cast/`.
-    const gl = usesThreeD(directory) || filesIn(outDir).some((file) => file.endsWith(".glb")) ? "angle" : null;
+    const pack = packFolderOf(directory);
+    const gl = usesThreeD(directory) || (pack !== null && usesThreeD(pack)) || filesIn(outDir).some((file) => file.endsWith(".glb")) ? "angle" : null;
     const start = async () => (browser = await openBrowser("chrome", { chromiumOptions: { gl } }));
     /** A new browser gives back all memory that the old one had collected. */
     const restart = async () => {

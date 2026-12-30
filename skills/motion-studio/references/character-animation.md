@@ -42,7 +42,7 @@ In `video.ts`, give them their own voice: `voices: { marcus: marcus.voice ?? {} 
 
 - Feet at `groundOf({ width, height })`. `scale` 1 is about 740 pixels for Juno. Tall designs are taller, so check the head room.
 - Ask for exact places instead of guessing: `landmarksOf("bea", { y, scale })` gives the height of her eyes, mouth, chin, shoulders and hips, and
-  how wide she is. These are cartoon proportions: the head is about half of the height.
+  how wide she is. The head of a classic character is about half of the height, that of a natural one about a fifth.
 - With captions on, use a `scale` up to about 0.9 in landscape and 0.8 in vertical, so the caption does not cover hands and props.
 - Two people: about 30% and 70% of the width, looking at each other. In vertical, move them closer and avoid `open-arms`, which is
   wider than the frame.
@@ -52,7 +52,10 @@ In `video.ts`, give them their own voice: `voices: { marcus: marcus.voice ?? {} 
   `thumbs-up`.
 - Speech bubbles and steam start at `mouth`. Beside a wide character, place things outside `width`, plus `reach` if the arms are stretched out.
 - Turn them: `facing: "right"` is three-quarters, `"side-right"` almost a profile. Two people who talk face each other, and turn to the
-  viewer only for a look. There is no view from behind.
+  viewer only for a look. The natural build can also stand with its `"back"`, `"back-left"` or `"back-right"` to us: for somebody who faces a king or a crowd,
+  or leaves. Not while a line matters, because nobody sees the face.
+- Sitting (natural build): `sit: true` in a beat, and `sit: false` to stand up. `seatHeight(design) * scale` above the feet is the top of the seat. Draw the chair before the
+  character, and what stands in front of the legs after.
 
 ## Using things: rules for every action
 
@@ -98,16 +101,32 @@ rest, and for actions that it does not have, answer these six questions before y
 
 ## New characters
 
-`extendCharacter("juno", { id, … })` changes colours, proportions, hair, face and outfit. `show CharacterDesign` lists what there is.
+**Choose the build first.** Start new people from `arun` or `mira`, who have the natural build: drawn like an illustrated character sheet, with
+real proportions, a true profile, soft light and folded cloth. Juno, Otto and Bea are the classic build: round, with soft bent arms, mitten hands and a large head. Take that only when the user wants it, or for a sculpted 3D body.
+Do not mix the two in one scene, and do not change the build of a character that finished videos use. `build: "natural"` on a classic design gives a redrawn relative.
+
+What the natural build has besides:
+
+- Face: `ears`, `iris`, `lashes` (with coloured lips), `wrinkles`, `mark` (bindi, namam, ash), `earrings: "bells"`
+- Hair: `"topknot"` (shaved, with a tuft tied at the back), `"braid"`, `"long"`, and `outfit.flowers` in a braid or bun
+- On the body: `pattern` `"shawl"` (over a bare chest), `"kurta"`, `"coat"`, `"sari"` (with `bottom: "gown"`). `drape` `"across"` or `"stole"`, `sash` `"cloth"` or `"belt"`, `brocade`, `straps` (crossed over the chest), `bag` (at the side)
+- Below: `bottom` `"dhoti"` or `"gown"`, `shoes` `"juttis"` or `"barefoot"`
+- On the head and as jewellery: `hat` `"turban"` (with `plume`) or `"crown"`, `chain: true` or `"beads"`, `bangles`
+- Colours of their own: `sash`, `drape`, `border`. `proportions.waist` below 1 makes a slim waist
+
+Working from a picture of a person: match skin, hair, clothes and proportions, render front, three-quarter and side next to the picture, and correct what differs.
+The build draws people only: animals and other creatures need a drawing of their own. Give them beats like people (`at`, a mood, an action, `walkTo`), and keep them in a pack if they return.
+
+`extendCharacter("arun", { id, … })` changes colours, proportions, hair, face and outfit. `show CharacterDesign` lists what there is.
 For a series of people, vary silhouette first (height, width, hair), then colour. Give each one a `manner` (energy, pace, posture) and a
 voice with an `accent`, so they also move and sound like themselves. Draw them as individuals, never as a stereotype.
-One video only: keep it in the project. Several: put it in `cast/`.
+One video only: keep it in the project. Several: put it in `cast/`. A series with its own look: a style pack.
 
 **Sculpted or drawn.** The cast has 3D bodies that Blender has built from the designs. Acting, contacts and lip sync are the same, and hand-drawn styles such as
 `whiteboard` still show the drawing. `look="drawn"` on `Character` asks for it anywhere. Keep one look for all characters of a scene: beside Juno, Otto or
 Bea, who are drawn, use `look="drawn"` for the cast too.
 
-To sculpt a new character of `cast/`, give it a model and run `motionstudio.mjs cast <id>`, if Blender is installed and the user agrees to use it:
+To sculpt a new character of `cast/`, with the classic build, give it a model and run `motionstudio.mjs cast <id>`, if Blender is installed and the user agrees to use it:
 
 ```ts
 model: { src: new URL("./models/nora.glb", import.meta.url).href, iris: "#5A3218" },

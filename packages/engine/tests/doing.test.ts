@@ -12,7 +12,7 @@ import { isla } from "../../../cast/isla";
 import { marcus } from "../../../cast/marcus";
 import { percival } from "../../../cast/percival";
 
-const CAST: CharacterDesign[] = [characters.juno, characters.otto, characters.bea, adaeze, dave, isla, marcus, percival, extendCharacter("juno", { id: "tiny", proportions: { arms: 0.9, head: 0.7 } })];
+const CAST: CharacterDesign[] = [characters.juno, characters.otto, characters.bea, characters.arun, characters.mira, adaeze, dave, isla, marcus, percival, extendCharacter("juno", { id: "tiny", proportions: { arms: 0.9, head: 0.7 } })];
 const at = (design: CharacterDesign, time: number, acting: Beat[], held: { left?: Thing; right?: Thing } = {}, rest: Performance = {}) =>
   performanceAt(time, { acting, design, things: held, manner: { energy: 1, pace: 1, posture: {} }, ...rest });
 const gap = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);

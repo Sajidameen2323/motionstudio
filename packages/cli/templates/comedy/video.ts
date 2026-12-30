@@ -9,18 +9,18 @@ export const video = defineVideo({
   format: "landscape",
   preset: "comedy",
   voice,
-  voices: { juno: characters.juno.voice ?? {}, otto: characters.otto.voice ?? {} },
+  voices: { arun: characters.arun.voice ?? {}, mira: characters.mira.voice ?? {} },
   scenes: [
     {
       id: "setup", seconds: "narration", component: Setup,
       narration: [
-        { speaker: "juno", text: "I automated my entire job.", at: 0.5 },
-        { speaker: "otto", text: "So what do you do all day?", pause: 0.4 },
+        { speaker: "arun", text: "I automated my entire job.", at: 0.5 },
+        { speaker: "mira", text: "So what do you do all day?", pause: 0.4 },
       ],
     },
     {
       id: "turn", seconds: 6, component: Turn,
-      narration: [{ speaker: "juno", text: "I fix the automation.", at: 1.6 }],
+      narration: [{ speaker: "arun", text: "I fix the automation.", at: 1.6 }],
     },
   ],
 });

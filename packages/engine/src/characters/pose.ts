@@ -21,7 +21,7 @@ export interface Pose {
   /** Degrees, around the hips. */
   lean: number;
   headTilt: number;
-  /** Turn of the whole body: 0 faces the viewer, 0.42 is three-quarters to the right, 0.85 almost from the side. Negative is left. */
+  /** Turn of the whole body: 0 faces the viewer, 0.42 is three-quarters to the right, 0.85 almost from the side, 2 from behind. Negative is left. */
   facing: number;
   /** Head turn on top of `facing`, -1 (left of the frame) to 1 (right). */
   turn: number;
@@ -55,6 +55,8 @@ export interface Pose {
   /** How much flows out of the thing in either hand, 0 to 1. */
   flow: number;
   footL: Point; footR: Point;
+  /** 0 stands, 1 sits on a seat as high as `seatHeight`. Only for the natural build. */
+  sit: number;
   /** Feet turned to walk left (-1) or right (1). 0 is facing the viewer. */
   heading: number;
   /** Where glasses sit: 0 on the nose, 1 pushed up on the head, below 0 slid down to look over them. */
@@ -67,14 +69,14 @@ export const neutral: Pose = {
   mouthShift: 0, teeth: 0, tongue: 0.5,
   handL: { x: -158, y: -114 }, handR: { x: 158, y: -114 }, shapeL: "relaxed", shapeR: "relaxed",
   reachL: 0, reachR: 0, targetL: { x: -158, y: -114 }, targetR: { x: 158, y: -114 }, tiltL: 0, tiltR: 0, aimL: "free", aimR: "free", busyL: 0, busyR: 0, flow: 0,
-  footL: { x: -62, y: 0 }, footR: { x: 62, y: 0 }, heading: 0, glasses: 0,
+  footL: { x: -62, y: 0 }, footR: { x: 62, y: 0 }, sit: 0, heading: 0, glasses: 0,
 };
 
 /**
  * Faces, with the body language that belongs to them. They leave the hands to `gestures`.
  * @capability characters
  * @preview expressions
- * @example <Character design="juno" x={960} y={950} acting={[{ at: 0, expression: "suspicious" }]} />
+ * @example <Character design="arun" x={960} y={950} acting={[{ at: 0, expression: "suspicious" }]} />
  */
 export const expressions = {
   neutral: {},
@@ -123,7 +125,7 @@ export type ExpressionName = keyof typeof expressions;
  * Where the hands are and what they do. Combine any gesture with any expression.
  * @capability characters
  * @preview gestures
- * @example <Character design="otto" x={960} y={950} acting={[{ at: 0, gesture: "think" }]} />
+ * @example <Character design="mira" x={960} y={950} acting={[{ at: 0, gesture: "think" }]} />
  */
 export const gestures = {
   relaxed: {},

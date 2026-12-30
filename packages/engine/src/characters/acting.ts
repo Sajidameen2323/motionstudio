@@ -23,7 +23,7 @@ const hold = (t: number, edge = 0.2) => {
  * One-off movements that play on top of the current expression and gesture, then hand back to them.
  * @capability characters
  * @preview actions
- * @example <Character design="juno" x={960} y={950} acting={[{ at: 1, action: "jump" }]} />
+ * @example <Character design="arun" x={960} y={950} acting={[{ at: 1, action: "jump" }]} />
  */
 export const actions = {
   nod: { seconds: 0.8, play: (p, t) => ({ ...p, nod: p.nod + Math.sin(t * 4 * Math.PI) * 0.75 * (1 - t) + 0.25 * bell(t), bodyY: p.bodyY + bell(t) * 4 }) },
@@ -92,8 +92,8 @@ const LOOKS = {
   ahead: { x: 0, y: 0 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
   "up-left": { x: -0.8, y: -0.8 }, "up-right": { x: 0.8, y: -0.8 }, "down-left": { x: -0.8, y: 0.8 }, "down-right": { x: 0.8, y: 0.8 },
 } satisfies Record<string, Point>;
-/** Share of a full quarter turn. */
-const FACINGS = { front: 0, left: -0.42, right: 0.42, "side-left": -0.85, "side-right": 0.85 };
+/** Share of a full quarter turn. Above 1 is seen from behind. */
+const FACINGS = { front: 0, left: -0.42, right: 0.42, "side-left": -0.85, "side-right": 0.85, back: 2, "back-left": -1.58, "back-right": 1.58 };
 export type FacingName = keyof typeof FACINGS;
 /** Where the head ends up for a look to the side, in degrees, and how much of that the body does by itself. */
 const LOOK = { head: 0.7 * HEAD_TURN + 0.28 * BODY_TURN, body: 0.28 };
@@ -112,8 +112,10 @@ export interface Beat {
   gesture?: GestureName;
   /** Where to look: a direction, or -1 to 1 on both axes. Stays until changed. */
   look?: LookName | Point;
-  /** Turns the whole body. Without it the body follows `look` a little. "left" and "right" are three-quarter views. Stays until changed. */
+  /** Turns the whole body. Without it the body follows `look` a little. "left" and "right" are three-quarter views, "back" is from behind, for the natural build. Stays until changed. */
   facing?: FacingName | number;
+  /** Sits down on something as high as `seatHeight`, or stands up again. For the natural build. Stays until changed. */
+  sit?: boolean;
   /** Brings a hand exactly to a point of the stage or of the own body: a cup, a door, the mouth. Null lets go. Stays until changed. */
   reach?: { left?: Reach | null; right?: Reach | null };
   /** Uses a thing or works at a place: "drink", "pour", "press". Hands, tilt, head and eyes follow the rules of `doings`. Null stops. Stays until changed. */
@@ -296,7 +298,7 @@ const walkAt = (pose: Pose, time: number, walks: readonly Walk[], stance: number
     mixPoint(hand, { x: side * 142 + way * forward * 26, y: -124 - (1 + side * way * forward) * 9 }, amount * (hand.y > -130 ? 1 : 0));
   return {
     ...pose, x: pose.x + walk.from + way * gone,
-    footL: way > 0 ? trailing : leading, footR: way > 0 ? leading : trailing, heading: way * amount,
+    footL: way > 0 ? trailing : leading, footR: way > 0 ? leading : trailing, heading: way * amount, sit: pose.sit * (1 - amount),
     // Lowest as the foot lands, highest as the legs pass each other.
     bodyY: pose.bodyY + (6 - bell(swing) * 18) * amount,
     lean: pose.lean + way * 4 * amount,
@@ -320,9 +322,10 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
   const { acting = [], speech = [], seed = "character", manner = PLAIN, stance = 62, step = 112, origin = { x: 0, scale: 1 }, design = characters.juno, things = {} } = options;
   const rest: Pose = { ...neutral, footL: { x: -stance, y: 0 }, footR: { x: stance, y: 0 } };
   let expression: Partial<Pose> = {};
-  let gesture: Partial<Pose> = {};
+  let gestured: GestureName | null = null;
   let look: Point | null = null;
   let facing: number | null = null;
+  let sit = 0;
   const reaches: { left: Reach | null; right: Reach | null } = { left: null, right: null };
   const hands: { left?: HandShape; right?: HandShape } = {};
   let doing: { since: number; what: Doing } | null = null;
@@ -351,7 +354,7 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
     const ease = resolveEase(beat.ease ?? "settle");
     if (beat.action) pick<Action>(actions, beat.action, "action");
     if (beat.expression) expression = pick<Partial<Pose>>(expressions, beat.expression, "expression");
-    if (beat.gesture) gesture = pick<Partial<Pose>>(gestures, beat.gesture, "gesture");
+    if (beat.gesture) gestured = beat.gesture;
     if (beat.doing !== undefined) {
       doing = beat.doing ? { since: beat.at, what: beat.doing } : null;
       if (beat.doing) ruleOf(beat.doing, things);
@@ -363,7 +366,14 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
     }
     if (beat.facing !== undefined) {
       facing = typeof beat.facing === "string" ? pick<number>(FACINGS, beat.facing, "facing") : finite(beat.facing, "acting `facing`");
-      if (Math.abs(facing) > 1) throw new MotionStudioError(`acting \`facing\` must be from -1 to 1, got ${facing}.`);
+      if (Math.abs(facing) > 2) throw new MotionStudioError(`acting \`facing\` must be from -2 to 2, got ${facing}.`);
+      if (Math.abs(facing) > 1 && design.build !== "natural") throw new MotionStudioError(`"${design.id}" cannot be seen from behind: only characters of the natural build can.`);
+      // Turns its back over the side it already faces.
+      if (facing === 2 && before && pose.facing < 0) facing = -2;
+    }
+    if (beat.sit !== undefined) {
+      if (beat.sit && design.build !== "natural") throw new MotionStudioError(`"${design.id}" cannot sit: only characters of the natural build can.`);
+      sit = beat.sit ? 1 : 0;
     }
     for (const side of ["left", "right"] as const) {
       const reach = beat.reach?.[side];
@@ -377,6 +387,9 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
     }
     if (beat.glasses) glasses = pick<number>(GLASSES, beat.glasses, "glasses");
     if (time < beat.at && index > 0) return;
+    // Right and left are those of the frame, so somebody seen from behind uses the other hand.
+    const back = Math.abs(facing ?? 0) > 1;
+    const gesture: Partial<Pose> = gestured === null ? {} : pick<Partial<Pose>>(gestures, back && gestured === "point-right" ? "point-left" : back && gestured === "point-left" ? "point-right" : gestured, "gesture");
     const bodyY = (expression.bodyY ?? 0) + (gesture.bodyY ?? 0);
     const work = doing ? workAt((time - doing.since) * manner.pace, doing.what, things, {
       facing: facing ?? look?.x ?? 0, x: walks.findLast(({ at }) => at <= beat.at)?.to ?? 0,
@@ -386,9 +399,9 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
     const seeing = look ?? work?.look ?? null;
     // A look names where the eyes end up on the stage, so a turned body does not change it.
     const seen: Partial<Pose> = seeing
-      ? { turn: Math.max(-1.5, Math.min(1.5, (seeing.x * LOOK.head - body * BODY_TURN) / HEAD_TURN)), lookX: seeing.x * 0.8, nod: seeing.y * 0.6, lookY: seeing.y * 0.75 }
+      ? { turn: Math.abs(body) > 1 ? seeing.x * 1.5 : Math.max(-1.5, Math.min(1.5, (seeing.x * LOOK.head - body * BODY_TURN) / HEAD_TURN)), lookX: seeing.x * 0.8, nod: seeing.y * 0.6, lookY: seeing.y * 0.75 }
       : {};
-    const target: Pose = { ...rest, ...expression, ...gesture, bodyY, glasses, facing: body, ...seen, ...beat.pose };
+    const target: Pose = { ...rest, ...expression, ...gesture, bodyY, glasses, sit, facing: body, ...seen, ...beat.pose };
     if (work) {
       const { act, way } = work;
       for (const [key, value] of Object.entries(act.pose ?? {}) as [keyof NonNullable<Act["pose"]>, number][]) {

@@ -106,7 +106,7 @@ export const makeVoice = async (
   if (unassigned.length > 0) {
     const missing = `No ${provider.name} voice chosen for ${unassigned.join(", ")}`;
     // The stock voice of a service fits a story only by accident, and here it costs money.
-    if (provider.paid && !check) throw new UserError(`${missing}. Set \`${provider.name}\` in \`voices\` of video.ts: \`ms voices\` lists what the account has. Or use --provider kokoro.`);
+    if (provider.paid && !check) throw new UserError(`${missing}. Set \`${provider.name}\` in \`voices\` of video.ts: \`ms voices\` lists what the account has. For somebody in a style pack: ms pack <name> voice <who> <id>. Or use --provider kokoro.`);
     log(`  ${missing}${provider.paid ? ": choose one before you make them." : ": using the default."}`);
   }
 

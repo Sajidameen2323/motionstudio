@@ -7,7 +7,7 @@ export const Question = () => {
     <>
       <Stage>
         <Character
-          design="otto" x={width * 0.5} y={groundOf({ width, height }) + 12 * size} scale={0.74 * size} speaker="narrator"
+          design="arun" x={width * 0.5} y={groundOf({ width, height }) + 12 * size} scale={0.74 * size} speaker="narrator"
           acting={[{ at: 0, expression: "inspired", gesture: "point-up", look: "up" }, { at: 1.8, expression: "confused", gesture: "shrug", look: "ahead" }]}
         />
       </Stage>

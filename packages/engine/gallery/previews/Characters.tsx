@@ -26,14 +26,21 @@ const cast: CharacterDesign[] = [
   }),
 ];
 
+/** The natural build with clothes of its own. */
+const poet = extendCharacter("arun", {
+  id: "poet", hair: "topknot",
+  colors: { skin: "#E3A56F", top: "#1E8A72", trim: "#F5B921", bottom: "#FFF3D6", shoes: "#7A3B22" },
+  face: { facialHair: "moustache", mark: "namam", earrings: "hoops" }, outfit: { pattern: "shawl", bottom: "dhoti", shoes: "sandals", chain: true, bangles: true },
+});
+
 export const Characters = () => (
   <Stage>
-    {(["juno", "otto", "bea", ...cast] as const).map((design, i) => {
+    {(["arun", "mira", poet, "juno", "otto", "bea", ...cast] as const).map((design, i) => {
       const id = typeof design === "string" ? design : design.id;
       return (
         <g key={id}>
-          <Character design={design} x={180 + i * 312} y={900} scale={0.78} acting={[{ at: 0.4, expression: "happy" }]} />
-          {label(180 + i * 312, 975, id)}
+          <Character design={design} x={120 + i * 210} y={900} scale={0.6} acting={[{ at: 0.4, expression: "happy" }]} />
+          {label(120 + i * 210, 975, id)}
         </g>
       );
     })}
@@ -48,7 +55,7 @@ export const Expressions = () => (
       const { x, y } = place(i);
       return (
         <g key={name}>
-          <Character design={i % 2 ? "otto" : "juno"} x={x} y={y} scale={i % 2 ? 0.46 : 0.56} acting={[{ at: 0.3, expression: name }]} />
+          <Character design={i % 2 ? "mira" : "arun"} x={x} y={y} scale={0.56} acting={[{ at: 0.3, expression: name }]} />
           {label(x, y + 48, name)}
         </g>
       );
@@ -62,7 +69,7 @@ export const Gestures = () => (
       const [x, y] = [170 + (i % 6) * 316, 320 + Math.floor(i / 6) * 350];
       return (
         <g key={name}>
-          <Character design={i % 2 ? "bea" : "juno"} x={x} y={y - 8} scale={0.4} acting={[{ at: 0.3, gesture: name }]} />
+          <Character design={i % 2 ? "mira" : "arun"} x={x} y={y - 8} scale={0.4} acting={[{ at: 0.3, gesture: name }]} />
           {label(x, y + 28, name)}
         </g>
       );
@@ -74,12 +81,12 @@ export const Actions = () => (
   <Stage>
     {(Object.keys(actions) as ActionName[]).map((name, i) => (
       <g key={name}>
-        <Character design={i % 2 ? "bea" : "juno"} x={130 + i * 236} y={480} scale={0.5} acting={[{ at: 0.2, action: name }]} />
+        <Character design={i % 2 ? "mira" : "arun"} x={130 + i * 236} y={480} scale={0.5} acting={[{ at: 0.2, action: name }]} />
         {label(130 + i * 236, 530, name)}
       </g>
     ))}
-    <Character design="juno" x={160} y={1010} scale={0.56} acting={[{ at: 0, walkTo: 800 }]} />
-    <Character design="otto" x={1760} y={1010} scale={0.46} acting={[{ at: 0, walkTo: 1120 }]} />
+    <Character design="arun" x={160} y={1010} scale={0.56} acting={[{ at: 0, walkTo: 800 }]} />
+    <Character design="mira" x={1760} y={1010} scale={0.56} acting={[{ at: 0, walkTo: 1120 }]} />
   </Stage>
 );
 

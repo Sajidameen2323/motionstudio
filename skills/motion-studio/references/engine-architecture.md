@@ -9,10 +9,11 @@ projects/<name>/
   voice.json       made by `voice`. Never edit it
   public/          your images and recordings, used through asset("file.png")
   STORYBOARD.md    the approved plan
+  pack.ts          only with a style pack: which one, and which version
   *.mjs            helper scripts of your own, if you need any. They run in Node
 ```
 
-Characters that several projects share are in `cast/`. `inspect-engine.mjs` lists them with their import line.
+Characters that several projects share are in `cast/`. `inspect-engine.mjs` lists them with their import line. Characters, style and moves of a series are in `packs/`: import them from the project's `pack.ts`.
 
 ## video.ts
 

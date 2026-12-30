@@ -21,6 +21,7 @@ Versions and licences were checked on 19 December 2026.
 | A `hush` leaves a tenth of the music | Full silence sounded like a fault | |
 | Characters are drawn in code, not images | Any design takes any pose, at any size, with no files to license | |
 | One drawing is bent round the head and body to turn | Every design, hair style and outfit turns without a second drawing. It stops before a full profile | A video needs a back view |
+| Two builds, `classic` and `natural`, on the same joints and poses | Round bodies with soft arms did not suit every story, and users asked for the quality of an illustrated character sheet. Old videos keep their look, and every pose, contact and mouth works for both | |
 | Actions are rules in `doings`, not poses | A pose fits one body. A rule says which point must meet which, so it holds on every character, and tests measure it | |
 | 3D shadows on the floor come from straight above | From the main light, floating letters threw a hard slab behind them | |
 | Lip sync from phonemes and loudness, not Rhubarb | `phonemizer` is already installed for Kokoro, the words are known, and it needs no extra program | Recordings without a script |
@@ -29,6 +30,7 @@ Versions and licences were checked on 19 December 2026.
 | 3D on the graphics card, 2D in software | See the measurements below | Rendering on different hardware |
 | Styles change the material with SVG filters | Every existing drawing gets paper, plastic or marker without being drawn again | A style needs different shapes |
 | Presets are defaults plus starter scenes, not scene generators | Finished scenes made from a form all look alike. Starters are meant to be rewritten | |
+| Versions of a style pack are whole copies, named in the project | A link to the newest one would change finished videos, and a copy in each project would drift apart | |
 | Charts name every mark and highlight one | Colours alone fail for colour-blind viewers, and a video has no time for a legend | |
 | 3D letter outlines are cleaned when they are made | Variable fonts draw strokes across each other. With depth, the overlaps filled in the letter | |
 | Light is see-through in its colours, not in a group | A see-through group over a dark picture showed its edges as a box | |

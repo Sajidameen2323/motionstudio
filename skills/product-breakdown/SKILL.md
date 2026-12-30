@@ -22,6 +22,7 @@ node <skill>/scripts/motionstudio.mjs create <name> --preset motion-graphics --s
 ```
 
 `<skill>` is the folder `motion-studio` beside this one. What the user asks for goes before these choices.
+With a [style pack](../style-pack/SKILL.md), write `--pack <pack>` instead of `--style`.
 The format is what to recommend: the user chooses destination and quality, as step 1 of the main skill says.
 
 ## What the object is made with

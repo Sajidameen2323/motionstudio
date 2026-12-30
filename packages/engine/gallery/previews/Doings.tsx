@@ -5,18 +5,18 @@ const X = [170, 490, 810, 1130, 1450, 1770];
 const spot = (column: number, row: number, dx: number, dy: number) => ({ x: (X[column] ?? 0) + dx, y: (GROUND[row] ?? 0) + dy });
 
 const CAST: [CharacterName, NonNullable<Beat["doing"]>, { left?: Thing; right?: Thing }][] = [
-  ["juno", { do: "drink", seconds: 3 }, { right: things.mug() }],
+  ["arun", { do: "drink", seconds: 3 }, { right: things.mug() }],
   ["otto", { do: "pour", at: spot(1, 0, 160, -110), seconds: 3 }, { right: things.kettle() }],
-  ["bea", { do: "eat" }, { right: things.snack() }],
-  ["juno", { do: "call" }, { left: things.phone() }],
+  ["mira", { do: "eat" }, { right: things.snack() }],
+  ["arun", { do: "call" }, { left: things.phone() }],
   ["otto", { do: "read" }, { right: things.book() }],
   ["bea", { do: "stir", at: spot(5, 0, 120, -110), seconds: 3 }, { right: things.spoon() }],
   ["otto", { do: "press", at: spot(0, 1, 150, -230), seconds: 3 }, {}],
   ["juno", { do: "type", at: spot(1, 1, 100, -130) }, {}],
-  ["bea", { do: "write", at: spot(2, 1, 125, -110), seconds: 3 }, { right: things.pen() }],
+  ["mira", { do: "write", at: spot(2, 1, 100, -160), seconds: 3 }, { right: things.pen() }],
   ["juno", { do: "point", at: spot(3, 1, 500, -600) }, {}],
   ["otto", { do: "lift" }, { right: things.box() }],
-  ["bea", { do: "carry" }, { right: things.bag() }],
+  ["mira", { do: "carry" }, { right: things.bag() }],
 ];
 
 /** One action each. The dots mark the places that the cup, spout, tip or finger must meet. */

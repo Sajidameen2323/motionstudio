@@ -8,7 +8,7 @@ export const Belief = () => {
     <>
       <Stage>
         <Character
-          design="bea" x={width * 0.5} y={groundOf({ width, height }) + 12 * size} scale={0.74 * size} speaker="narrator"
+          design="mira" x={width * 0.5} y={groundOf({ width, height }) + 12 * size} scale={0.74 * size} speaker="narrator"
           acting={[
             { at: 0, expression: "smug", gesture: "explain" }, { at: 0.5, action: "shake" },
             { at: january - 0.2, expression: "delighted", gesture: "point-up", look: "up" },

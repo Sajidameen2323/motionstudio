@@ -40,6 +40,10 @@ const locks = (paths: readonly string[], { hair, light, ink, line }: HairPaint) 
 /** Built-in hair, drawn for Juno's head. The rig fits it to other heads. */
 export const hairStyles: Record<HairName, HairDrawing> = {
   none: () => ({}),
+  // Drawn for the natural build only, so the classic one wears the nearest it has.
+  braid: (paint) => hairStyles.bun(paint),
+  topknot: () => ({}),
+  long: (paint) => hairStyles.locs(paint),
   quiff: ({ hair, light, ink, line }) => ({
     side: { top: 196, back: 168, nape: 70 },
     back: <path d="M -150 60 C -205 -30 -180 -160 -60 -190 C 60 -215 180 -150 172 -20 C 170 30 160 55 146 68 Z" fill={hair} {...lines(ink, line)} />,

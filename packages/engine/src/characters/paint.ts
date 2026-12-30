@@ -11,6 +11,13 @@ export const stretch = (d: string, sx: number, sy: number): string => {
   });
 };
 
+/** A limb that is thicker at one end, with round ends. */
+export const taper = (a: Point, b: Point, ra: number, rb: number): string => {
+  const across = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2;
+  const at = (p: Point, r: number) => `${(p.x + Math.cos(across) * r).toFixed(1)} ${(p.y + Math.sin(across) * r).toFixed(1)}`;
+  return `M ${at(a, ra)} A ${ra} ${ra} 0 0 1 ${at(a, -ra)} L ${at(b, -rb)} A ${rb} ${rb} 0 0 1 ${at(b, rb)} Z`;
+};
+
 /** Line attributes. A style without outlines still needs its face lines, so those use `stroke`. */
 export interface Paint {
   ink: string;
@@ -18,9 +25,10 @@ export interface Paint {
   outline: { stroke: string; strokeWidth: number; strokeLinejoin: "round"; strokeLinecap: "round" };
   stroke: { fill: "none"; stroke: string; strokeWidth: number; strokeLinejoin: "round"; strokeLinecap: "round" };
 }
-export const paintOf = (ink: string, outline: number): Paint => {
+/** `least` is the thinnest that lines in a face may get. */
+export const paintOf = (ink: string, outline: number, least = 7): Paint => {
   const round = { strokeLinejoin: "round", strokeLinecap: "round" } as const;
-  const line = Math.max(7, outline);
+  const line = Math.max(least, outline);
   return {
     ink, line,
     outline: { stroke: outline > 0 ? ink : "none", strokeWidth: outline, ...round },
@@ -29,15 +37,17 @@ export const paintOf = (ink: string, outline: number): Paint => {
 };
 
 /** Where a design's joints are, in drawing units with the ground at 0. */
-export const bodyOf = ({ proportions: p }: CharacterDesign) => {
+export const bodyOf = ({ proportions: p, build }: CharacterDesign) => {
+  const natural = build === "natural";
   const hip = -122 * p.legs;
-  const neck = hip - 216 * p.bodyHeight;
+  // A natural body has a neck between shoulders and chin.
+  const neck = hip - (natural ? 225 : 216) * p.bodyHeight;
   return {
-    hip, neck, shoulder: hip - 162 * p.bodyHeight, shoulderX: 90 * p.bodyWidth, hipX: 42 * p.bodyWidth,
+    hip, neck, shoulder: hip - (natural ? 188 : 162) * p.bodyHeight, shoulderX: (natural ? 81 : 90) * p.bodyWidth, hipX: (natural ? 44 : 42) * p.bodyWidth,
     crown: neck - 252 * p.head * p.headHeight,
     reach: 212 * p.arms * (0.45 + 0.55 * p.bodyHeight),
-    stance: 62 * (0.35 + 0.65 * p.bodyWidth),
-    step: 112 * (0.3 + 0.7 * p.legs),
+    stance: (natural ? 50 : 62) * (0.35 + 0.65 * p.bodyWidth),
+    step: 112 * (0.3 + (natural ? 0.3 : 0.7) * p.legs),
   };
 };
 export type Body = ReturnType<typeof bodyOf>;

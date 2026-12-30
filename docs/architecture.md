@@ -76,6 +76,11 @@ that a standing foot never moves.
 For lip sync, `ms voice` turns each word into sounds with eSpeak NG, groups them into nine mouth shapes
 and takes the opening from the loudness of the audio. This works the same for every voice provider.
 
+A design with `build: "natural"` is drawn by `natural/rig.tsx` instead. `bodyOf` and `limbs.ts` give its joints: there the middle of an arm is a real elbow, and
+a foot tips over instead of the leg getting longer. `natural/head.tsx` has the face as points from the front, from 40 degrees and from the side, and `viewOf` blends them for any turn.
+Past the profile, `natural/away.tsx` draws the same body from behind: `seenFrom` splits the turn into a side and whether we see the back.
+`trunkOf` in `natural/body.tsx` is a solid form: clothes ask it where an angle round the body and a height are seen. `hands.tsx` places every hand of both builds, so contacts are the same.
+
 A design with a `model` is shown by `SculptedRig` instead of `Rig`. `ms cast` runs `packages/cli/blender/character.py`, which sculpts the design in the units of the drawing
 and saves each part around its own joint. `limbs.ts` decides how arms and legs bend for both, so a hand is at the same place in either look.
 `sculpt-actor.ts` poses the parts and draws them with one shared WebGL renderer into a canvas inside the SVG. A held thing is still SVG: it lies between a canvas
@@ -152,6 +157,13 @@ A preset in `presets/library.ts` is a set of defaults for `defineVideo`. Anythin
 Example scenes for each are in `packages/cli/templates`, where they are type-checked like other code.
 `ms create --preset` copies them.
 
+## Style packs
+
+`definePack` in `packs/pack.ts` joins a style, characters, their moves and voices, and `pack.video` goes into `defineVideo`. `packages/cli/src/packs.ts` does the rest. A pack is
+`packs/<id>/v<n>/` in the workspace, and a project names one version in its `pack.ts`. A saved version is not changed again: `pack.json` holds a hash of its files, and `validate`
+warns if they differ. So a finished video can be rendered again as it was, and an update is a copy with the next number. `ms pack <id> sheet` writes a project for one run into `.cache`, which
+shows the pack with `packages/cli/pack/sheet.tsx`. `save` refuses a state of which no sheet was made.
+
 ## Rendering and inspection
 
 Each run makes its own bundle folder and removes it afterwards. Inspection decodes the whole file and
@@ -174,7 +186,7 @@ never picks up old ones. Sound is made in one go and added at the end.
 ## The skill
 
 The repository is a plugin: `.claude-plugin` names it, and `skills/` holds the main skill, `motion-studio`, and one small skill
-for each kind of video. Those only settle preset, style and shape, and send the reader to the main skill for everything else.
+for each kind of video, and `style-pack`, which makes what videos share. Those of a kind only settle preset, style and shape, and send the reader to the main skill for everything else.
 
 The user's work is kept apart in the workspace: projects, characters, renders and downloaded models. An update of the plugin replaces
 its folder, so nothing of the user's may be in there. `prepareWorkspace` in `packages/cli/src/paths.ts` makes the workspace and links its

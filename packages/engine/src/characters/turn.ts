@@ -5,6 +5,13 @@ export const BODY_TURN = 90;
 export const HEAD_TURN = 31;
 
 export const radians = (degrees: number) => (degrees * Math.PI) / 180;
+/** A turn in degrees as it is seen: `away` from behind, and then `yaw` is the turn of the same outline from the front, in radians. */
+export const seenFrom = (degrees: number): { yaw: number; away: boolean } => {
+  const turn = ((((degrees + 180) % 360) + 360) % 360) - 180;
+  const away = Math.abs(turn) > 90;
+  return { away, yaw: radians(away ? (turn < 0 ? -1 : 1) * (180 - Math.abs(turn)) : turn) };
+};
+
 const within = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 /**

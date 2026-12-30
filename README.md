@@ -74,10 +74,39 @@ unless you said so, then shows you a storyboard. Before the final render it says
 | `/motion-studio:game-lore` | `$game-lore` | The lore of a video game, drawn as anime |
 | `/motion-studio:motion-studio` | `$motion-studio` | Anything else |
 
+## Keep a series consistent
+
+A style pack holds the characters, look, signature moves and voices that your videos share. `/motion-studio:style-pack` (Codex: `$style-pack`) leads you through it:
+
+| You say | What happens |
+|---|---|
+| `/motion-studio:style-pack create` | Claude asks for the name, what it is about, the characters, reference pictures and what must never change, then for look, movement and voices. You agree on a short brief, see every character on a sheet, and Claude offers to save |
+| `/motion-studio:style-pack list` | A numbered list of your packs: what they are about, who is in them, versions, and the videos that use them |
+| `/motion-studio:style-pack show Village Tales` | Everything in one pack: characters, moves, voices, changes |
+| `/motion-studio:style-pack update` | You choose a pack from the list and say what changes. You see before and after, and Claude offers to save it as the next version |
+| `/motion-studio:animated-story The cracked pot, with the Village Tales pack` | A video with it. This works with every kind of video |
+
+Each character can have your own ElevenLabs voice: "In the Village Tales pack, give Mo the voice ID …".
+
+- **It stays on your computer,** in `packs/` of your workspace. Git ignores it.
+- **You see it before it counts.** `sheet` draws every character from all sides, with every face and move, and nothing is saved before your yes.
+- **Corrections never change old videos.** An update is a new version. New videos use it, finished ones keep theirs until you move them.
+
+```
+pnpm ms pack thenali-raman new --title "Thenali Raman" --style cartoon
+pnpm ms pack thenali-raman sheet
+pnpm ms pack thenali-raman save
+pnpm ms pack
+pnpm ms pack thenali-raman
+pnpm ms create the-kings-cat --pack thenali-raman --preset storytelling --for youtube-shorts
+pnpm ms pack thenali-raman update --note "a darker turban"
+pnpm ms pack thenali-raman use the-kings-cat
+```
+
 ## Where your videos are
 
 In a workspace apart from the skill, so that updates never touch them: `motion-studio` in your home folder, with `projects/`, `out/` for renders
-and `cast/` for your characters. Set `MOTIONSTUDIO_WORKSPACE` to use another folder. A checkout that has a `projects/` folder of its own uses that,
+`cast/` for your characters and `packs/` for your style packs. Set `MOTIONSTUDIO_WORKSPACE` to use another folder. A checkout that has a `projects/` folder of its own uses that,
 and git ignores it.
 
 The rest of this page is for using the engine by hand, from a checkout.
@@ -182,7 +211,7 @@ settings, any other as a named checkpoint or your own workflow.
 ## Add a character
 
 ```tsx
-<Character design="juno" x={600} y={950} speaker="juno"
+<Character design="arun" x={600} y={950} speaker="arun"
   acting={[{ at: 0, expression: "happy" }, { at: 1.2, action: "wave" }]} />
 ```
 
@@ -190,7 +219,7 @@ To let them use something, give it to them and say what they do. Grip, contact, 
 rules of the action, on every character:
 
 ```tsx
-<Character design="otto" x={700} y={980} holding={{ right: things.mug() }}
+<Character design="arun" x={700} y={980} holding={{ right: things.mug() }}
   acting={[{ at: 0, facing: "right", doing: { do: "hold" } }, { at: 1, doing: { do: "drink" } }]} />
 ```
 
@@ -218,7 +247,7 @@ const fall = bakePhysics({ seconds: 4, bodies: [floor, ball] });
 
 <Stage>
   <Environment place="city" time="night" weather="rain">
-    <Character design="juno" x={700} y={930} />
+    <Character design="arun" x={700} y={930} />
     <Physical bake={fall} id="ball"><circle r={60} fill="#EE4266" /></Physical>
   </Environment>
 </Stage>
@@ -264,6 +293,7 @@ example. It is generated from the source, and `pnpm check` fails if it is out of
 | `packages/cli` | The `ms` command |
 | `skills/motion-studio` | The main skill: instructions, references, scripts and an example film |
 | `skills/<kind>` | One kind of video each |
+| `skills/style-pack` | Characters and looks that videos share |
 | `.claude-plugin` | Makes the repository a plugin for Claude Code |
 | `cast` | Characters that every new workspace starts with |
 | `docs` | Architecture and the reasons behind key decisions |

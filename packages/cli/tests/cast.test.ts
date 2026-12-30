@@ -46,5 +46,6 @@ describe("jobOf", () => {
     expect(jobOf(dave, "dave.glb")).toMatchObject({ file: "dave.glb", design: { id: "dave", hair: "swept" }, extras: { iris: "#5B3419" } });
     expect(() => jobOf({ ...dave, model: { src: "x.glb" } }, "x.glb")).toThrow("hair of its own drawing");
     expect(jobOf(characters.juno, "juno.glb").design.hair).toBe("quiff");
+    expect(() => jobOf(characters.arun, "arun.glb")).toThrow(/only drawn/);
   });
 });

@@ -20,6 +20,8 @@ export type { PieceProps, TreatmentProps } from "./styles/material";
 export type { FontFace, StyleDefinition, StyleOverrides } from "./styles/types";
 export { presets } from "./presets/library";
 export type { Preset, PresetName } from "./presets/library";
+export { definePack } from "./packs/pack";
+export type { Move, PackPicture, StylePack, StylePackInput } from "./packs/pack";
 export { formats } from "./timeline/formats";
 export type { Format, FormatName } from "./timeline/formats";
 export { transitions } from "./timeline/transitions";
@@ -28,6 +30,7 @@ export { defineVideo } from "./timeline/plan";
 export type {
   Hush, MusicInput, NarrationLine, PlannedLine, PlannedScene, SceneInput, VideoDefinition, VideoInput,
   VideoPlan, VoiceChoice, VoiceClip, VoiceTrack,
+  SceneSound,
 } from "./timeline/plan";
 export type { MouthCue, SpokenWord } from "./timeline/speech";
 export { createRoot, Video } from "./timeline/video";
@@ -100,6 +103,7 @@ export { spaces } from "./audio/mix";
 export type { SpaceName } from "./audio/mix";
 export { actions, performanceAt } from "./characters/acting";
 export type { ActionName, Beat, FacingName, LookName, Performance, Reach } from "./characters/acting";
+export { seatHeight } from "./characters/anchors";
 export type { BodyPlace } from "./characters/anchors";
 export { doings } from "./characters/doing";
 export type { Doing, DoingName, Thing, ThingPoint } from "./characters/doing";

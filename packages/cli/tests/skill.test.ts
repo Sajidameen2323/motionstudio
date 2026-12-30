@@ -8,14 +8,15 @@ import { ENGINE, ROOT } from "../src/paths.ts";
 
 const SKILLS = path.join(ROOT, "skills");
 const SKILL = path.join(SKILLS, "motion-studio");
-const kinds = readdirSync(SKILLS).filter((name) => name !== "motion-studio");
+const helpers = ["style-pack"];
+const kinds = readdirSync(SKILLS).filter((name) => name !== "motion-studio" && !helpers.includes(name));
 const scratch = mkdtempSync(path.join(tmpdir(), "motionstudio-skill-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const main = readFileSync(path.join(SKILL, "SKILL.md"), "utf8");
 const references = readdirSync(path.join(SKILL, "references"));
 const pages = new Map([["SKILL.md", main], ...references.map((name) => [name, readFileSync(path.join(SKILL, "references", name), "utf8")] as const)]);
-const kindPages = new Map(kinds.map((name) => [name, readFileSync(path.join(SKILLS, name, "SKILL.md"), "utf8").replaceAll("\r\n", "\n")]));
+const kindPages = new Map([...kinds, ...helpers].map((name) => [name, readFileSync(path.join(SKILLS, name, "SKILL.md"), "utf8").replaceAll("\r\n", "\n")]));
 const { entries } = JSON.parse(readFileSync(path.join(ENGINE, "manifest.json"), "utf8")) as {
   entries: { name: string; options?: string[]; fields?: { name: string; type: string }[] }[];
 };
@@ -59,6 +60,17 @@ describe("skill text", () => {
       expect(links).toContain("../motion-studio/SKILL.md");
       for (const link of links) expect(existsSync(path.join(SKILLS, name, link)), `${name}: ${link}`).toBe(true);
     }
+  });
+
+  it("sends the user to packs from every page, and explains each command of them", () => {
+    for (const text of [main, ...kinds.map((name) => kindPages.get(name) ?? "")]) expect(text).toContain("../style-pack/SKILL.md");
+    const text = kindPages.get("style-pack") ?? "";
+    for (const procedure of ["Create", "List", "Show", "Update", "Use"]) {
+      expect(text).toContain(`](#${procedure.toLowerCase()})`);
+      expect(text).toContain(`\n## ${procedure}\n`);
+    }
+    for (const action of ["new", "sheet", "save", "update", "use"]) expect(text).toContain(`pack <name> ${action}`);
+    for (const [, link = ""] of text.matchAll(/\]\((\.\.\/[^)]+)\)/g)) expect(existsSync(path.join(SKILLS, "style-pack", link)), link).toBe(true);
   });
 
   it("is a plugin whose name is the namespace of the skills", () => {
@@ -185,7 +197,7 @@ describe("skill scripts", { timeout: 30_000 }, () => {
     expect(run("install.mjs", [folder]).output).toContain("Already installed");
     const installed = spawnSync(process.execPath, [path.join(folder, "motion-studio/scripts/inspect-engine.mjs")], { cwd: scratch, encoding: "utf8" });
     expect(installed.stdout).toContain("MotionStudio engine");
-    for (const kind of kinds) expect(existsSync(path.join(folder, kind, "SKILL.md")), kind).toBe(true);
+    for (const kind of [...kinds, ...helpers]) expect(existsSync(path.join(folder, kind, "SKILL.md")), kind).toBe(true);
     const taken = path.join(scratch, "taken");
     mkdirSync(path.join(taken, "motion-studio"), { recursive: true });
     expect(run("install.mjs", [taken])).toMatchObject({ status: 1 });

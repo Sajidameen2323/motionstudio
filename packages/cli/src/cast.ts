@@ -16,6 +16,7 @@ const isDesign = (value: unknown): value is CharacterDesign =>
 /** What the sculpting script needs to know. Drawn hair cannot be sculpted, so the design names a style instead. */
 export const jobOf = (design: CharacterDesign, file: string) => {
   const { id, model, colors, proportions, face, outfit } = design;
+  if (design.build === "natural") throw new UserError(`"${id}" has the natural build, which is only drawn. Take away \`model\`, or use build: "classic".`);
   const hair: HairName | "swept" | undefined = model?.hair ?? (typeof design.hair === "string" ? design.hair : undefined);
   if (hair === undefined) throw new UserError(`"${id}" has hair of its own drawing. Name the sculpted style that comes closest: model: { src, hair: "swept" }.`);
   return { file, design: { id, colors, proportions, face, outfit, hair }, extras: model?.iris === undefined ? {} : { iris: model.iris } };
