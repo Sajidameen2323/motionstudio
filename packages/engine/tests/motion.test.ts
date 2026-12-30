@@ -104,6 +104,26 @@ describe("a motion read from a clip", () => {
       expect(at(4).y).toBeCloseTo(1.5 * boneOf(design) * 2, 0);
     }
   });
+  it("leaves somebody who sits on the chair, and bends the hand at the wrist", () => {
+    const bent = rows(() => [30, 0]).map(([one]) => one);
+    const elbow = rows(() => [0.1, 0.4]);
+    const seated: Motion = { ...reaching, way: 0, seated: true, hip: rows((u) => [0.1 * u, 0]), left: { ...reaching.left, elbow, palm: bent }, right: { ...reaching.right, elbow } };
+    for (const design of everybody.filter(({ build }) => build === "natural")) {
+      const acting: Beat[] = [{ at: 0, sit: true, facing: "front" }, { at: 1, motion: seated }];
+      const [still, at] = [play(acting.slice(0, 1), design), play([...acting, { at: 1.2, action: "laugh" }], design)];
+      for (const t of [1.2, 1.5, 1.9]) {
+        const [pose, own] = [at(t), still(t)];
+        expect(pose.sit).toBe(1);
+        expect(pose.footL).toEqual(own.footL);
+        // A laugh does not lift the hands off the table.
+        expect(pose.bodyY).toBeCloseTo(own.bodyY, 1);
+        expect(pose.squash).toBeCloseTo(own.squash, 2);
+        expect(pose.elbowL?.palm).toBeCloseTo(30, 5);
+        expect(pose.elbowR?.palm).toBeUndefined();
+      }
+      expect(at(3).x).toBeCloseTo(0, 5);
+    }
+  });
   it("lets somebody seen from the front be turned a little", () => {
     const at = play([{ at: 0, facing: "left" }, { at: 1, motion: { ...reaching, way: 0 } }], characters.arun);
     expect(at(1.5).facing).toBeCloseTo(-0.42, 1);

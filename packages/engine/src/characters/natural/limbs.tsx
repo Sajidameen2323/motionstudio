@@ -75,6 +75,8 @@ export const NaturalArm = ({ layer, shoulder, hand, side, shape: asked, lies = f
   const long = outfit.sleeves === "long" && !bare;
   const fabric = outfit.pattern === "varsity" ? colors.trim : colors.top;
   const angle = (Math.atan2(end.y - control.y, end.x - control.x) * 180) / Math.PI;
+  /** In a clip, an arm folded towards the camera has the hand, and what it holds, in front of its own sleeve. */
+  const before = bend?.led !== undefined && bend.led.share > 0.5 && (shoulder.x - control.x) * (end.x - control.x) + (shoulder.y - control.y) * (end.y - control.y) > 0.5 * Math.hypot(shoulder.x - control.x, shoulder.y - control.y) * Math.hypot(end.x - control.x, end.y - control.y);
   const open = layer === "over" ? OPEN : 0;
   const bareTop = layer === "joined";
   const crease = shadow(colors.skin, 0.55);
@@ -93,7 +95,7 @@ export const NaturalArm = ({ layer, shoulder, hand, side, shape: asked, lies = f
   ));
   const handPart = (part: "back" | "front") => (
     <g transform={`translate(${end.x} ${end.y})`}>
-      <NaturalHand {...{ side, shape: grip, shapes: mixed, hand, angle, exact, drag, swing, tilt, aim, time, holding, design, paint, shoulder, part }} elbow={control} wrist={end} />
+      <NaturalHand {...{ side, shape: grip, shapes: mixed, hand, angle, exact, drag, swing, tilt, aim, time, holding, design, paint, shoulder, part }} bent={(bend?.led?.palm ?? 0) * (bend?.led?.share ?? 0)} elbow={control} wrist={end} />
     </g>
   );
   /** Behind the arm is the thing in the hand. The hand itself goes on from the wrist. */
@@ -116,13 +118,13 @@ export const NaturalArm = ({ layer, shoulder, hand, side, shape: asked, lies = f
         </>
       ) : (
         <>
-          {handPart("back")}
+          {before ? null : handPart("back")}
           <Joined pieces={[{ a: s, b: e, muscle: UPPER, from: bare ? 0 : 0.4 }, { a: e, b: w, muscle: FORE, to: 0.96, flatEnd: true }]} size={size} color={colors.skin} paint={paint} open={bare ? open : 0.4} bareTop={bareTop}>
             {/* The fold inside the elbow. */}
             <path d={brush([upper(0.93, inner * 0.92), upper(0.99, inner * 0.35), upper(1.02, -inner * 0.05)], 3)} fill={crease} opacity={0.7} />
             {design.face.mark === "ash" && bare ? [0.42, 0.52].map((t) => <path key={t} d={brush([upper(t, -0.84), upper(t + 0.02, 0), upper(t, 0.84)], 6, { blunt: 0.5 })} fill="#FFF7E6" opacity={0.85} />) : null}
           </Joined>
-          {handPart("front")}
+          {before ? null : handPart("front")}
           {bare ? null : (
             <Joined pieces={[{ a: s, b: e, muscle: SHORT, to: hem, flatEnd: true, bow: 0.06 }]} size={size} color={fabric} paint={paint} open={open} bareTop={bareTop} shine={0.08}>
               {weave(limb(s, e, SHORT, size, { from: open, to: hem, flatEnd: true }), s, e, "a")}
@@ -130,6 +132,14 @@ export const NaturalArm = ({ layer, shoulder, hand, side, shape: asked, lies = f
               <Folds color={fabric} width={8} lines={[[sleeve(0.3, inner * 0.9), sleeve(0.42, inner * 0.3), sleeve(0.45, -inner * 0.2)]]} />
             </Joined>
           )}
+          {before ? (
+            <>
+              {handPart("back")}
+              {/* The forearm once more, or the wrist would end on the thing in the hand. */}
+              <Joined pieces={[{ a: e, b: w, muscle: FORE, to: 0.96, flatEnd: true }]} size={size} color={colors.skin} paint={paint} open={0} bareTop={false}>{null}</Joined>
+              {handPart("front")}
+            </>
+          ) : null}
         </>
       )}
       {bangles}

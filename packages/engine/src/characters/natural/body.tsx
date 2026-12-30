@@ -454,7 +454,7 @@ export const Fall = ({ trunk, design, paint, id }: { trunk: Trunk; design: Chara
 
 /** The round back that comes up behind the neck when somebody bends towards the camera. */
 export const BentBack = ({ seen, from, to, design, paint, id }: { seen: Seen; from: Point; to: Point; design: CharacterDesign; paint: Paint; id: string }) => {
-  const bent = Math.sqrt(Math.max(0, 1 - Math.min(1, seen.trunk / 0.9) ** 2));
+  const bent = Math.sqrt(Math.max(0, 1 - Math.min(1, seen.trunk / 0.82) ** 2));
   const { colors, outfit } = design;
   const [dx, dy] = [to.x - from.x, to.y - from.y];
   const wide = Math.hypot(dx, dy);

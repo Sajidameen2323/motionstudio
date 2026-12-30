@@ -1,5 +1,5 @@
 export interface Point { x: number; y: number }
-export interface Elbow extends Point { share: number }
+export interface Elbow extends Point { share: number; /** Degrees the hand bends at the wrist, clockwise. */ palm?: number }
 /** A knee seen from its own hip. `toes` is where they point: 0 to the viewer, 1 to the right. `stands` is 1 for a foot that lies on something. */
 export interface Knee extends Elbow { toes: number; stands: number }
 /**

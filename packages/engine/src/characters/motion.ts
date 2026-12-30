@@ -6,13 +6,15 @@ import type { Elbow, Point, Pose } from "./pose";
 import { BODY_TURN, HEAD_TURN } from "./turn";
 
 type Rows = readonly (readonly number[])[];
-/** `knee` is seen from its hip. `sole` is where the toes point, 1 to the right, and whether the foot lies on something. */
-export interface MotionLimbs { foot: Rows; hand: Rows; elbow?: Rows; knee?: Rows; sole?: Rows }
+/** `palm` is how far the hand bends at the wrist, in degrees, clockwise. `knee` is seen from its hip. `sole` is where the toes point, 1 to the right, and whether the foot lies on something. */
+export interface MotionLimbs { foot: Rows; hand: Rows; elbow?: Rows; knee?: Rows; sole?: Rows; palm?: readonly number[] }
 /** How a real person moved, read from a clip with `ms motion`. In leg and arm lengths, so that it fits every character. Import it from the project's `motions` folder. */
 export interface Motion {
   fps: number;
   /** Which way the person was turned: -1 left, 1 right, 0 to the camera. */
   way: number;
+  /** The legs were not seen. The character keeps its own, so let it `sit`. `hip` is how far the hips move from their place. */
+  seated?: boolean;
   /** Degrees, clockwise. */
   lean: readonly number[];
   /** Which way the body is turned all the time, as `facing`. This and the next three only in a motion seen from the front. */
@@ -78,7 +80,7 @@ const signOf = ({ mirrored }: Play) => (mirrored ? -1 : 1);
 
 /** How far motions have carried the body until `time`, in drawing units. */
 export const carriedBy = (plays: readonly Play[], time: number, design: CharacterDesign): number =>
-  plays.reduce((sum, play) => sum + (time <= play.at ? 0 : signOf(play) * (row(play.of.hip, frameAt(play, time))[0] - row(play.of.hip, play.from * play.of.fps)[0])), 0) * boneOf(design) * 2;
+  plays.reduce((sum, play) => sum + (time <= play.at || play.of.seated ? 0 : signOf(play) * (row(play.of.hip, frameAt(play, time))[0] - row(play.of.hip, play.from * play.of.fps)[0])), 0) * boneOf(design) * 2;
 
 /** How far motions that climb have brought the body up until `time`, in drawing units. */
 export const risenBy = (plays: readonly Play[], time: number, design: CharacterDesign): number =>
@@ -131,6 +133,11 @@ export const motionBody = (pose: Pose, time: number, plays: readonly Play[], des
       heading, moving: Math.max(result.moving, share), sit: result.sit * (1 - share),
       facing,
     };
+    if (play.of.seated) {
+      const [fromX] = row(play.of.hip, play.from * play.of.fps);
+      // The body has its movement from the clip. A laugh played over it is then only in the face, and does not lift a hand off the table.
+      result = { ...result, squash: pose.squash * (1 - share), footL: pose.footL, footR: pose.footR, heading: pose.heading, sit: pose.sit, bodyX: pose.bodyX + sign * (hipX - fromX) * long * share, bodyY: pose.bodyY * (1 - share) - hipUp * long * share };
+    }
     const { trunk, head, skull } = play.of;
     if (trunk && head && skull) {
       const [[long, shoulders], [headYaw, tilt], [x, y]] = [row(trunk, frame), row(head, frame), row(skull, frame)];
@@ -166,7 +173,7 @@ export const motionHands = (pose: Pose, time: number, plays: readonly Play[], de
     const whole = joints.body.reach + palmOf(design);
     for (const { side, shoulder } of arms) {
       const frame = frameAt(play, time);
-      const { hand, elbow } = limb(play, side);
+      const { hand, elbow, palm } = limb(play, side);
       const [x, y] = row(hand, frame);
       const [bentX, bentY] = elbow ? row(elbow, frame) : [0, 0];
       // A camera sees an arm that points towards it shorter than it is, so all are stretched a little.
@@ -177,7 +184,7 @@ export const motionHands = (pose: Pose, time: number, plays: readonly Play[], de
       const on = 1 + palmOf(design) / Math.max(12, Math.hypot(fore.x, fore.y));
       const over = elbow ? { x: fore.x * on, y: fore.y * on } : stretched(x, y, 1, whole);
       const to = elbow ? { x: shoulder.x + bent.x + over.x, y: shoulder.y + bent.y + over.y } : { x: shoulder.x + over.x, y: shoulder.y + over.y };
-      const led: { elbowL?: Elbow; elbowR?: Elbow } = elbow ? { [side < 0 ? "elbowL" : "elbowR"]: { ...bent, share } } : {};
+      const led: { elbowL?: Elbow; elbowR?: Elbow } = elbow ? { [side < 0 ? "elbowL" : "elbowR"]: { ...bent, share, ...(palm ? { palm: signOf(play) * valueAt(palm, frame) } : {}) } } : {};
       const [now, target] = side < 0 ? [result.reachL, result.targetL] : [result.reachR, result.targetR];
       const kept = now + (1 - now) * share;
       const at = now > 0 ? { x: mix(target.x, to.x, share), y: mix(target.y, to.y, share) } : to;

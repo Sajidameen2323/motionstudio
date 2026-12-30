@@ -2662,6 +2662,12 @@
           "description": "What the hands hold. Best is a thing from `things` together with `doing`: it is then gripped, tipped and brought\nto the mouth by the rules. Any other drawing has the middle of the palm at 0. Drawings stay upright and swing a little with the hand.\nUse them with `hands: { right: \"hold\" }` for a cup, \"grip\" for a handle or pole, \"carry\" for something that hangs, \"pinch\" for something small.\nIn those shapes a hand on the other side of its wrist mirrors the drawing, so leave text out."
         },
         {
+          "name": "table",
+          "type": "ReactNode",
+          "required": false,
+          "description": "What the character sits or stands behind, such as a table or a desk, drawn in pixels of the stage. It covers the legs and the lap, and both arms\ncome in front of it, so that a hand can lie on it. Only for the natural build."
+        },
+        {
           "name": "shadow",
           "type": "boolean | undefined",
           "required": false,
@@ -2937,6 +2943,12 @@
           "type": "{ left?: ReactNode | Thing; right?: ReactNode | Thing; } | undefined",
           "required": false,
           "description": "What the hands hold. Best is a thing from `things` together with `doing`: it is then gripped, tipped and brought\nto the mouth by the rules. Any other drawing has the middle of the palm at 0. Drawings stay upright and swing a little with the hand.\nUse them with `hands: { right: \"hold\" }` for a cup, \"grip\" for a handle or pole, \"carry\" for something that hangs, \"pinch\" for something small.\nIn those shapes a hand on the other side of its wrist mirrors the drawing, so leave text out."
+        },
+        {
+          "name": "table",
+          "type": "ReactNode",
+          "required": false,
+          "description": "What the character sits or stands behind, such as a table or a desk, drawn in pixels of the stage. It covers the legs and the lap, and both arms\ncome in front of it, so that a hand can lie on it. Only for the natural build."
         },
         {
           "name": "shadow",
@@ -3311,6 +3323,12 @@
           "type": "number",
           "required": true,
           "description": "Which way the person was turned: -1 left, 1 right, 0 to the camera."
+        },
+        {
+          "name": "seated",
+          "type": "boolean | undefined",
+          "required": false,
+          "description": "The legs were not seen. The character keeps its own, so let it `sit`. `hip` is how far the hips move from their place."
         },
         {
           "name": "lean",

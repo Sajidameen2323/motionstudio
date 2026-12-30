@@ -11,7 +11,7 @@ import { NaturalArm, NaturalLeg, Seat, type NaturalArmProps } from "./limbs";
 const LINE = 0.31;
 
 /** An illustrated body with the proportions of a real one, on the same joints, poses and contacts as the classic one. */
-export const NaturalRig = ({ design, pose, hair, outline, id, holding, trail, time = 0 }: RigProps) => {
+export const NaturalRig = ({ design, pose, hair, outline, id, holding, trail, table, time = 0 }: RigProps) => {
   const { proportions, colors, outfit } = design;
   const ink = paintOf(colors.ink, outline * LINE, 2.5);
   const line = paintOf(colors.ink, (outline * LINE) / proportions.head, 3.4);
@@ -39,7 +39,7 @@ export const NaturalRig = ({ design, pose, hair, outline, id, holding, trail, ti
   const overCloth = limbs.filter((one) => !isFar(one.side) && (one.side < 0 || !hangs(one)));
   const armOver = (one: (typeof limbs)[number]) => arm(one, one.side > 0 && draped ? "over" : "joined");
   /** Who bends towards the camera has the head in front of the shoulders. Only a raised hand is still before it. */
-  const underHead = ({ hand }: (typeof limbs)[number]) => pose.seen !== undefined && pose.seen.trunk < 0.93 && hand.y > joints.skull.y + 90 * proportions.head;
+  const underHead = ({ hand }: (typeof limbs)[number]) => pose.seen !== undefined && pose.seen.trunk < 0.93 && hand.y > joints.skull.y + 128 * proportions.head * proportions.headHeight;
   const bag = outfit.bag ? <g transform={inBody}><Bag trunk={trunk} design={design} paint={ink} id={id} /></g> : null;
   const head = { pose, design, paint: line, id, hair };
   const scaleY = 1 + pose.squash;
@@ -61,6 +61,8 @@ export const NaturalRig = ({ design, pose, hair, outline, id, holding, trail, ti
       <g transform={inBody}><Top trunk={trunk} design={design} paint={ink} id={`${id}-b`} camo={camo} turn={pose.turn} />{outfit.straps ? <Straps trunk={trunk} design={design} paint={ink} /> : null}</g>
       {pose.seen ? <BentBack seen={pose.seen} from={joints.shoulder(-1)} to={joints.shoulder(1)} design={design} paint={ink} id={id} /> : null}
       {bagHidden(trunk) ? null : bag}
+      {/* The table stays where it is, whatever the body does. */}
+      {table === undefined ? null : <g transform={`scale(${scaleY} ${1 / scaleY}) translate(${-pose.x} ${-pose.y})`}>{table}</g>}
       {/* A far hand at the own chest is in front of the body, but its shoulder is not. */}
       {limbs.filter((one) => isFar(one.side) && !one.tucked && beforeChest(one)).map((one) => arm(one, farLayer(one.side)))}
       {limbs.filter(({ side }) => !isFar(side)).map((one) => arm(one, "joined"))}

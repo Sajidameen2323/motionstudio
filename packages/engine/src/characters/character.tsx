@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { MotionStudioError } from "../core/errors";
 import { useClock } from "../core/hooks";
 import { velocityAt } from "../core/principles";
 import { useStyle } from "../styles/context";
@@ -36,6 +37,11 @@ export interface CharacterProps {
    * In those shapes a hand on the other side of its wrist mirrors the drawing, so leave text out.
    */
   holding?: { left?: ReactNode | Thing; right?: ReactNode | Thing };
+  /**
+   * What the character sits or stands behind, such as a table or a desk, drawn in pixels of the stage. It covers the legs and the lap, and both arms
+   * come in front of it, so that a hand can lie on it. Only for the natural build.
+   */
+  table?: ReactNode;
   /** Shadow on the ground. Default true. */
   shadow?: boolean;
   /**
@@ -54,12 +60,13 @@ export interface CharacterProps {
  * @preview characters
  * @example <Character design="arun" x={600} y={950} speaker="arun" acting={[{ at: 0, expression: "happy" }, { at: 1.2, action: "wave" }]} />
  */
-export const Character = ({ design, x, y, scale = 1, acting = [], speaker, holding = {}, shadow = true, look }: CharacterProps) => {
+export const Character = ({ design, x, y, scale = 1, acting = [], speaker, holding = {}, table, shadow = true, look }: CharacterProps) => {
   const id = useId().replace(/[^\w]/g, "");
   const { time } = useClock();
   const { palette, shape, medium } = useStyle();
   const lines = useNarration();
   const character = resolveCharacter(design);
+  if (table !== undefined && character.build !== "natural") throw new MotionStudioError(`"${character.id}" cannot have a \`table\`: only characters of the natural build can. Draw it after the character.`);
   const { stance, step } = bodyOf(character);
   const options = {
     acting, manner: character.manner, stance, step, origin: { x, y, scale }, design: character,
@@ -109,7 +116,7 @@ export const Character = ({ design, x, y, scale = 1, acting = [], speaker, holdi
   /** Turned over as a whole, around the hips. */
   const over = pose.spin % 360 === 0 ? {} : { transform: `rotate(${pose.spin} ${pose.x + hip.x} ${pose.y + hip.y})` };
   const sculpted = (look ?? (medium.line === "hand" ? "drawn" : "model")) === "model" && character.build !== "natural" ? character.model : undefined;
-  const body = { design: character, pose, hair, press, holding, trail, time };
+  const body = { design: character, pose, hair, press, holding, trail, time, ...(table === undefined ? {} : { table: <g transform={`scale(${1 / scale}) translate(${-x} ${-y})`}>{table}</g> }) };
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       {shadow ? <ellipse cx={pose.x} rx={(stance + 76) * lift} ry={15 * lift} fill={palette.line ?? palette.ink} opacity={0.18} /> : null}

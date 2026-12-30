@@ -110,6 +110,8 @@ export interface NaturalHandProps {
   holding?: ReactNode | Thing; design: CharacterDesign; paint: Paint;
   /** "back" goes behind the arm, "front" over it. */
   part: "back" | "front";
+  /** Degrees the hand bends at the wrist in a clip. */
+  bent?: number;
 }
 
 /** Thumbs are on top of a level arm, and inside when the arm hangs or is raised: the forearm rolls. */
@@ -125,7 +127,7 @@ const between = (degrees: number) => ((((degrees + 180) % 360) + 360) % 360) - 1
 export const carries = (shape: HandShape) => HOLDS[shape] !== undefined;
 
 /** A hand and what it holds. The wrist is at 0 and nothing is turned, so the forearm comes from `angle`. */
-export const NaturalHand = ({ side, shape, shapes = { [shape]: 1 }, angle, exact, drag, swing, tilt, aim, time, shoulder, elbow, wrist, hand, holding, design, paint, part }: NaturalHandProps) => {
+export const NaturalHand = ({ side, shape, shapes = { [shape]: 1 }, angle, exact, drag, swing, tilt, aim, time, shoulder, elbow, wrist, hand, holding, design, paint, part, bent = 0 }: NaturalHandProps) => {
   const size = handSize(design);
   const skin = design.colors.skin;
   const away = aim === "free" ? (Math.cos(radians(angle)) < 0 ? -1 : 1) : aim < 0 ? -1 : 1;
@@ -142,7 +144,7 @@ export const NaturalHand = ({ side, shape, shapes = { [shape]: 1 }, angle, exact
     }
     // A finger that points at a place lies on the line from the shoulder, whatever the elbow does.
     const straighten = one === "point" ? exact * between((Math.atan2(hand.y - shoulder.y, hand.x - shoulder.x) * 180) / Math.PI - angle) : 0;
-    return [drag * (1 - exact) + straighten, one === "thumb" ? (Math.abs(between(angle)) > 90 ? -1 : 1) : rolled(side, angle)];
+    return [drag * (1 - exact) + straighten + (one === "point" ? 0 : bent), one === "thumb" ? (Math.abs(between(angle)) > 90 ? -1 : 1) : rolled(side, angle)];
   };
   const all = Object.entries(shapes) as [HandShape, number][];
   const turn = all.reduce((sum, [one, share]) => sum + stand(one)[0] * share, 0);

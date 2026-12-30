@@ -48,8 +48,31 @@ export const setupMotion = async (): Promise<string> => {
   return `Clips can be read now. To undo it, delete ${HOME}`;
 };
 
-export interface MotionRequest { clip: string; name: string; from: number; to?: number | undefined; who?: number | undefined; facing?: string | undefined; swap: boolean; /** Goes up or down: rocks, stairs, a wall. */ climb?: boolean }
+export interface MotionRequest { clip: string; name: string; from: number; to?: number | undefined; who?: number | undefined; facing?: string | undefined; swap: boolean; /** Goes up or down: rocks, stairs, a wall. */ climb?: boolean; /** Behind a table: the legs are not seen. */ seated?: boolean; /** A JSON file with the places of an arm that the reader cannot see. */ marks?: string | undefined }
 interface Read { seconds: number; way: -1 | 0 | 1; missing: number; frames: number; crossed: number; /** Part of the time in which an arm is out of sight, 0 to 1. */ hidden: number; busy: "left" | "right"; steep: number; tall: number }
+
+/** `{ "right": [{ "at": 1.2, "elbow": [410, 300], "wrist": [380, 210] }, ...] }`: seconds of the clip, and pixels of its picture. */
+export const marksOf = (file: string): unknown => {
+  if (!existsSync(file)) throw new UserError(`${file} does not exist.`);
+  const isPoint = (value: unknown) => Array.isArray(value) && value.length === 2 && value.every((one) => typeof one === "number" && Number.isFinite(one));
+  let marks: unknown;
+  try { marks = JSON.parse(readFileSync(file, "utf8")); } catch { throw new UserError(`${file} is not valid JSON.`); }
+  const wrong = (why: string) => new UserError(`${path.basename(file)}: ${why}. Write { "right": [{ "at": 1.2, "elbow": [410, 300], "wrist": [380, 210] }] }.`);
+  if (typeof marks !== "object" || marks === null || Object.keys(marks).length === 0) throw wrong("no arm in it");
+  for (const [side, list] of Object.entries(marks) as [string, unknown][]) {
+    if (side !== "left" && side !== "right") throw wrong(`"${side}" is not left or right`);
+    if (!Array.isArray(list) || list.length < 2) throw wrong(`${side} needs two marks or more`);
+    let last = -1;
+    for (const mark of list as ({ at?: unknown; elbow?: unknown; wrist?: unknown } | null)[]) {
+      const { at, elbow, wrist } = mark ?? {};
+      if (mark === null || typeof mark !== "object") throw wrong(`every mark of ${side} needs seconds, an elbow and a wrist`);
+      if (typeof at !== "number" || at <= last) throw wrong(`the seconds of ${side} have to go up`);
+      if (!isPoint(elbow) || !isPoint(wrist)) throw wrong(`${side} at ${at} needs an elbow and a wrist`);
+      last = at;
+    }
+  }
+  return marks;
+};
 
 /** What has to be looked at in the reading. */
 export const motionFindings = ({ missing, frames, crossed, hidden, steep, tall }: Read): string[] => [
@@ -61,7 +84,7 @@ export const motionFindings = ({ missing, frames, crossed, hidden, steep, tall }
 ];
 
 /** Reads one person's movement out of a clip into `motions/<name>.json` of the project. */
-export const readMotion = (directory: string, { clip, name, from, to, who, facing, swap, climb = false }: MotionRequest): { file: string; sheet: string; read: Read } => {
+export const readMotion = (directory: string, { clip, name, from, to, who, facing, swap, climb = false, seated = false, marks }: MotionRequest): { file: string; sheet: string; read: Read } => {
   if (!ID.test(name)) throw new UserError(`Name motions in lower-case words with dashes, got "${name}".`);
   if (!existsSync(clip)) throw new UserError(`${clip} does not exist.`);
   if (facing !== undefined && !["left", "right", "front"].includes(facing)) throw new UserError(`--facing is left, right or front, got "${facing}".`);
@@ -74,7 +97,7 @@ export const readMotion = (directory: string, { clip, name, from, to, who, facin
   const temporary = mkdtempSync(path.join(CACHE, "motion-job-"));
   try {
     const job = path.join(temporary, "job.json");
-    writeFileSync(job, JSON.stringify({ clip: path.resolve(clip), from, to, who, facing, swap, climb, model: MODEL, out: path.join(temporary, "motion.json"), sheet }));
+    writeFileSync(job, JSON.stringify({ clip: path.resolve(clip), from, to, who, facing, swap, climb, seated, marks: marks === undefined ? undefined : marksOf(marks), model: MODEL, out: path.join(temporary, "motion.json"), sheet }));
     const { stdout, stderr, status } = spawnSync(python, [TRACKER, job], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 });
     const said = stdout?.trim().split("\n").at(-1) ?? "";
     if (status !== 0 || !said.startsWith("{")) throw new UserError(`The clip could not be read: ${stderr?.trim().split("\n").slice(-3).join(" ") ?? ""}`);

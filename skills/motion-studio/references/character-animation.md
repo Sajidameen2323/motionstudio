@@ -129,6 +129,8 @@ The first says whether clips can be read. That needs MediaPipe, which is free an
 | Turned the wrong way | `--facing left`, `right` or `front` |
 | Lines beside the body | A better clip |
 | Somebody who climbs over rocks, stairs or a wall | `--climb`: every step keeps its height, and feet need not stand level |
+| Somebody behind a table or a desk, without legs | `--seated`. The character keeps its own legs: give the beat `sit: true`, and `Character` the `table` |
+| One arm that is wrong because it points at the camera or something hides it | `--marks arm.json`: write down where elbow and wrist are, 15 to 20 times over the clip, more where the arm is fast. `{ "right": [{ "at": 1.2, "elbow": [410, 300], "wrist": [380, 210] }] }`, in seconds and pixels of the clip. `right` is the right of the picture. Say in your answer that this arm was marked by eye |
 
 **Ask for a clip like this:** one person, the whole body with the feet, seen from the side or the front, the phone still and level, good light, 60 pictures a second if the phone can. One action, with a second before and after. Whoever is in it should know what it is for.
 

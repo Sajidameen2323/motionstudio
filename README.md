@@ -134,7 +134,7 @@ pnpm ms motion --setup
 pnpm ms motion my-video climb.mp4 --name climb --from 1 --to 9 --climb
 ```
 
-`--climb` is for rocks, stairs and walls, where every step has its own height. Leave it out on level ground. `--who 2` chooses a person. The command writes `motions/climb.json` into the project,
+`--climb` is for rocks, stairs and walls, where every step has its own height. Leave it out on level ground. `--seated` is for somebody behind a table or a desk, whose legs are not seen. `--who 2` chooses a person. The command writes `motions/climb.json` into the project,
 and a sheet of the clip with the limbs drawn over it. Look at that first, then give the movement to a character:
 
 ```tsx

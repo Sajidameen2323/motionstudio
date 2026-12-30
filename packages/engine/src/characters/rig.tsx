@@ -275,6 +275,8 @@ export interface RigProps {
   outline: number;
   id: string;
   holding: { left?: ReactNode | Thing; right?: ReactNode | Thing };
+  /** Between legs and arms, in drawing units of the character's place. */
+  table?: ReactNode;
   /** Seconds, for things that move by themselves. */
   time?: number;
   /** Degrees each hand trails behind, and what it holds swings. */

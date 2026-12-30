@@ -88,10 +88,10 @@ def climb_path(raw, path, fps):
     return np.array([[[by[t], 0, 300 * place[t, 0] - by[t] * hips[t, 0]], [0, by[t], 300 * place[t, 1] - by[t] * hips[t, 1]], [0, 0, 1]] for t in range(count)])
 
 
-def look(model, frame, x, y, size):
+def look(model, frame, x, y, size, border=cv2.BORDER_REPLICATE):
     """The people in a square of the picture, as 33 points of x, y, how surely each is seen, and x and z in the room, z away from the camera."""
     pad = int(size)
-    wide = cv2.copyMakeBorder(frame, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
+    wide = cv2.copyMakeBorder(frame, pad, pad, pad, pad, border)
     left, top = int(np.clip(x - size / 2, -pad, frame.shape[1])), int(np.clip(y - size / 2, -pad, frame.shape[0]))
     cut = cv2.resize(wide[top + pad:top + pad + int(size), left + pad:left + pad + int(size)], (640, 640), interpolation=cv2.INTER_CUBIC)
     seen = model.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(cut, cv2.COLOR_BGR2RGB)))
@@ -106,27 +106,47 @@ def tall(points):
     return float(np.ptp(points[[NOSE, *ANKLES, *HEELS], 1]))
 
 
-def everybody(model, frame):
+def everybody(model, frame, seated=False):
     """Small people are only found when the picture is looked at in pieces."""
     height, width = frame.shape[:2]
+    # Of somebody behind a table only the upper body counts. The rest is a guess.
+    body, parts = (slice(0, 25), SHOULDERS + ELBOWS) if seated else (slice(0, 33), SHOULDERS + HIPS + KNEES + ANKLES)
     found = []
-    for size in (max(height, width), min(height, width) * 0.75, min(height, width) * 0.5):
+    # In a small piece of the picture an arm or a plate passes for somebody at a table.
+    for size in (max(height, width), min(height, width)) if seated else (max(height, width), min(height, width) * 0.75, min(height, width) * 0.5):
+        if seated and found:
+            break
         across = [width / 2] if size >= width else np.arange(size / 2, width - size / 2 + size * 0.4, size * 0.4)
         down = [height / 2] if size >= height else np.arange(size / 2, height - size / 2 + size * 0.4, size * 0.4)
         for x, y in product(across, down):
             for one in look(model, frame, x, y, size):
-                inside = ((one[:, 0] > 0) & (one[:, 0] < width) & (one[:, 1] > 0) & (one[:, 1] < height)).mean()
-                sure = float(one[list(SHOULDERS + HIPS + KNEES + ANKLES), 2].mean())
+                inside = ((one[body, 0] > 0) & (one[body, 0] < width) & (one[body, 1] > 0) & (one[body, 1] < height)).mean()
+                sure = float(one[list(parts), 2].mean())
                 if tall(one) > height * 0.08 and inside > 0.85 and sure > 0.5:
                     found.append((sure, one))
     people = []
     for sure, one in sorted(found, key=lambda each: -each[0]):
-        if all(np.linalg.norm(middle(one) - middle(other)) > 0.3 * max(tall(one), tall(other)) for other in people):
+        if seated:
+            chest, wide = lambda each: each[list(SHOULDERS), :2].mean(0), lambda each: np.linalg.norm(each[SHOULDERS[0], :2] - each[SHOULDERS[1], :2])
+            fresh = all(np.linalg.norm(chest(one) - chest(other)) > 0.9 * max(wide(one), wide(other)) for other in people)
+        else:
+            fresh = all(np.linalg.norm(middle(one) - middle(other)) > 0.3 * max(tall(one), tall(other)) for other in people)
+        if fresh:
             people.append(one)
     return sorted(people, key=lambda one: middle(one)[0])
 
 
-def follow(model, frames, person):
+def follow(model, frames, person, seated=False):
+    if seated:
+        # A square from above the head to the lap. Outside the picture it is black: smeared edges would pass for arms.
+        points, last = [], person[list(SHOULDERS), :2].mean(0)
+        size = 2.7 * np.linalg.norm(last - middle(person))
+        for frame in frames:
+            near = [one for one in look(model, frame, last[0], last[1] + 0.2 * size, size, cv2.BORDER_CONSTANT) if np.linalg.norm(one[list(SHOULDERS), :2].mean(0) - last) < size * 0.2]
+            points.append(min(near, key=lambda one: np.linalg.norm(one[list(SHOULDERS), :2].mean(0) - last)) if near else None)
+            if near:
+                last = 0.5 * last + 0.5 * points[-1][list(SHOULDERS), :2].mean(0)
+        return points
     points = []
     (x, y), size = (person[:, :2].min(0) + person[:, :2].max(0)) / 2, max(1.6 * tall(person), 90)
     last = middle(person)
@@ -268,7 +288,7 @@ def picture(frames, path, points, sides, file, seconds):
         by = 320 / size
         tile = cv2.warpAffine(frames[t], (np.array([[by, 0, -x * by], [0, by, -y * by], [0, 0, 1]]) @ path[t])[:2], (320, 320), flags=cv2.INTER_CUBIC)
         dots = ((points[t] - [x, y]) * by).astype(int)
-        for a, b in BONES:
+        for a, b in [bone for bone in BONES if max(bone) < len(points[t])]:
             colour = next((COLOURS[name] for name, s in sides.items() if a % 2 == b % 2 == (a % 2) and (a % 2 == 1) == (s == 0)), (255, 255, 255)) if a % 2 == b % 2 else (255, 255, 255)
             cv2.line(tile, tuple(map(int, dots[a])), tuple(map(int, dots[b])), colour, 3, cv2.LINE_AA)
         cv2.putText(tile, f"{seconds[t]:.2f}s", (8, 26), 0, 0.75, (0, 255, 255), 2, cv2.LINE_AA)
@@ -282,10 +302,12 @@ def main():
     with open(sys.argv[1], encoding="utf-8") as file:
         job = json.load(file)
     frames, fps = read_frames(job["clip"], job["from"], job.get("to"))
+    job["shrunk"] = frames[0].shape[0] / cv2.VideoCapture(job["clip"]).get(cv2.CAP_PROP_FRAME_HEIGHT)
     with open(job["model"], "rb") as file:
         options = vision.PoseLandmarkerOptions(base_options=BaseOptions(model_asset_buffer=file.read()), running_mode=vision.RunningMode.IMAGE, num_poses=5, min_pose_detection_confidence=0.3)
     with vision.PoseLandmarker.create_from_options(options) as model:
-        people = everybody(model, frames[0])
+        seated = bool(job.get("seated"))
+        people = everybody(model, frames[0], seated)
         if not people:
             stop("Nobody was found in the first picture. Start at a moment when the whole person is seen, with --from.")
         who = job.get("who")
@@ -299,14 +321,14 @@ def main():
             stop(f"There are {len(people)} people. Say which one with --who 1 to {len(people)}, from left to right.", look=job["sheet"])
         if who is not None and who > len(people):
             stop(f"There are only {len(people)} people in the first picture.")
-        raw = follow(model, frames, people[(who or 1) - 1])
+        raw = follow(model, frames, people[(who or 1) - 1], seated)
 
     count = len(frames)
     there = np.array([one is not None for one in raw])
     if there.mean() < 0.6 or there.sum() < 6:
         stop(f"The person is seen in only {there.mean():.0%} of the pictures. Take a part in which nobody stands in front, with --from and --to.")
     # A size that jumps for a moment is not this body.
-    sizes = np.interp(np.arange(count), np.flatnonzero(there), [np.ptp(raw[t][list(SHOULDERS + HIPS + KNEES + ANKLES), :2], axis=0).max() for t in np.flatnonzero(there)])
+    sizes = np.interp(np.arange(count), np.flatnonzero(there), [np.ptp(raw[t][list(SHOULDERS + HIPS if seated else SHOULDERS + HIPS + KNEES + ANKLES), :2], axis=0).max() for t in np.flatnonzero(there)])
     usual = running(sizes, round(fps), 50)
     lost = ~there | (np.abs(sizes / usual - 1) > 0.35)
     # What comes just before and after is seldom right either.
@@ -330,12 +352,25 @@ def main():
     room = np.zeros((count, 33, 2))
     for j, k in product(range(33), (0, 1)):
         room[:, j, k] = np.interp(time, time[there], [raw[t][j, 3 + k] for t in np.flatnonzero(there)])
-    crossed = untangle(points, sure, [KNEES, ANKLES, HEELS, TOES]) + untangle(points, sure, [ELBOWS, WRISTS])
+    crossed = 0 if seated else untangle(points, sure, [KNEES, ANKLES, HEELS, TOES]) + untangle(points, sure, [ELBOWS, WRISTS])
     size = np.percentile(np.linalg.norm(points[:, HIPS[0]] - points[:, KNEES[0]], axis=1) + np.linalg.norm(points[:, KNEES[0]] - points[:, ANKLES[0]], axis=1), 85)
-    crossed += passes(points, sure, fps, size)
+    if not seated:
+        crossed += passes(points, sure, fps, size)
     # Which way the person is turned: where the toes and the nose are.
     ahead = np.concatenate([(points[:, TOES[s], 0] - points[:, HEELS[s], 0]) / size for s in (0, 1)] + [(points[:, NOSE, 0] - points[:, EARS].mean(1)[:, 0]) / size * 2])
-    way = {"left": -1, "right": 1, "front": 0}.get(job.get("facing"), int(np.sign(np.median(ahead))) if abs(np.median(ahead)) > 0.07 else 0)
+    way = {"left": -1, "right": 1, "front": 0}.get(job.get("facing") or ("front" if seated else None), int(np.sign(np.median(ahead))) if abs(np.median(ahead)) > 0.07 else 0)
+    # Where somebody looked at the pictures and said where an arm is, that counts, and between two marks the way from one to the other.
+    marked = job.get("marks") or {}
+    of_picture = lambda side: int(np.median(points[:, SHOULDERS[1], 0] - points[:, SHOULDERS[0], 0]) < 0) ^ (side == "right")
+    for side, marks in marked.items():
+        s = of_picture(side)
+        at = [int(np.clip(round((mark["at"] - job["from"]) * fps), 0, count - 1)) for mark in marks]
+        span = np.arange(at[0], at[-1] + 1)
+        for j, name in ((ELBOWS[s], "elbow"), (WRISTS[s], "wrist")):
+            apart = np.array([(path[t] @ [*(np.array(mark[name]) * job["shrunk"]), 1])[:2] - points[t, SHOULDERS[s]] for t, mark in zip(at, marks)])
+            for k in (0, 1):
+                points[span, j, k] = points[span, SHOULDERS[s], k] + np.interp(span, at, apart[:, k])
+            sure[span, j] = 1
     # Seen from the front, an arm behind the body is guessed anew in every picture. It goes from where it was last seen to where it is seen next.
     hidden = 0
     for s in (0, 1) if way == 0 else ():
@@ -354,10 +389,17 @@ def main():
     for j in range(33):
         points[:, j] = smooth(points[:, j], sure[:, j], max(1.0, rate * (4.0 if j in SHOULDERS + HIPS else 1.8 if j in ELBOWS + WRISTS else 3.0)))
 
+    if seated:
+        # Hips behind a table are guessed, and somebody who sits hardly moves them. What moves is the trunk above.
+        for j in HIPS:
+            points[:, j] = smooth(points[:, j], np.ones(count), 1.2 * fps)
     hip, neck = points[:, HIPS].mean(1), points[:, SHOULDERS].mean(1)
     long = lambda a, b: max(np.percentile(np.linalg.norm(points[:, a[s]] - points[:, b[s]], axis=1), 85) for s in (0, 1))
     leg, arm = long(HIPS, KNEES) + long(KNEES, ANKLES), long(SHOULDERS, ELBOWS) + long(ELBOWS, WRISTS)
 
+    if seated:
+        # The same measure without legs: they are 1.3 times as long as the trunk.
+        leg = 1.3 * np.percentile(np.linalg.norm(neck - hip, axis=1), 88)
     if way == 0:
         first = int(np.median(points[:, SHOULDERS[1], 0] - points[:, SHOULDERS[0], 0]) < 0)
         sides = {"left": first, "right": 1 - first}
@@ -389,8 +431,20 @@ def main():
         views, lean = as_seen(points, room, neck, hip, sides, lean, fps)
     if job.get("climb"):
         ground = np.full(count, lowest[0])
+    if seated:
+        ground = np.full(count, np.median(hip[:, 1]))
     result = {"fps": round(fps, 3), "way": way, "lean": lean, "hip": np.c_[(hip[:, 0] - hip[0, 0]) / leg, (ground - hip[:, 1]) / leg]}
-    for name, s in sides.items():
+    if seated:
+        result["seated"] = True
+        for name, s in sides.items():
+            result[name] = {"foot": np.zeros((count, 2)), "hand": (points[:, WRISTS[s]] - points[:, SHOULDERS[s]]) / arm, "elbow": (points[:, ELBOWS[s]] - points[:, SHOULDERS[s]]) / arm}
+            if name not in (job.get("marks") or {}):
+                # So close to the camera the knuckles are seen: which way the hand bends at the wrist.
+                hand, fore = points[:, [18 - (1 - s), 20 - (1 - s)]].mean(1) - points[:, WRISTS[s]], points[:, WRISTS[s]] - points[:, ELBOWS[s]]
+                bends = np.degrees(np.arctan2(fore[:, 0] * hand[:, 1] - fore[:, 1] * hand[:, 0], (fore * hand).sum(1)))
+                clear = np.clip(np.linalg.norm(hand, axis=1) / (0.08 * arm), 0.02, 1) * np.clip(np.linalg.norm(fore, axis=1) / (0.2 * arm), 0.02, 1)
+                result[name]["palm"] = np.clip(smooth(np.clip(bends, -60, 60)[:, None], clear, 0.05 * fps)[:, 0], -50, 50)
+    for name, s in () if seated else sides.items():
         x, up = (soles[s][:, 0] - hip[0, 0]) / leg, np.maximum(0, (ground - soles[s][:, 1]) / leg)
         if job.get("climb"):
             up = (ground - soles[s][:, 1]) / leg
@@ -434,7 +488,7 @@ def main():
     with open(job["out"], "w", encoding="utf-8") as file:
         json.dump(result, file, separators=(",", ":"))
     seconds = job["from"] + time / fps
-    picture(frames, path, points, sides, job["sheet"], seconds)
+    picture(frames, path, points[:, :25] if seated else points, sides, job["sheet"], seconds)
     far = {name: float(np.ptp(np.array(result[name]["hand"])[:, 0]) + np.ptp(np.array(result[name]["hand"])[:, 1])) for name in sides}
     print(json.dumps({"seconds": round(count / fps, 2), "way": way, "missing": int((~there).sum()), "frames": count, "crossed": crossed, "hidden": round(hidden, 2), "busy": max(far, key=far.get), "steep": float(np.abs(result["lean"]).max()), "tall": round(leg / 0.47)}))
 
