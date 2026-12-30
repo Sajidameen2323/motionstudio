@@ -3319,20 +3319,56 @@
           "description": "Degrees, clockwise."
         },
         {
+          "name": "turn",
+          "type": "readonly number[] | undefined",
+          "required": false,
+          "description": "Which way the body is turned all the time, as `facing`. This and the next three only in a motion seen from the front."
+        },
+        {
+          "name": "trunk",
+          "type": "Rows | undefined",
+          "required": false,
+          "description": "How long the trunk looks, 1 upright, and how far the line of the shoulders is tipped, in degrees."
+        },
+        {
+          "name": "head",
+          "type": "Rows | undefined",
+          "required": false,
+          "description": "Which way the head is turned, as `facing`, and how far it is tipped, in degrees."
+        },
+        {
+          "name": "nod",
+          "type": "readonly number[] | undefined",
+          "required": false,
+          "description": "How far the head looks down: 1 is a nod, 2 is all the way."
+        },
+        {
+          "name": "skull",
+          "type": "Rows | undefined",
+          "required": false,
+          "description": "The middle of the head from the neck, 1 for its usual distance."
+        },
+        {
           "name": "hip",
           "type": "Rows",
           "required": true,
           "description": "Middle of the hips: how far from the start, and how high above the ground."
         },
         {
+          "name": "rise",
+          "type": "readonly number[] | undefined",
+          "required": false,
+          "description": "How high the lower foot is, from the start. Only in a motion that climbs. `foot` and `hip` are above it."
+        },
+        {
           "name": "left",
-          "type": "{ foot: Rows; hand: Rows; }",
+          "type": "MotionLimbs",
           "required": true,
-          "description": "`foot` is where it is on the way and how high. `hand` is seen from its shoulder."
+          "description": "`foot` is where it is on the way and how high. `hand` and `elbow` are seen from their shoulder."
         },
         {
           "name": "right",
-          "type": "{ foot: Rows; hand: Rows; }",
+          "type": "MotionLimbs",
           "required": true,
           "description": ""
         }
@@ -3821,6 +3857,36 @@
           "name": "targetR",
           "type": "Point",
           "required": true,
+          "description": ""
+        },
+        {
+          "name": "elbowL",
+          "type": "Elbow | undefined",
+          "required": false,
+          "description": "Where the elbow is, from its shoulder, and how far it has left its own way for that place, 0 to 1. Set by `motion`."
+        },
+        {
+          "name": "elbowR",
+          "type": "Elbow | undefined",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "kneeL",
+          "type": "Knee | undefined",
+          "required": false,
+          "description": "The same for the knees, and what the camera saw of trunk and head. Set by `motion`."
+        },
+        {
+          "name": "kneeR",
+          "type": "Knee | undefined",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "seen",
+          "type": "Seen | undefined",
+          "required": false,
           "description": ""
         },
         {

@@ -128,8 +128,9 @@ The first says whether clips can be read. That needs MediaPipe, which is free an
 | The thing would be in the wrong hand | `--swap` |
 | Turned the wrong way | `--facing left`, `right` or `front` |
 | Lines beside the body | A better clip |
+| Somebody who climbs over rocks, stairs or a wall | `--climb`: every step keeps its height, and feet need not stand level |
 
-**Ask for a clip like this:** one person, the whole body with the feet, seen from the side, the phone still and level, good light, 60 pictures a second if the phone can. One action, with a second before and after. Whoever is in it should know what it is for.
+**Ask for a clip like this:** one person, the whole body with the feet, seen from the side or the front, the phone still and level, good light, 60 pictures a second if the phone can. One action, with a second before and after. Whoever is in it should know what it is for.
 
 In the scene, import the file, `import kick from "./motions/kick.json"`, and give it to a beat:
 
@@ -145,7 +146,8 @@ export const acting = (kick: Motion): Beat[] => [
 
 - `at` is the first picture of the clip. The body gets there in the quarter of a second before, and goes back to the acting after the last one
 - Turned the other way than the person, the character does it mirrored, and left and right change places. It ends where the person ended, so keep that much floor free
-- **Read from the clip:** feet, knees, hips, trunk, arms. **Not read:** face, fingers, the head's turn, and things in the hand. Give `expression`, `hands` and `holding` as always, and turn a racket or a sword yourself, by looking at the clip
+- **Read from the clip:** feet, hips, trunk with its bends, arms with their elbows. From the front also knees, toes, and which way body and head are turned. These lead over `facing`, `look` and `turn` while the motion plays. A bend towards the camera is drawn as seen: a short trunk, a round back, the head in front. Compare the whole clip with the character, not only one picture. **Not read:** face, fingers, things in the hand, and from the side the head's turn. Give `expression`, `hands` and `holding` as always, and turn a racket or a sword yourself, by looking at the clip
+- **After `--climb` the ground is yours to draw.** Each foot stands at its own height, so first list where feet and hands come to rest: `performanceAt` gives the pose, `x + pose.x * scale` and `y + pose.y * scale` its place. Then draw the rocks or stairs under those points, a top side wide enough to stand on. Set `shadow={false}`, put a small shadow under each standing foot, and let the camera follow
 - Not from behind, not lying or upside down, and not when a person turns round in the middle. Use `move` for those
 
 ## Staging

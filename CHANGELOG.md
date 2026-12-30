@@ -4,7 +4,7 @@ The engine version is recorded in each project's `project.json`. `ms validate` w
 
 ## Unreleased
 
-- `ms motion <project> <clip>` reads how a person moves in a clip, and `motion` in `acting` lets any character do it, mirrored if they are turned the other way. It needs MediaPipe, which `ms motion --setup` installs into the workspace. The clip stays on the computer
+- `ms motion <project> <clip>` reads how a person moves in a clip, and `motion` in `acting` lets any character do it, mirrored if they are turned the other way. It needs MediaPipe, which `ms motion --setup` installs into the workspace. The clip stays on the computer. `--climb` is for rocks, stairs and walls: every step keeps its height. From the front elbows, knees, toes, the turn of body and head and bends at the waist are read too, and drawn as the camera saw them
 - Seen from the side, the far arm is behind the body. Before, it was drawn in front when its hand was near the belly, and both arms seemed to come from one shoulder. Videos with side views look different when they are rendered again
 - `move` in `acting`: any action of the whole body from its extremes, such as a kick, a throw, a leap, a fall or a push. Wind-up, arcs, balance, knees, take-off, gravity, landing, swing-out and the answer of the free arms are worked out, for every character. `hitAt` tells when each extreme is reached
 - Skirts, saris and coats lie on a raised leg and follow it. A far hand that holds something in front of the thigh shows its whole arm. `preview` and `render` warn about a hand that comes out of the body without its arm, and about a foot that does not get to its place

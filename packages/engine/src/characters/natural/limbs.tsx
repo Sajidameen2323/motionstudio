@@ -226,7 +226,7 @@ export const NaturalLeg = ({ hip, knee, ankle, side, forward, pitch, design, pai
 };
 
 /** What joins both legs at the top: the seat of trousers, or the waist of a dhoti with its folded front. */
-export const Seat = ({ legs, design, paint, half, front, shift, lean, moving }: { /** How much a `move` leads the body. */ moving: number; /** How far the body leans, in degrees: the waist goes with it. */ lean: number; /** How far the waist is from the middle of the hips. */ shift: number; legs: readonly LegLine[]; design: CharacterDesign; paint: Paint; half: number; front: number }) => {
+export const Seat = ({ legs, design, paint, half, front, shift, lean, moving, edge, at }: { /** Where a place of the trunk is, seen from the hips. */ at: (x: number, y: number) => { x: number; y: number }; /** Where the side of the trunk is, so far above the hips. */ edge: (way: -1 | 1, up: number) => number; /** How much a `move` leads the body. */ moving: number; /** How far the body leans, in degrees: the waist goes with it. */ lean: number; /** How far the waist is from the middle of the hips. */ shift: number; legs: readonly LegLine[]; design: CharacterDesign; paint: Paint; half: number; front: number }) => {
   const [a, b] = legs.toSorted((one, two) => one.hip.x - two.hip.x);
   const { colors, outfit, proportions } = design;
   if (!a || !b || outfit.bottom === "gown" || outfit.bottom === "skirt") return null;
@@ -257,12 +257,23 @@ export const Seat = ({ legs, design, paint, half, front, shift, lean, moving }: 
   const folds = Math.max(...[a, b].map((leg) => Math.abs(Math.atan2(leg.knee.x - leg.hip.x, leg.knee.y - leg.hip.y))));
   const tight = moving > 0.05 && (folds > 0.55 || Math.abs(lean) > 16);
   const [mx, my] = [(a.hip.x + b.hip.x) / 2, (a.hip.y + b.hip.y) / 2];
-  const turned = (lean * Math.PI) / 180;
   /** Goes with the trunk. */
-  const onTrunk = (px: number, py: number): P => [mx + (px + shift) * Math.cos(turned) - py * Math.sin(turned), my + (px + shift) * Math.sin(turned) + py * Math.cos(turned)];
+  const onTrunk = (px: number, py: number): P => { const [to, from] = [at(px + shift, py), at(0, 0)]; return [mx + to.x - from.x, my + to.y - from.y]; };
+  /** Bent over, 0 to 1: the waist lies close to the back, and the cloth goes round the seat. */
+  const bent = within((Math.abs(lean) - 24) / 30);
+  // A trunk that comes towards the camera looks short, but its cloth still covers the top of both thighs.
+  const short = Math.max(0.1, Math.hypot(at(0, 1).x - at(0, 0).x, at(0, 1).y - at(0, 0).y));
+  const cover = above / short + ((1 - Math.min(1, short)) * 26) / short;
+  const waist = (way: -1 | 1): P => onTrunk(mix(way * half, edge(way, above - 8) - shift + way * 3, bent), -cover);
+  const round = (way: -1 | 1, from: P, to: P): P[] => {
+    const straight = (t: number): P => [mix(from[0], to[0], t) + way * 28 * t * (1 - t), mix(from[1], to[1], t)];
+    if (bent === 0 || way !== -Math.sign(lean)) return [straight(0.5)];
+    const out = edge(way, 4) - shift + way * 5;
+    return [onTrunk(out, -2), onTrunk(out * 0.86, 30)].map((p, i): P => { const s = straight((i + 1) / 3); return [mix(s[0], p[0], bent), mix(s[1], p[1], bent)]; });
+  };
   const thigh = 43 * wide * (dhoti ? 1 : 0.94);
   /** From the waist down one side to where the outline of the thigh goes on. */
-  const flank = (way: -1 | 1): P[] => { const leg = way < 0 ? a : b; const [top, end]: [P, P] = [onTrunk(way * half, -above), [leg.hip.x + way * thigh * 0.98, leg.hip.y + thigh * 0.5]]; return [top, [mix(top[0], end[0], 0.5) + way * 7, mix(top[1], end[1], 0.5)], end, ...seat(leg, way)]; };
+  const flank = (way: -1 | 1): P[] => { const leg = way < 0 ? a : b; const [top, end]: [P, P] = [waist(way), [leg.hip.x + way * thigh * 0.98, leg.hip.y + thigh * 0.5]]; return [top, ...round(way, top, end), end, ...seat(leg, way)]; };
   /** Behind a thigh that goes forwards the seat is round, as far as the lower side of that thigh. */
   const seat = (leg: LegLine, way: -1 | 1): P[] => {
     const from = 1.05;
@@ -283,7 +294,7 @@ export const Seat = ({ legs, design, paint, half, front, shift, lean, moving }: 
       {tight ? <><path d={pelvis} fill={cloth} />{free.map((way) => <path key={way} d={curve(flank(way))} fill="none" {...paint.outline} />)}</> : onSeat ? <><path d={curve(onSeat, true)} fill={cloth} /><path d={curve(onSeat.slice(0, 5))} fill="none" {...paint.outline} /></> : <><path d={d} fill={cloth} />
       <path d={`${curve([left, [mix(cx - half, outer(a, -1, side), 0.6), top + 36], [outer(a, -1, side), side]])} ${curve([right, [mix(cx + half, outer(b, 1, side), 0.6), top + 36], [outer(b, 1, side), side]])}`} fill="none" {...paint.outline} /></>}
       {/* The waist closes the cloth, or its sides stand out beside a slim body. */}
-      {dhoti ? <path d={curve(tight ? [onTrunk(-half, -above), onTrunk(0, -above + 6), onTrunk(half, -above)] : [left, [cx, top + 6], right])} fill="none" {...paint.outline} strokeWidth={paint.line * 0.9} /> : null}
+      {dhoti ? <path d={curve(tight ? [waist(-1), onTrunk(0, -cover + 6), waist(1)] : [left, [cx, top + 6], right])} fill="none" {...paint.outline} strokeWidth={paint.line * 0.9} /> : null}
       {tight || b.knee.x - a.knee.x < 44 || Math.abs(front) > 0.7 ? null : <path d={curve([[mid - 7, crotch], [mid, crotch - 3], [mid + 7, crotch]])} fill="none" {...paint.outline} />}
       {dhoti ? (
         <g>

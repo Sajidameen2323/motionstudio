@@ -48,19 +48,20 @@ export const setupMotion = async (): Promise<string> => {
   return `Clips can be read now. To undo it, delete ${HOME}`;
 };
 
-export interface MotionRequest { clip: string; name: string; from: number; to?: number | undefined; who?: number | undefined; facing?: string | undefined; swap: boolean }
-interface Read { seconds: number; way: -1 | 0 | 1; missing: number; frames: number; crossed: number; busy: "left" | "right"; steep: number; tall: number }
+export interface MotionRequest { clip: string; name: string; from: number; to?: number | undefined; who?: number | undefined; facing?: string | undefined; swap: boolean; /** Goes up or down: rocks, stairs, a wall. */ climb?: boolean }
+interface Read { seconds: number; way: -1 | 0 | 1; missing: number; frames: number; crossed: number; /** Part of the time in which an arm is out of sight, 0 to 1. */ hidden: number; busy: "left" | "right"; steep: number; tall: number }
 
 /** What has to be looked at in the reading. */
-export const motionFindings = ({ missing, frames, crossed, steep, tall }: Read): string[] => [
+export const motionFindings = ({ missing, frames, crossed, hidden, steep, tall }: Read): string[] => [
   ...(missing > frames * 0.1 ? [`The person was not seen in ${missing} of ${frames} pictures. What is between was guessed.`] : []),
   ...(crossed > 0 ? [`Left and right were mixed up in ${crossed} places and put right. Look whether each colour stays on its limb.`] : []),
+  ...(hidden > 0.25 ? [`An arm is out of sight for ${Math.round(hidden * 100)}% of the time. What it does then was guessed.`] : []),
   ...(steep > 75 ? ["The person lies or turns over. That cannot be read well: use `move` with `spin`."] : []),
   ...(tall < 110 ? [`The person is only ${tall} pixels tall. A clip from closer reads better.`] : []),
 ];
 
 /** Reads one person's movement out of a clip into `motions/<name>.json` of the project. */
-export const readMotion = (directory: string, { clip, name, from, to, who, facing, swap }: MotionRequest): { file: string; sheet: string; read: Read } => {
+export const readMotion = (directory: string, { clip, name, from, to, who, facing, swap, climb = false }: MotionRequest): { file: string; sheet: string; read: Read } => {
   if (!ID.test(name)) throw new UserError(`Name motions in lower-case words with dashes, got "${name}".`);
   if (!existsSync(clip)) throw new UserError(`${clip} does not exist.`);
   if (facing !== undefined && !["left", "right", "front"].includes(facing)) throw new UserError(`--facing is left, right or front, got "${facing}".`);
@@ -73,7 +74,7 @@ export const readMotion = (directory: string, { clip, name, from, to, who, facin
   const temporary = mkdtempSync(path.join(CACHE, "motion-job-"));
   try {
     const job = path.join(temporary, "job.json");
-    writeFileSync(job, JSON.stringify({ clip: path.resolve(clip), from, to, who, facing, swap, model: MODEL, out: path.join(temporary, "motion.json"), sheet }));
+    writeFileSync(job, JSON.stringify({ clip: path.resolve(clip), from, to, who, facing, swap, climb, model: MODEL, out: path.join(temporary, "motion.json"), sheet }));
     const { stdout, stderr, status } = spawnSync(python, [TRACKER, job], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26 });
     const said = stdout?.trim().split("\n").at(-1) ?? "";
     if (status !== 0 || !said.startsWith("{")) throw new UserError(`The clip could not be read: ${stderr?.trim().split("\n").slice(-3).join(" ") ?? ""}`);

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { brightness } from "../../core/color";
 import type { CharacterDesign } from "../design";
 import type { Paint } from "../paint";
-import type { Point } from "../pose";
+import type { Point, Seen } from "../pose";
 import { TopDetails } from "../rig";
 import { radians } from "../turn";
 import { GOLD, light, shadow } from "./colors";
@@ -448,6 +448,32 @@ export const Fall = ({ trunk, design, paint, id }: { trunk: Trunk; design: Chara
           <Border line={inner} color={trim} width={24} /><Border line={outer} color={trim} width={18} /><Border line={low} color={trim} width={34} />
         </g>
       </Painted>
+    </g>
+  );
+};
+
+/** The round back that comes up behind the neck when somebody bends towards the camera. */
+export const BentBack = ({ seen, from, to, design, paint, id }: { seen: Seen; from: Point; to: Point; design: CharacterDesign; paint: Paint; id: string }) => {
+  const bent = Math.sqrt(Math.max(0, 1 - Math.min(1, seen.trunk / 0.9) ** 2));
+  const { colors, outfit } = design;
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const wide = Math.hypot(dx, dy);
+  if (bent < 0.05 || wide < 20) return null;
+  const high = 96 * bent * (0.4 + 0.6 * design.proportions.bodyWidth);
+  /** Along the shoulders, and up from them. */
+  const at = (along: number, up: number): P => [from.x + dx * along + (dy / wide) * up, from.y + dy * along - (dx / wide) * up];
+  const over = [at(-0.06, -26 * bent), at(-0.02, high * 0.36), at(0.2, high * 0.86), at(0.5, high), at(0.8, high * 0.86), at(1.02, high * 0.36), at(1.06, -26 * bent)];
+  const d = shape(over, [at(1.06, -26 * bent), at(0.5, -34 * bent), at(-0.06, -26 * bent)]);
+  const bare = outfit.pattern === "shawl";
+  return (
+    <g>
+      <clipPath id={`${id}-back`}><path d={d} /></clipPath>
+      <path d={d} fill={bare ? colors.skin : colors.top} />
+      <g clipPath={`url(#${id}-back)`}>
+        {bare ? <path d={shape([at(0.66, -40), at(0.62, high * 0.5), at(0.42, high + 12)], [at(0.42, high + 12), at(0.78, high + 12)], [at(0.78, high + 12), at(0.94, high * 0.5), at(0.98, -40)])} fill={colors.top} {...paint.outline} strokeWidth={paint.line * 0.9} /> : null}
+        <path d={shape(over.map(([x, y]): P => [x, y]), [at(1.06, -26 * bent), at(0.5, high * 0.45), at(-0.06, -26 * bent)])} fill={shadow(bare ? colors.skin : colors.top, 0.4)} opacity={0.16} />
+      </g>
+      <path d={curve(over)} fill="none" {...paint.outline} />
     </g>
   );
 };

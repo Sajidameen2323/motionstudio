@@ -1,4 +1,12 @@
 export interface Point { x: number; y: number }
+export interface Elbow extends Point { share: number }
+/** A knee seen from its own hip. `toes` is where they point: 0 to the viewer, 1 to the right. `stands` is 1 for a foot that lies on something. */
+export interface Knee extends Elbow { toes: number; stands: number }
+/**
+ * How a camera sees a body that bends towards it. `trunk` is how long the trunk looks, 1 upright. `shoulders` is how far their line is tipped, in degrees.
+ * `head` is its middle from the neck, 1 for its usual distance.
+ */
+export interface Seen { trunk: number; shoulders: number; head: Point }
 /**
  * "hold" wraps the fingers round something as thick as a cup. "grip" closes them round an upright
  * handle or a pole. "carry" hangs something from a bar, such as a kettle or a bag. "pinch" takes something small between thumb and
@@ -47,6 +55,10 @@ export interface Pose {
   /** How far each palm has left its place for `targetL` and `targetR`, 0 to 1. Set by `reach` and `doing`. */
   reachL: number; reachR: number;
   targetL: Point; targetR: Point;
+  /** Where the elbow is, from its shoulder, and how far it has left its own way for that place, 0 to 1. Set by `motion`. */
+  elbowL?: Elbow; elbowR?: Elbow;
+  /** The same for the knees, and what the camera saw of trunk and head. Set by `motion`. */
+  kneeL?: Knee; kneeR?: Knee; seen?: Seen;
   /** Degrees that the thing in the hand is tipped, clockwise. */
   tiltL: number; tiltR: number;
   /** Which way the working end of that thing points. */
@@ -182,7 +194,7 @@ export const swingPoint = (a: Point, b: Point, t: number): Point => {
 /** Blend two poses. `weight` may differ per control, so parts can move one after another. */
 export const blendPose = (a: Pose, b: Pose, weight: (key: keyof Pose) => number): Pose => {
   const result: Record<string, unknown> = {};
-  for (const key of Object.keys(a) as Exclude<keyof Pose, "armL" | "armR">[]) {
+  for (const key of Object.keys(a) as Exclude<keyof Pose, "armL" | "armR" | "elbowL" | "elbowR" | "kneeL" | "kneeR" | "seen">[]) {
     const [from, to, t] = [a[key], b[key], weight(key)];
     if (typeof from === "number" && typeof to === "number") result[key] = mix(from, to, t);
     else if (typeof from === "object" && typeof to === "object") result[key] = (key === "handL" || key === "handR" || key === "targetL" || key === "targetR" ? swingPoint : mixPoint)(from, to, t);

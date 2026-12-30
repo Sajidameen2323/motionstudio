@@ -5,7 +5,7 @@ import { Foot } from "./foot";
 import { Head } from "./head";
 import { paintOf, stretch, type Paint } from "./paint";
 import { mixPoint, type Aim, type HandShape, type Point, type Pose } from "./pose";
-import { bendArm, bendLeg, limbsOf } from "./limbs";
+import { type Bend, bendArm, bendLeg, limbsOf } from "./limbs";
 import type { Thing } from "./doing";
 import { HandAt } from "./hands";
 import { NaturalRig } from "./natural/rig";
@@ -37,7 +37,7 @@ export interface ArmProps {
   /** The far arm hangs behind the body. */
   tucked: boolean;
   /** Where the elbow is while the arm moves. */
-  bend?: Point | undefined;
+  bend?: Bend | undefined;
 }
 
 /**
@@ -309,7 +309,7 @@ export const Rig = (props: RigProps) => (props.design.build === "natural" ? <Nat
 const ClassicRig = ({ design, pose, hair, press, outline, id, holding, trail = STILL, time = 0 }: RigProps) => {
   const paint = paintOf(design.colors.ink, outline);
   const { proportions, outfit, colors } = design;
-  const { joints: { body, hip, yaw, neck }, arms: placed, legs } = limbsOf(pose, design);
+  const { joints: { body, onBody, yaw, onHead }, arms: placed, legs } = limbsOf(pose, design);
   const [ahead, across] = [Math.sin(yaw), Math.cos(yaw)];
   const scaleY = 1 + pose.squash;
   const camo = `${id}-camo`;
@@ -331,13 +331,13 @@ const ClassicRig = ({ design, pose, hair, press, outline, id, holding, trail = S
       {(pose.heading + pose.facing < 0 ? legs : legs.toReversed()).map((leg) => (
         <Leg key={leg.side} {...leg} design={design} paint={paint} />
       ))}
-      <g transform={`rotate(${pose.lean} ${hip.x} ${hip.y}) translate(${hip.x} ${hip.y})`}>
+      <g transform={onBody}>
         {outfit.bottom === "skirt" ? (
           <path d={stretch("M -118 -20 L 118 -20 L 150 52 Q 0 76 -150 52 Z", proportions.bodyWidth * Math.hypot(across, 0.76 * ahead), 0.4 + 0.6 * proportions.legs)} fill={colors.bottom} {...paint.outline} />
         ) : null}
         <Torso design={design} paint={paint} id={`${id}-b`} yaw={yaw} turn={pose.turn} camo={camo} />
       </g>
-      <g transform={`translate(${neck.x} ${neck.y}) rotate(${pose.lean * 0.5 + pose.headTilt}) scale(${proportions.head}) translate(0 ${-4 - 124 * proportions.headHeight})`}>
+      <g transform={onHead}>
         <Head pose={pose} hair={hair} press={press} id={id} design={design} paint={paintOf(colors.ink, outline / proportions.head)} />
       </g>
       {arms(true)}

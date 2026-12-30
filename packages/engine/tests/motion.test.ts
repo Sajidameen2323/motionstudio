@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type Beat, characters, type Motion, performanceAt } from "../src/index";
 import { boneOf } from "../src/characters/anchors";
 import { bodyOf } from "../src/characters/paint";
-import { limbsOf } from "../src/characters/limbs";
+import { bendArm, bendLeg, limbsOf } from "../src/characters/limbs";
 import type { CharacterDesign } from "../src/characters/design";
 
 const FRAMES = 61;
@@ -60,6 +60,53 @@ describe("a motion read from a clip", () => {
       expect(at(2.9).moving).toBe(0);
       expect(at(9).x).toBeCloseTo(300, 0);
     }
+  });
+  it("bends the elbow where the person had it, without a snap", () => {
+    // Lifts the hand from the hip over the shoulder, with the elbow low beside the ribs.
+    const greeting: Motion = { ...reaching, way: 0, right: { ...reaching.right, elbow: rows(() => [0.15, 0.45]), hand: rows((u) => [0.35, 0.8 - 1.1 * u]) } };
+    for (const design of everybody) {
+      const at = play([{ at: 0 }, { at: 1, motion: greeting }], design);
+      const elbow = (t: number) => { const pose = at(t); const { joints, arms: [, arm] } = limbsOf(pose, design); const { control } = bendArm({ ...arm, reach: joints.body.reach, yaw: joints.yaw, design }); return { x: control.x - arm.shoulder.x, y: control.y - arm.shoulder.y }; };
+      for (let t = 1.05; t < 1.95; t += 1 / 30) {
+        expect(elbow(t).y).toBeGreaterThan(20);
+        expect(Math.hypot(elbow(t).x - elbow(t + 1 / 30).x, elbow(t).y - elbow(t + 1 / 30).y)).toBeLessThan(6);
+      }
+    }
+  });
+  it("bends towards the camera as it was seen: short trunk, own knees, both feet where they stand", () => {
+    const flat = (value: number) => rows(() => [value, 0]).map(([one]) => one);
+    const limbs = { left: { foot: rows(() => [-0.2, 0]), knee: rows(() => [-0.1, 0.4]), sole: rows(() => [-0.3, 1]) }, right: { foot: rows(() => [0.35, 0.3]), knee: rows(() => [0.4, 0.1]), sole: rows(() => [0.8, 1]) } };
+    const bending: Motion = { ...reaching, way: 0, hip: rows(() => [0, 0.75]), lean: flat(-20), turn: flat(0.2), nod: flat(1.5), trunk: rows(() => [0.4, 10]), head: rows(() => [0.1, -5]), skull: rows(() => [-0.2, -0.3]),
+      left: { ...limbs.left, hand: reaching.left.hand }, right: { ...limbs.right, hand: reaching.right.hand } };
+    for (const design of everybody) {
+      const at = play([{ at: 0 }, { at: 1, motion: bending }], design);
+      const upright = limbsOf(at(0), design).joints;
+      const pose = at(1.5);
+      expect(pose.facing).toBeCloseTo(0.2, 1);
+      const { joints, legs } = limbsOf(pose, design);
+      const long = ({ neck, hip }: typeof joints) => Math.hypot(neck.x - hip.x, neck.y - hip.y);
+      expect(long(joints) / long(upright)).toBeGreaterThan(0.3);
+      expect(long(joints) / long(upright)).toBeLessThan(0.5);
+      const right = bendLeg({ ...legs[1], design });
+      expect(Math.atan2(right.knee.y - legs[1].hip.y, right.knee.x - legs[1].hip.x)).toBeCloseTo(Math.atan2(0.1, 0.4), 1);
+      // The foot on a higher stone lies flat there. It is not a kick.
+      expect(Math.abs(right.pitch)).toBeLessThan(1);
+      const places = Array.from({ length: 30 }, (_, i) => limbsOf(at(1.02 + i / 31), design).legs[1].foot.x);
+      expect(Math.max(...places) - Math.min(...places)).toBeLessThan(3);
+    }
+  });
+  it("goes down as far as somebody who climbs, and stays there", () => {
+    const down: Motion = { ...reaching, way: 0, rise: rows((u) => [-1.5 * u, 0]).map(([one]) => one) };
+    for (const design of everybody) {
+      const at = play([{ at: 0 }, { at: 1, motion: down }], design);
+      expect(at(0.9).y).toBeCloseTo(0, 5);
+      expect(at(1.5).y).toBeCloseTo(0.75 * boneOf(design) * 2, 0);
+      expect(at(4).y).toBeCloseTo(1.5 * boneOf(design) * 2, 0);
+    }
+  });
+  it("lets somebody seen from the front be turned a little", () => {
+    const at = play([{ at: 0, facing: "left" }, { at: 1, motion: { ...reaching, way: 0 } }], characters.arun);
+    expect(at(1.5).facing).toBeCloseTo(-0.42, 1);
   });
   it("can be played in part and at another speed", () => {
     const at = play([{ at: 0, facing: "side-left" }, { at: 1, motion: { of: reaching, from: 0.5, speed: 0.5 } }], characters.arun);

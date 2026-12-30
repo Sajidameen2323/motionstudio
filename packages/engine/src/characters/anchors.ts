@@ -60,7 +60,11 @@ export const jointsOf = (pose: Pose, design: CharacterDesign) => {
   const down = pose.sit * sinking(design);
   const low = pose.bodyY + down;
   const hip = { x: pose.bodyX, y: body.hip + low };
-  const inBody = (x: number, y: number) => turned({ x: x + pose.bodyX, y: y + low }, hip, pose.lean);
+  // Across the shoulders, and down the spine. Without `seen` both simply turn with the lean.
+  const [tipped, leant, trunk] = [radians(pose.seen?.shoulders ?? pose.lean), radians(pose.lean), pose.seen?.trunk ?? 1];
+  const [across, along] = [{ x: Math.cos(tipped), y: Math.sin(tipped) }, { x: -Math.sin(leant) * trunk, y: Math.cos(leant) * trunk }];
+  const inTrunk = (x: number, y: number): Point => ({ x: hip.x + x * across.x + y * along.x, y: hip.y + x * across.y + y * along.y });
+  const inBody = (x: number, y: number) => inTrunk(x, y + low - hip.y);
   const { yaw, away } = seenFrom(pose.facing * BODY_TURN);
   /** From behind, the left of the character is on the left of the frame. */
   const flip = away ? -1 : 1;
@@ -68,11 +72,16 @@ export const jointsOf = (pose: Pose, design: CharacterDesign) => {
   const neck = inBody(Math.sin(yaw) * 14, body.neck);
   // From the side, a nod tips the whole head.
   const tilt = pose.lean * 0.5 + pose.headTilt + (design.build === "natural" ? pose.nod * Math.sin(yawOf(pose)) * 9 : 0);
-  const inHead = ({ x, y }: Point) => turned({ x: neck.x + x * head, y: neck.y + (y - 4 - 124 * headHeight) * head }, neck, tilt);
+  const high = (4 + 124 * headHeight) * head;
+  const skull = pose.seen ? { x: neck.x + pose.seen.head.x * high, y: neck.y + pose.seen.head.y * high } : turned({ x: neck.x, y: neck.y - high }, neck, tilt);
+  const inHead = ({ x, y }: Point) => turned({ x: skull.x + x * head, y: skull.y + y * head }, skull, tilt);
   const headYaw = yawOf(pose);
   // A natural head is narrower than the classic one for the same `headWidth`.
   const slim = design.build === "natural" ? 0.76 : 1;
   return {
+    /** For what is drawn around the hips, and around the middle of the head. */
+    onBody: `matrix(${across.x} ${across.y} ${along.x} ${along.y} ${hip.x} ${hip.y})`, onHead: `translate(${skull.x} ${skull.y}) rotate(${tilt}) scale(${head})`,
+    inTrunk, skull,
     body, hip, yaw, neck, /** How much lower somebody sits than they stand. */ down, headTilt: tilt,
     /** -1 is the left one. */
     shoulder: (side: number) => inBody(side * flip * body.shoulderX * (design.build === "natural" ? Math.sqrt(Math.max(0, Math.cos(yaw))) : Math.cos(yaw)) - Math.sin(yaw) * 6, body.shoulder),

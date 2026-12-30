@@ -30,8 +30,8 @@ def read_frames(file, start, end):
     end = length if end is None else min(end, length)
     if end - start < 0.3:
         stop(f"The clip is {length:.1f} seconds long. Choose at least 0.3 seconds of it with --from and --to.")
-    if end - start > 20:
-        stop(f"That is {end - start:.0f} seconds. Take one action of at most 20 seconds, with --from and --to.")
+    if end - start > 30:
+        stop(f"That is {end - start:.0f} seconds. Take at most 30 seconds, with --from and --to.")
     every = max(1, round(fps / 60))
     frames, i = [], 0
     while True:
@@ -62,14 +62,40 @@ def camera_path(frames):
     return np.array(path)
 
 
+def running(values, reach, share):
+    return np.array([np.percentile(values[max(0, t - reach):t + reach + 1], share) for t in range(len(values))])
+
+
+def climb_path(raw, path, fps):
+    """For somebody who climbs. They come closer or go away, so every picture gets its own scale, from the length of their limbs.
+    And the foot that carries tells better than the background how far the body has moved. Gives one matrix for each picture, 300 for a leg."""
+    count = len(raw)
+    span = lambda a, b: np.linalg.norm(raw[:, a, :2] - raw[:, b, :2], axis=1)
+    legs = np.max([span(HIPS[s], KNEES[s]) + span(KNEES[s], ANKLES[s]) for s in (0, 1)], axis=0)
+    size = running(legs, round(1.2 * fps), 88)
+    size = smooth(size[:, None], np.ones(count), 0.5 * fps)[:, 0]
+    hips = raw[:, HIPS, :2].mean(1)
+    feet = [(raw[:, HEELS[s], :2] + raw[:, TOES[s], :2]) / 2 for s in (0, 1)]
+    place = np.zeros((count, 2))
+    for t in range(1, count):
+        step = np.linalg.inv(path[t - 1]) @ path[t]
+        moved = lambda at: ((step @ [*at[t], 1])[:2] - at[t - 1]) / size[t]
+        speeds = [np.linalg.norm(moved(foot)) * fps for foot in feet]
+        weights = [np.exp(-(speed / 0.45) ** 2) for speed in speeds]
+        by_feet = [(foot[t - 1] - hips[t - 1]) / size[t - 1] - (foot[t] - hips[t]) / size[t] for foot in feet]
+        place[t] = place[t - 1] + (weights[0] * by_feet[0] + weights[1] * by_feet[1] + 0.05 * moved(hips)) / (sum(weights) + 0.05)
+    by = 300 / size
+    return np.array([[[by[t], 0, 300 * place[t, 0] - by[t] * hips[t, 0]], [0, by[t], 300 * place[t, 1] - by[t] * hips[t, 1]], [0, 0, 1]] for t in range(count)])
+
+
 def look(model, frame, x, y, size):
-    """The people in a square of the picture, as 33 points of x, y and how surely each is seen."""
+    """The people in a square of the picture, as 33 points of x, y, how surely each is seen, and x and z in the room, z away from the camera."""
     pad = int(size)
     wide = cv2.copyMakeBorder(frame, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
     left, top = int(np.clip(x - size / 2, -pad, frame.shape[1])), int(np.clip(y - size / 2, -pad, frame.shape[0]))
     cut = cv2.resize(wide[top + pad:top + pad + int(size), left + pad:left + pad + int(size)], (640, 640), interpolation=cv2.INTER_CUBIC)
     seen = model.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(cut, cv2.COLOR_BGR2RGB)))
-    return [np.array([[p.x * size + left, p.y * size + top, p.visibility] for p in one]) for one in seen.pose_landmarks]
+    return [np.array([[p.x * size + left, p.y * size + top, p.visibility, q.x, q.z] for p, q in zip(one, room)]) for one, room in zip(seen.pose_landmarks, seen.pose_world_landmarks)]
 
 
 def middle(points):
@@ -201,6 +227,37 @@ def smooth(track, sure, width):
     return out
 
 
+def as_seen(points, room, neck, hip, sides, lean, fps):
+    """What a camera in front sees of a body that turns and bends: every length as short as it looks. Nothing is turned to a side to be shown."""
+    count = len(points)
+    calm = lambda values, seconds: smooth(np.c_[values], np.ones(count), max(1.5, seconds * fps))[:, 0]
+    right, left = (np.array([pair[sides[name]] for pair in (SHOULDERS, HIPS, EARS)]) for name in ("right", "left"))
+    # Where the line from one side of the body to the other points in the room.
+    yaw = lambda pair: calm(np.degrees(np.unwrap(np.arctan2(room[:, right[pair], 1] - room[:, left[pair], 1], room[:, right[pair], 0] - room[:, left[pair], 0]))), 0.12)
+    turn = np.clip((0.6 * yaw(0) + 0.4 * yaw(1)) / 90, -0.85, 0.85)
+    head = np.clip(yaw(2) / 90, -0.95, 0.95)
+    high = np.percentile(np.linalg.norm(neck - hip, axis=1), 88)
+    # Hardly longer than wide, a trunk would be a line.
+    up = np.maximum(hip[:, 1] - neck[:, 1], 0.2 * high)
+    over = neck[:, 0] - hip[:, 0]
+    lean = np.degrees(np.arctan2(over, up))
+    def tipped(pair):
+        line = points[:, right[pair]] - points[:, left[pair]]
+        wide = np.abs(line[:, 0]) / np.percentile(np.abs(line[:, 0]), 85)
+        # Seen from the side this line is a point, and goes with the body.
+        sure = np.clip((wide - 0.25) / 0.35, 0, 1)
+        return calm(np.degrees(np.arctan2(line[:, 1], np.maximum(np.abs(line[:, 0]), 1e-6))) * sure + (1 - sure) * lean * (0.5 if pair == 2 else 1), 0.05)
+    shoulders = np.clip(tipped(0), np.maximum(-55, lean - 50), np.minimum(55, lean + 50))
+    middle = points[:, EARS].mean(1) - neck
+    far = np.percentile(np.linalg.norm(middle, axis=1), 80)
+    skull = np.c_[calm(middle[:, 0], 0.05), calm(middle[:, 1], 0.05)] / far
+    trunk = np.minimum(1.08, np.hypot(up, over) / high)
+    # The nose goes down below the ears. Far down it is not seen any more, but then the whole trunk is bent.
+    sinks = (points[:, NOSE, 1] - points[:, EARS].mean(1)[:, 1]) / far
+    nod = np.clip(np.maximum(calm(sinks - np.percentile(sinks, 15), 0.12) / 0.32, 2.4 * (0.95 - calm(trunk, 0.1))), 0, 1.9)
+    return {"turn": turn, "nod": nod, "trunk": np.c_[trunk, shoulders], "head": np.c_[head, tipped(2)], "skull": skull}, lean
+
+
 def picture(frames, path, points, sides, file, seconds):
     """The clip with what was read drawn over it: the only way to know whether it is right."""
     count = len(frames)
@@ -248,8 +305,21 @@ def main():
     there = np.array([one is not None for one in raw])
     if there.mean() < 0.6 or there.sum() < 6:
         stop(f"The person is seen in only {there.mean():.0%} of the pictures. Take a part in which nobody stands in front, with --from and --to.")
+    # A size that jumps for a moment is not this body.
+    sizes = np.interp(np.arange(count), np.flatnonzero(there), [np.ptp(raw[t][list(SHOULDERS + HIPS + KNEES + ANKLES), :2], axis=0).max() for t in np.flatnonzero(there)])
+    usual = running(sizes, round(fps), 50)
+    lost = ~there | (np.abs(sizes / usual - 1) > 0.35)
+    # What comes just before and after is seldom right either.
+    there = np.convolve(lost, np.ones(2 * round(0.1 * fps) + 1), "same") < 0.5
+    if there.sum() < 6:
+        stop("The person is not seen well enough. Take another part, with --from and --to.")
     path = camera_path(frames)
     time = np.arange(count)
+    if job.get("climb"):
+        whole = np.zeros((count, 33, 3))
+        for j, k in product(range(33), (0, 1)):
+            whole[:, j, k] = np.interp(time, time[there], [raw[t][j, k] for t in np.flatnonzero(there)])
+        path = climb_path(whole, path, fps)
     points = np.zeros((count, 33, 2))
     sure = np.full((count, 33), 0.02)
     for t in np.flatnonzero(there):
@@ -257,9 +327,29 @@ def main():
         sure[t] = raw[t][:, 2]
     for j, k in product(range(33), (0, 1)):
         points[:, j, k] = np.interp(time, time[there], points[there, j, k])
+    room = np.zeros((count, 33, 2))
+    for j, k in product(range(33), (0, 1)):
+        room[:, j, k] = np.interp(time, time[there], [raw[t][j, 3 + k] for t in np.flatnonzero(there)])
     crossed = untangle(points, sure, [KNEES, ANKLES, HEELS, TOES]) + untangle(points, sure, [ELBOWS, WRISTS])
     size = np.percentile(np.linalg.norm(points[:, HIPS[0]] - points[:, KNEES[0]], axis=1) + np.linalg.norm(points[:, KNEES[0]] - points[:, ANKLES[0]], axis=1), 85)
     crossed += passes(points, sure, fps, size)
+    # Which way the person is turned: where the toes and the nose are.
+    ahead = np.concatenate([(points[:, TOES[s], 0] - points[:, HEELS[s], 0]) / size for s in (0, 1)] + [(points[:, NOSE, 0] - points[:, EARS].mean(1)[:, 0]) / size * 2])
+    way = {"left": -1, "right": 1, "front": 0}.get(job.get("facing"), int(np.sign(np.median(ahead))) if abs(np.median(ahead)) > 0.07 else 0)
+    # Seen from the front, an arm behind the body is guessed anew in every picture. It goes from where it was last seen to where it is seen next.
+    hidden = 0
+    for s in (0, 1) if way == 0 else ():
+        seen = np.minimum(sure[:, ELBOWS[s]], sure[:, WRISTS[s]]) > 0.5
+        # A glimpse of a few pictures is seldom right.
+        for run in np.split(time, np.flatnonzero(np.diff(seen)) + 1):
+            if seen[run[0]] and len(run) < 0.15 * fps:
+                seen[run] = False
+        if 2 <= seen.sum() < count:
+            hidden = max(hidden, float((~seen).mean()))
+            for j, k in product((ELBOWS[s], WRISTS[s]), (0, 1)):
+                apart = points[:, j, k] - points[:, SHOULDERS[s], k]
+                points[:, j, k] = points[:, SHOULDERS[s], k] + np.interp(time, time[seen], apart[seen])
+            sure[~seen, ELBOWS[s]] = sure[~seen, WRISTS[s]] = 0.5
     rate = fps / 60
     for j in range(33):
         points[:, j] = smooth(points[:, j], sure[:, j], max(1.0, rate * (4.0 if j in SHOULDERS + HIPS else 1.8 if j in ELBOWS + WRISTS else 3.0)))
@@ -268,9 +358,6 @@ def main():
     long = lambda a, b: max(np.percentile(np.linalg.norm(points[:, a[s]] - points[:, b[s]], axis=1), 85) for s in (0, 1))
     leg, arm = long(HIPS, KNEES) + long(KNEES, ANKLES), long(SHOULDERS, ELBOWS) + long(ELBOWS, WRISTS)
 
-    # Which way the person is turned: where the toes and the nose are.
-    ahead = np.concatenate([(points[:, TOES[s], 0] - points[:, HEELS[s], 0]) / leg for s in (0, 1)] + [(points[:, NOSE, 0] - points[:, EARS].mean(1)[:, 0]) / leg * 2])
-    way = {"left": -1, "right": 1, "front": 0}.get(job.get("facing"), int(np.sign(np.median(ahead))) if abs(np.median(ahead)) > 0.07 else 0)
     if way == 0:
         first = int(np.median(points[:, SHOULDERS[1], 0] - points[:, SHOULDERS[0], 0]) < 0)
         sides = {"left": first, "right": 1 - first}
@@ -296,11 +383,19 @@ def main():
         run = np.concatenate(steps)
         ground = np.interp(time, run, lowest[run])
     ground = smooth(ground[:, None], np.ones(count), max(2, reach / 3))[:, 0]
-    result = {"fps": round(fps, 3), "way": way, "lean": np.degrees(np.arctan2(neck[:, 0] - hip[:, 0], hip[:, 1] - neck[:, 1])), "hip": np.c_[(hip[:, 0] - hip[0, 0]) / leg, (ground - hip[:, 1]) / leg]}
+    lean = np.degrees(np.arctan2(neck[:, 0] - hip[:, 0], hip[:, 1] - neck[:, 1]))
+    views = {}
+    if way == 0:
+        views, lean = as_seen(points, room, neck, hip, sides, lean, fps)
+    if job.get("climb"):
+        ground = np.full(count, lowest[0])
+    result = {"fps": round(fps, 3), "way": way, "lean": lean, "hip": np.c_[(hip[:, 0] - hip[0, 0]) / leg, (ground - hip[:, 1]) / leg]}
     for name, s in sides.items():
         x, up = (soles[s][:, 0] - hip[0, 0]) / leg, np.maximum(0, (ground - soles[s][:, 1]) / leg)
+        if job.get("climb"):
+            up = (ground - soles[s][:, 1]) / leg
         speed = np.linalg.norm(np.gradient(soles[s], axis=0), axis=1) * fps / leg
-        still = (speed < 1.1) & (up < 0.22)
+        still = speed < 0.7 if job.get("climb") else (speed < 1.1) & (up < 0.22)
         soft = max(2, round(0.09 * fps))
         t = 0
         while t < count:
@@ -312,14 +407,28 @@ def main():
                 end += 1
             if end - t >= 0.06 * fps:
                 # A foot that carries stays at one place of the ground. No camera path is good enough for that by itself.
-                place = np.median(x[t:end + 1])
+                place, height = np.median(x[t:end + 1]), np.median(up[t:end + 1]) if job.get("climb") else 0
                 for k in range(max(0, t - soft + 1), min(count, end + soft)):
                     share = 1 - max(0, t - k, k - end) / soft
                     share = share * share * (3 - 2 * share)
                     x[k] += (place - x[k]) * share
-                    up[k] *= 1 - share
+                    up[k] += (height - up[k]) * share
             t = end + 1
-        result[name] = {"foot": np.c_[x, up], "hand": (points[:, WRISTS[s]] - points[:, SHOULDERS[s]]) / arm}
+        lies = np.zeros(count)
+        lies[still] = 1
+        lies = np.clip(smooth(lies[:, None], np.ones(count), soft)[:, 0], 0, 1)
+        sole = points[:, TOES[s]] - points[:, HEELS[s]]
+        toes = np.clip(sole[:, 0] / np.percentile(np.linalg.norm(sole, axis=1), 90), -1, 1)
+        result[name] = {"foot": np.c_[x, up], "hand": (points[:, WRISTS[s]] - points[:, SHOULDERS[s]]) / arm, "elbow": (points[:, ELBOWS[s]] - points[:, SHOULDERS[s]]) / arm}
+        if way == 0:
+            result[name].update(knee=(points[:, KNEES[s]] - points[:, HIPS[s]]) / leg, sole=np.c_[toes, lies])
+    if job.get("climb"):
+        # The height of the lower foot. Everything else is seen from there.
+        rise = np.minimum(result["left"]["foot"][:, 1], result["right"]["foot"][:, 1])
+        for part in (result["hip"], result["left"]["foot"], result["right"]["foot"]):
+            part[:, 1] -= rise
+        result["rise"] = rise
+    result.update(views)
     rows = lambda values: np.round(values, 3).tolist()
     result = {key: rows(value) if isinstance(value, np.ndarray) else {k: rows(v) for k, v in value.items()} if isinstance(value, dict) else value for key, value in result.items()}
     with open(job["out"], "w", encoding="utf-8") as file:
@@ -327,7 +436,7 @@ def main():
     seconds = job["from"] + time / fps
     picture(frames, path, points, sides, job["sheet"], seconds)
     far = {name: float(np.ptp(np.array(result[name]["hand"])[:, 0]) + np.ptp(np.array(result[name]["hand"])[:, 1])) for name in sides}
-    print(json.dumps({"seconds": round(count / fps, 2), "way": way, "missing": int((~there).sum()), "frames": count, "crossed": crossed, "busy": max(far, key=far.get), "steep": float(np.abs(result["lean"]).max()), "tall": round(leg / 0.47)}))
+    print(json.dumps({"seconds": round(count / fps, 2), "way": way, "missing": int((~there).sum()), "frames": count, "crossed": crossed, "hidden": round(hidden, 2), "busy": max(far, key=far.get), "steep": float(np.abs(result["lean"]).max()), "tall": round(leg / 0.47)}))
 
 
 main()

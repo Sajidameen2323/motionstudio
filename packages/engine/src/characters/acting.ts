@@ -8,7 +8,7 @@ import { BODY_PLACES, fingerOf, jointsOf, turnPoint, type BodyPlace, type Joints
 import { characters, type CharacterDesign, type Manner } from "./design";
 import { ruleOf, type Act, type Contact, type Doing, type Thing } from "./doing";
 import { bendArm, limbsOf } from "./limbs";
-import { carriedBy, motionBody, motionHands, playsOf, type Motion, type MotionPart } from "./motion";
+import { carriedBy, motionBody, motionHands, playsOf, risenBy, type Motion, type MotionPart } from "./motion";
 import { keysOf, moveBody, moveHands, travelled, type Move } from "./moves";
 import { blendPose, expressions, gestures, mixPoint, neutral, type ExpressionName, type GestureName, swingPoint, type Aim, type ArmFlow, type HandShape, type Point, type Pose } from "./pose";
 import { BODY_TURN, HEAD_TURN } from "./turn";
@@ -549,7 +549,7 @@ export const poseAt = (time: number, options: Performance = {}): Pose => {
   pose = walkAt(pose, time, walks, stance, step);
   if (moves.length + plays.length > 0) pose = { ...pose, x: pose.x + carried(time) };
   if (moves.length > 0) pose = moveBody(pose, time, moves, design, origin);
-  if (plays.length > 0) pose = motionBody(pose, time, plays, design);
+  if (plays.length > 0) pose = motionBody({ ...pose, y: pose.y - risenBy(plays, time, design) }, time, plays, design);
 
   // Alive while holding still: breath, a slow shift of weight, glances and blinks.
   const rng = createRandom(seed);

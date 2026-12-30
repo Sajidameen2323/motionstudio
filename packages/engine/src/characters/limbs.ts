@@ -1,7 +1,7 @@
 import { boneOf, handSize, jointsOf, turnPoint } from "./anchors";
 import type { CharacterDesign } from "./design";
 import { placeHand } from "./paint";
-import { type ArmFlow, type HandShape, mixPoint, type Point, type Pose } from "./pose";
+import { type ArmFlow, type Elbow, type Knee, type HandShape, mixPoint, type Point, type Pose } from "./pose";
 
 /** How arms and legs bend. The drawing and the sculpted body both follow this, so a hand is at the same place in either. */
 
@@ -31,6 +31,8 @@ export interface ArmBend {
 const stretched = (far: number) => (far <= 0.86 ? far : 0.86 + 0.13 * (1 - Math.exp(-(far - 0.86) / 0.13)));
 
 interface ArmAsked { shoulder: Point; hand: Point; side: number; reach: number; yaw: number; design: CharacterDesign; /** How much a `move` leads the arm: then the elbow folds one way only, whatever the hand does. */ moving?: number }
+/** An arm in motion: its elbow from the middle between shoulder and hand, or, `led` by a `motion`, from the shoulder. */
+export type Bend = Point & { led?: Elbow };
 /** Turned to one side, 0 to 1. */
 const asideOf = (yaw: number) => within((Math.abs(yaw) - 0.2) / 0.3);
 /** Which way the elbow of a still arm bends, from -1 to 1. */
@@ -60,7 +62,7 @@ const stillElbow = ({ shoulder, hand, side, reach, yaw, design }: ArmAsked): num
 };
 
 /** `exact` is 1 when the middle of the hand, and not the wrist, has to be exactly at `hand`. `yaw` is in radians. `bend` is for an arm in motion. */
-export const bendArm = ({ exact, bend, ...asked }: ArmAsked & { exact: number; bend?: Point }): ArmBend => {
+export const bendArm = ({ exact, bend, ...asked }: ArmAsked & { exact: number; bend?: Bend }): ArmBend => {
   const { shoulder, hand, side, reach, yaw, design } = asked;
   const palmSize = handSize(design);
   const [dx, dy] = [hand.x - shoulder.x, hand.y - shoulder.y];
@@ -69,7 +71,8 @@ export const bendArm = ({ exact, bend, ...asked }: ArmAsked & { exact: number; b
   const shorten = mix((reach * stretched(far / reach)) / far, Math.min(1, reach / far), Math.min(1, exact));
   const aside = asideOf(yaw);
   const flip = elbowOf(asked);
-  const elbow = (to: Point): Point => {
+  const elbow = (to: Point): Point => (bend?.led ? mixPoint(ownElbow(to), { x: shoulder.x + bend.led.x, y: shoulder.y + bend.led.y }, bend.led.share) : ownElbow(to));
+  const ownElbow = (to: Point): Point => {
     if (bend) return { x: (shoulder.x + to.x) / 2 + bend.x, y: (shoulder.y + to.y) / 2 + bend.y };
     const middle = joint(shoulder, to, reach / 2, flip);
     if (design.build === "natural") {
@@ -99,7 +102,7 @@ export const FOOT = 0.78;
 const [TOES, HEEL] = [60 * FOOT, 26 * FOOT];
 
 /** The leg is a soft curve from the hip over the knee to the ankle. */
-export const bendLeg = ({ hip, foot, side, heading, bodyFacing, sit = 0, yaw = 0, moving = 0, design }: {
+export const bendLeg = ({ hip, foot, side, heading, bodyFacing, sit = 0, yaw = 0, moving = 0, led, design }: { led?: Knee | undefined;
   hip: Point; foot: Point; side: number; heading: number; bodyFacing: number; sit?: number; yaw?: number; /** How much a `move` leads the leg. */ moving?: number; design: CharacterDesign;
 }) => {
   const bone = boneOf(design);
@@ -121,9 +124,10 @@ export const bendLeg = ({ hip, foot, side, heading, bodyFacing, sit = 0, yaw = 0
     : side * 0.8 * (1 - Math.abs(heading)) - heading * 0.9;
   // In a move every knee folds forwards with its full length.
   const bend = mix(usual, side * 0.85 * (1 - Math.abs(heading)) + heading, moving);
-  const knee = joint(hip, ankle, bone, bend);
+  const own = joint(hip, ankle, bone, bend);
+  const knee = led ? mixPoint(own, { x: hip.x + led.x, y: hip.y + led.y }, led.share) : own;
   // Off the ground a foot goes along with its shin, toes a little down.
-  const lifted = moving * within((-foot.y - 6) / 40);
+  const lifted = moving * within((-foot.y - 6) / 40) * (1 - (led ? led.stands * led.share : 0));
   if (lifted > 0) pitch = mix(pitch, (Math.atan2(knee.x - ankle.x, ankle.y - knee.y) * 180) / Math.PI + heading * 22, lifted);
   return {
     ankle,
@@ -132,7 +136,7 @@ export const bendLeg = ({ hip, foot, side, heading, bodyFacing, sit = 0, yaw = 0
     // Sitting, the thighs lie flat: short from the front, long from the side.
     knee: mixPoint(knee, { x: hip.x + side * 32 * Math.cos(yaw) + bone * Math.sin(yaw), y: hip.y + 10 + bone * 0.24 * Math.cos(yaw) }, sit),
     /** Where the toes point: 0 to the viewer, 1 to the right. */
-    forward: within(heading + bodyFacing * 1.3, -1),
+    forward: mix(within(heading + bodyFacing * 1.3, -1), led?.toes ?? 0, led?.share ?? 0),
   };
 };
 
@@ -206,14 +210,14 @@ export const limbsOf = (pose: Pose, design: CharacterDesign) => {
     return mixPoint(place, lap, pose.sit * (1 - raised) ** 2);
   };
   const underChin = (side: number): Point => { const { x, y } = joints.place("chin", side); const turned = Math.min(1, Math.abs(ahead) * 2); return { x: x + 14 * (side * (1 - turned) - Math.sign(yaw) * turned), y: y + 24 }; };
-  const arm = (side: -1 | 1, hand: Point, reach: number, target: Point, shape: HandShape, flow?: ArmFlow) => {
+  const arm = (side: -1 | 1, hand: Point, reach: number, target: Point, shape: HandShape, flow?: ArmFlow, led?: Elbow) => {
     const placed = mixPoint(turnHand(placeHand(hand, design, body), natural ? onHip(hand) : 0, shape === "point" && Math.abs(hand.x) > 260, natural && shape === "open" && atHeart(hand)), underChin(side), atChin(hand));
     const free = flow ? { x: hand.x + flow.shift.x, y: hand.y + flow.shift.y } : placed;
     return {
     side, shoulder: shoulder(side), hand: mixPoint(free, target, reach), exact: Math.max(reach, atChin(hand)),
     /** How far the turned body moves the gesture. */
     shift: { x: placed.x - hand.x, y: placed.y - hand.y },
-    ...(flow ? { bend: flow.bend, shapes: flow.shapes } : {}),
+    ...(flow ? { bend: led ? { ...flow.bend, led } : flow.bend, shapes: flow.shapes } : {}),
     /** The hand lies on the own hip or chest. */
     lies: reach < 0.5 && (onHip(hand) > 0.5 || atHeart(hand)),
     /** The far arm hangs behind the body. */
@@ -223,13 +227,13 @@ export const limbsOf = (pose: Pose, design: CharacterDesign) => {
   // Hips turn with the walk, which brings the legs together.
   const hips = body.hipX * Math.min(1 - (0.6 - 0.42 * pose.moving) * Math.abs(pose.heading), 0.35 + 0.65 * across);
   const walking = Math.abs(pose.heading);
-  const leg = (side: -1 | 1, foot: Point) => ({
+  const leg = (side: -1 | 1, foot: Point, led?: Knee) => ({ led,
     side, heading: pose.heading, bodyFacing: pose.facing * (1 - walking), sit: pose.sit, yaw, moving: pose.moving,
     foot: { x: pose.sit * (boneOf(design) * ahead + side * 22 * across) + foot.x * (walking + (1 - walking) * (0.3 + 0.7 * across)), y: foot.y }, hip: { x: hip.x + side * hips, y: hip.y - 8 },
   });
   return {
     joints,
-    arms: [arm(-1, pose.handL, pose.reachL, pose.targetL, pose.shapeL, pose.armL), arm(1, pose.handR, pose.reachR, pose.targetR, pose.shapeR, pose.armR)] as const,
-    legs: [leg(-1, pose.footL), leg(1, pose.footR)] as const,
+    arms: [arm(-1, pose.handL, pose.reachL, pose.targetL, pose.shapeL, pose.armL, pose.elbowL), arm(1, pose.handR, pose.reachR, pose.targetR, pose.shapeR, pose.armR, pose.elbowR)] as const,
+    legs: [leg(-1, pose.footL, pose.kneeL), leg(1, pose.footR, pose.kneeR)] as const,
   };
 };

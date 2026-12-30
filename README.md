@@ -105,6 +105,46 @@ pnpm ms pack thenali-raman update --note "a darker turban"
 pnpm ms pack thenali-raman use the-kings-cat
 ```
 
+## Copy a movement from a clip
+
+Film somebody doing something, and a character does the same: a kick, a dance step, a climb down some rocks. Give the agent the clip and say who should do it:
+
+> Here is a clip of me climbing down some rocks: `C:\Videos\climb.mp4`. Make Arun do the same.
+
+The agent reads the movement, checks it against the clip, and draws the scene around it. If several people are in the clip, it shows them with numbers and asks which one you mean.
+This needs [MediaPipe](#tools-it-can-use), which is free. The agent asks before it installs it.
+
+| A good clip | Difficult |
+|---|---|
+| One person, the whole body with the feet | Feet or hands outside the picture |
+| From the side or from the front | From behind, or somebody who turns round in the middle |
+| The phone still, good light | Dark or blurred pictures, others walking in front |
+| One action, at most 30 seconds | Lying down or upside down |
+
+- **It copies** feet, hips, trunk and arms. From the front it also copies knees, bends towards the camera, and which way body and head are turned.
+- **It does not copy** the face, the fingers or things in the hand. Say what you want there, such as "worried, with a stick in the right hand".
+- **A hidden arm is guessed.** You are told when that is so for much of the clip.
+- **Your clip stays on your computer.** It is not sent anywhere. Ask the person in it first.
+- **Compare the result with the clip,** and say at which second something is different.
+
+By hand, from a checkout:
+
+```
+pnpm ms motion --setup
+pnpm ms motion my-video climb.mp4 --name climb --from 1 --to 9 --climb
+```
+
+`--climb` is for rocks, stairs and walls, where every step has its own height. Leave it out on level ground. `--who 2` chooses a person. The command writes `motions/climb.json` into the project,
+and a sheet of the clip with the limbs drawn over it. Look at that first, then give the movement to a character:
+
+```tsx
+import climb from "./motions/climb.json";
+
+<Character design="arun" x={860} y={900} acting={[{ at: 0 }, { at: 0.5, motion: climb }]} />
+```
+
+[character-animation.md](skills/motion-studio/references/character-animation.md#an-action-from-a-clip-motion) explains parts of a clip, slow motion, and the ground under a climb.
+
 ## Where your videos are
 
 In a workspace apart from the skill, so that updates never touch them: `motion-studio` in your home folder, with `projects/`, `out/` for renders

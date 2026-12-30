@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { motionFindings, readMotion } from "../src/motion.ts";
 
-const good = { seconds: 1, way: -1 as const, missing: 0, frames: 60, crossed: 0, busy: "left" as const, steep: 30, tall: 300 };
+const good = { seconds: 1, way: -1 as const, missing: 0, frames: 60, crossed: 0, hidden: 0, busy: "left" as const, steep: 30, tall: 300 };
 let folder = "";
 beforeEach(() => { folder = mkdtempSync(path.join(tmpdir(), "ms-motion-")); });
 afterEach(() => { vi.unstubAllEnvs(); rmSync(folder, { recursive: true, force: true }); });
@@ -14,6 +14,7 @@ describe("reading a clip", () => {
     expect(motionFindings(good)).toEqual([]);
     expect(motionFindings({ ...good, missing: 20 }).join()).toContain("20 of 60");
     expect(motionFindings({ ...good, crossed: 3 }).join()).toContain("mixed up");
+    expect(motionFindings({ ...good, hidden: 0.4 }).join()).toContain("40%");
     expect(motionFindings({ ...good, steep: 90 }).join()).toContain("`spin`");
     expect(motionFindings({ ...good, tall: 60 }).join()).toContain("60 pixels");
   });
