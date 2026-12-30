@@ -199,6 +199,12 @@ links to the engine, so either side can change alone. Its scripts are plain Java
 `packages/cli/tests/skill.test.ts` compiles every code example in the skill, checks every part it names against the
 manifest, and runs its scripts. A renamed component therefore fails `pnpm check` until the skill is corrected.
 
+## Motion from a clip
+
+Optional, and never needed to render a finished project. `ms motion` (`packages/cli/src/motion.ts`) runs `packages/cli/motion/track.py` with the Python in `.cache/mediapipe`, or `MEDIAPIPE_PYTHON`. It follows one person,
+takes the movement of the camera out, puts left and right in order, and keeps standing feet at one place. `motions/<name>.json` holds feet, hips and trunk in leg lengths and hands in arm lengths, so it fits every
+design. `characters/motion.ts` lays it over the acting in `performanceAt`: feet and trunk after `moveBody`, hands after `moveHands`.
+
 ## Blender
 
 Optional, and never needed to render a finished project. It runs only if `tools.blender` in `project.json` is true, which `ms blender <project> --allow` writes after the user has agreed.

@@ -136,12 +136,16 @@ export const bendLeg = ({ hip, foot, side, heading, bodyFacing, sit = 0, yaw = 0
   };
 };
 
+/** Turned so far that one shoulder is in front of the other. In radians. */
+export const fromSide = (yaw: number) => Math.abs(yaw) > 1;
+
 /**
  * Whether the far arm of a turned body is on this side of it: with the hand in front of the own chest or belly, on the lap, or holding something in front of the thigh.
  * Stretched out it comes from behind the body, whole. Drawn behind it otherwise, only a hand without an arm would come out.
+ * Seen from the side the chest hides that arm, or both would seem to grow from the same shoulder. Only what is shown on purpose is in front there: a thing, or a hand on the chest.
  */
-export const farArmInFront = (hand: Point, { neck, hip, body }: ReturnType<typeof jointsOf>, sit: number, holds: boolean) =>
-  sit > 0.5 || (hand.y > neck.y - 10 && hand.y < hip.y + (holds ? 170 : 40) && Math.abs(hand.x - (neck.x + hip.x) / 2) < body.shoulderX * (holds ? 1.7 : 1.15));
+export const farArmInFront = (hand: Point, { neck, hip, body, yaw }: ReturnType<typeof jointsOf>, sit: number, holds: boolean, moving = 0) =>
+  sit > 0.5 || (!(fromSide(yaw) && moving > 0.5) && !((fromSide(yaw) || moving > 0.5) && !holds && hand.y > hip.y - 60) && hand.y > neck.y - 10 && hand.y < hip.y + (holds ? 170 : 40) && Math.abs(hand.x - (neck.x + hip.x) / 2) < body.shoulderX * (holds ? 1.7 : 1.15));
 
 /** Everything that hangs on the body of a posed character, left before right. */
 export const limbsOf = (pose: Pose, design: CharacterDesign) => {

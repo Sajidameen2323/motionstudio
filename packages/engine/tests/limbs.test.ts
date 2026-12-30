@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { characters, extendCharacter, performanceAt } from "../src/index";
-import { palmOf } from "../src/characters/anchors";
+import { jointsOf, palmOf } from "../src/characters/anchors";
 import { bodyOf } from "../src/characters/paint";
-import { bendArm, bendLeg, limbsOf } from "../src/characters/limbs";
+import { bendArm, bendLeg, farArmInFront, limbsOf } from "../src/characters/limbs";
+import { neutral } from "../src/characters/pose";
 
 describe("limbs", () => {
   it("puts the middle of the hand exactly on what it touches, on every body and from every side", () => {
@@ -62,5 +63,27 @@ describe("limbs", () => {
     const pose = performanceAt(2, { acting: [{ at: 0, facing: "side-right" }] });
     const [left, right] = limbsOf(pose, characters.juno).arms;
     expect([left.tucked, right.tucked]).toEqual([false, true]);
+  });
+});
+
+describe("the far arm of a turned body", () => {
+  const at = (facing: number, hand: { x: number; y: number }, holds = false, moving = 0) => farArmInFront(hand, jointsOf({ ...neutral, facing }, characters.arun), 0, holds, moving);
+  const { hip, neck } = jointsOf(neutral, characters.arun);
+  const low = { x: 0, y: hip.y };
+  const high = { x: 0, y: (neck.y + hip.y) / 2 };
+  it("is hidden by the chest from the side, or both arms would grow from one shoulder", () => {
+    for (const facing of [-0.85, -0.7, 0.7, 0.85]) {
+      expect(at(facing, low)).toBe(false);
+      expect(at(facing, high, true, 1)).toBe(false);
+      expect(at(facing, high)).toBe(true);
+      expect(at(facing, high, true)).toBe(true);
+    }
+  });
+  it("is in front in a three-quarter view, unless it swings empty in a move", () => {
+    for (const facing of [-0.42, 0.42]) {
+      expect(at(facing, low)).toBe(true);
+      expect(at(facing, low, true, 1)).toBe(true);
+      expect(at(facing, low, false, 1)).toBe(false);
+    }
   });
 });

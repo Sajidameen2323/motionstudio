@@ -108,6 +108,46 @@ export const acting: Beat[] = [{ at: 0, facing: "side-right" }, { at: 1, move: t
 - **Look at it frame by frame**, on `moves-1.png` or with `still --at` over 6 to 8 moments. Ask: does it read as a black shape? Is a foot below the weight? Does the way go through an arc?
 - Skirts, saris and coats follow the legs. Classic characters have very short legs: jumps, falls and arms look good on them, high kicks do not
 
+## An action from a clip: `motion`
+
+The user can film an action, and any character does it. `move` stays the way for nearly everything. Take a clip when the timing of a real body is the point: a serve, a dance step, a stumble, a special kick, or when a `move` still looks wrong after two tries.
+
+```
+node <skill>/scripts/motionstudio.mjs motion
+node <skill>/scripts/motionstudio.mjs motion <name> <clip.mp4> --name kick --from 1.2 --to 2.5
+```
+
+The first says whether clips can be read. That needs MediaPipe, which is free and takes about 450 MB: **ask the user before you run `motion --setup`**. The clip stays on this computer. The second writes `projects/<name>/motions/kick.json` and a sheet of the clip with the limbs drawn over it.
+
+**Look at that sheet before you use the motion.** Orange is the left hand and foot of the character, blue the right.
+
+| You see | Do |
+|---|---|
+| A question which person | It shows them with numbers. Add `--who 2` |
+| A colour that changes from one leg to the other | Take fewer seconds, up to that moment |
+| The thing would be in the wrong hand | `--swap` |
+| Turned the wrong way | `--facing left`, `right` or `front` |
+| Lines beside the body | A better clip |
+
+**Ask for a clip like this:** one person, the whole body with the feet, seen from the side, the phone still and level, good light, 60 pictures a second if the phone can. One action, with a second before and after. Whoever is in it should know what it is for.
+
+In the scene, import the file, `import kick from "./motions/kick.json"`, and give it to a beat:
+
+```tsx
+import type { Beat, Motion } from "@motionstudio/engine";
+export const acting = (kick: Motion): Beat[] => [
+  { at: 0, facing: "side-right" },
+  { at: 1, motion: kick, expression: "angry" },
+  // A part of it, in slow motion
+  { at: 4, motion: { of: kick, from: 0.3, to: 0.9, speed: 0.5 } },
+];
+```
+
+- `at` is the first picture of the clip. The body gets there in the quarter of a second before, and goes back to the acting after the last one
+- Turned the other way than the person, the character does it mirrored, and left and right change places. It ends where the person ended, so keep that much floor free
+- **Read from the clip:** feet, knees, hips, trunk, arms. **Not read:** face, fingers, the head's turn, and things in the hand. Give `expression`, `hands` and `holding` as always, and turn a racket or a sword yourself, by looking at the clip
+- Not from behind, not lying or upside down, and not when a person turns round in the middle. Use `move` for those
+
 ## Staging
 
 - Feet at `groundOf({ width, height })`. `scale` 1 is about 740 pixels for Juno. Tall designs are taller, so check the head room.

@@ -25,6 +25,7 @@ instead, and you choose.
 | [Blender](https://www.blender.org) | 3D models with their own shape, realistic glass and metal, exploded views | Version 4.2 or later. Free. Minutes to hours more for each video |
 | [ComfyUI](https://www.comfy.org) | Painted places, textures and figures, from a description | A graphics card with about 8 GB, and a model of many GB. Free. It has to be running |
 | [rembg](https://github.com/danielgatis/rembg) | Cuts people, products and drawn figures out of their background | About 700 MB, and a model that it downloads the first time. Free |
+| [MediaPipe](https://ai.google.dev/edge/mediapipe) | Reads how a person moves in a clip, so that a character can do the same | Python 3.10 or later, about 450 MB. Free. `pnpm ms motion --setup` installs it |
 | [Inkscape](https://inkscape.org) | Turns a logo or flat drawing into shapes that stay sharp, arrive in pieces, are drawn by a marker or stand in 3D | Version 1.3 or later. Free |
 | [ElevenLabs](https://elevenlabs.io) | Voices with accents, music and sound effects | An account and its key in `ELEVENLABS_API_KEY`. It spends your credits |
 
@@ -32,7 +33,7 @@ instead, and you choose.
   Its voices are different: once the key is set, they are used without asking.
 - **They run on your computer,** except ElevenLabs, which is an online service. If you point `COMFYUI_URL` at another computer, descriptions are sent there.
 - **Nothing is installed for you** unless you agree. Without ElevenLabs, voices are made on your computer, and music and effects are built in.
-- **See what is there:** `pnpm ms blender`, `pnpm ms art` and `pnpm ms sound`, from a checkout. If a program is not found, set `BLENDER`, `REMBG` or `INKSCAPE` to its program file.
+- **See what is there:** `pnpm ms blender`, `pnpm ms art`, `pnpm ms motion` and `pnpm ms sound`, from a checkout. If a program is not found, set `BLENDER`, `REMBG` or `INKSCAPE` to its program file, or `MEDIAPIPE_PYTHON` to the Python that has MediaPipe.
 
 ## Install
 

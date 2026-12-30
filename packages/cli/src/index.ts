@@ -12,6 +12,7 @@ import { createProject } from "./create.ts";
 import { inspectVideo, type RenderRecord } from "./inspect.ts";
 import { updateManifest } from "./manifest.ts";
 import { stillSheet } from "./media.ts";
+import { findMediapipe, motionFindings, readMotion, setupMotion } from "./motion.ts";
 import { callerFolder, deliver } from "./deliver.ts";
 import { GALLERY, ID, OUT, projectDir, ROOT, UserError, WORKSPACE } from "./paths.ts";
 import { approvePack, describePack, describePacks, findPack, newPack, packFindings, packLine, packReminder, packVoices, setPackVoice, updatePack, usePack, withSheet } from "./packs.ts";
@@ -61,6 +62,10 @@ const HELP = `MotionStudio
   ms art                             say whether ComfyUI (paints), rembg (cuts out) and Inkscape (makes shapes) are there
   ms art <project> --allow [tool]    the user agreed to comfyui, rembg or inkscape for this video, or to all. --deny if not
   ms art <project> [--check]         make what the project's art.json asks for, or only show what is missing
+  ms motion                          say whether clips of real people can be read. --setup gets what it needs, once
+  ms motion <project> <clip> --name kick
+                                     read how a person moves in a clip, for any character. --from 1.2 --to 2.5  the seconds of it
+                                     --who 2  which person, from the left  --facing left|right|front  --swap  exchange left and right
   ms blender                         say whether Blender is installed, and which version
   ms blender <project> --allow       the user agreed to Blender for this video. --deny if they did not
   ms blender <project> <script>      run blender/<script>.py of the project: models and rendered shots
@@ -106,6 +111,10 @@ const { positionals, values } = parseArgs({
     yes: { type: "boolean", default: false },
     library: { type: "boolean", default: false },
     draft: { type: "boolean", default: false },
+    who: { type: "string" },
+    facing: { type: "string" },
+    swap: { type: "boolean", default: false },
+    setup: { type: "boolean", default: false },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -503,6 +512,18 @@ const commands: Record<string, (target: string | undefined, detail: string | und
       file,
       existsSync(record) ? (JSON.parse(readFileSync(record, "utf8")) as RenderRecord) : undefined,
     );
+  },
+  motion: async (id, clip) => {
+    if (id === undefined) {
+      console.log(values.setup ? await setupMotion() : findMediapipe() ? "Clips can be read, with MediaPipe on this computer." : "Reading clips of real people needs MediaPipe. It is optional and free, takes about 450 MB, and runs on this computer. After a yes of the user: motion --setup");
+      return;
+    }
+    const directory = projectDir(id);
+    if (clip === undefined || values.name === undefined) throw new UserError("Give a clip and a name: motion <project> <clip.mp4> --name kick");
+    const { file, sheet, read } = readMotion(directory, { clip: path.resolve(callerFolder() ?? process.cwd(), clip), name: values.name, from: values.from === undefined ? 0 : parse("from", values.from), to: values.to === undefined ? undefined : parse("to", values.to), who: values.who === undefined ? undefined : parse("who", values.who), facing: values.facing, swap: values.swap });
+    console.log(`  Made ${show(file)}: ${read.seconds} seconds, ${read.way === 0 ? "seen from the front" : `turned to the ${read.way < 0 ? "left" : "right"}`}. The busier hand is the ${read.busy} one`);
+    for (const finding of motionFindings(read)) console.log(`  WARNING ${finding}`);
+    console.log(`Look at: ${show(sheet)}  (orange is left, blue is right)`);
   },
   blender: async (id, script) => {
     if (id === undefined) {

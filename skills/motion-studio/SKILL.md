@@ -20,7 +20,7 @@ Run these from any folder. `<skill>` is the folder of this file.
 | `node <skill>/scripts/inspect-engine.mjs` | Everything the installed engine has, one line each |
 | `node <skill>/scripts/inspect-engine.mjs show Camera bea` | Props, valid names and an example. Also explains one character, style or prop |
 | `node <skill>/scripts/inspect-engine.mjs find rain` | Search. "Nothing" means the engine does not have it |
-| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `options`, `create`, `validate`, `voice`, `still`, `preview`, `estimate`, `render`, `check`, `audition`, `voices`, `art`, `blender`, `cast`, `pack`, `sound`. `--help` lists all |
+| `node <skill>/scripts/motionstudio.mjs <command>` | `setup`, `options`, `create`, `validate`, `voice`, `still`, `preview`, `estimate`, `render`, `check`, `audition`, `voices`, `art`, `blender`, `motion`, `cast`, `pack`, `sound`. `--help` lists all |
 
 **The first time**, run `setup`. It installs the engine's packages and checks for FFmpeg. It needs Node 24, and
 downloads several hundred MB, so tell the user before.
@@ -158,6 +158,7 @@ Read the reference for what the scene needs:
 | Any scene, the first time | [engine-architecture.md](references/engine-architecture.md): files, nesting, time, rules |
 | A need, and you do not know which part fits | [component-catalog.md](references/component-catalog.md) |
 | Characters, and above all characters that use or touch anything | [character-animation.md](references/character-animation.md) |
+| An action that a real person shows in a clip | [character-animation.md](references/character-animation.md), "An action from a clip" |
 | Anime art, or characters and places of a game | [anime-art.md](references/anime-art.md) |
 | Serious 3D: human figures, crowds, film light, your own shapes and shaders | [figures-and-film.md](references/figures-and-film.md) |
 | A 3D shape the engine does not have, a model file, a thing that comes apart, glass, liquid, real reflections, or a shot that has to look photographed | [blender.md](references/blender.md) |

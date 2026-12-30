@@ -8,6 +8,7 @@ import { BODY_PLACES, fingerOf, jointsOf, turnPoint, type BodyPlace, type Joints
 import { characters, type CharacterDesign, type Manner } from "./design";
 import { ruleOf, type Act, type Contact, type Doing, type Thing } from "./doing";
 import { bendArm, limbsOf } from "./limbs";
+import { carriedBy, motionBody, motionHands, playsOf, type Motion, type MotionPart } from "./motion";
 import { keysOf, moveBody, moveHands, travelled, type Move } from "./moves";
 import { blendPose, expressions, gestures, mixPoint, neutral, type ExpressionName, type GestureName, swingPoint, type Aim, type ArmFlow, type HandShape, type Point, type Pose } from "./pose";
 import { BODY_TURN, HEAD_TURN } from "./turn";
@@ -133,6 +134,11 @@ export interface Beat {
    * swing-out are worked out. Goes back to the acting by itself, unless its last extreme has `stay`; null ends that.
    */
   move?: Move | readonly Move[] | null;
+  /**
+   * Moves as a real person did in a clip, read with `ms motion`. The first picture is reached at `at`. Turned the other way than that person, the character does it mirrored.
+   * It ends where the person ended, and goes back to the acting by itself.
+   */
+  motion?: Motion | MotionPart;
   /** Walk to this horizontal position, in pixels of the stage. */
   walkTo?: number;
   /** Walking speed in pixels per second. Default suits the character's legs. */
@@ -376,7 +382,8 @@ export const poseAt = (time: number, options: Performance = {}): Pose => {
   const turnedAt = (t: number) => { const now = acting.findLast((beat) => beat.at <= t + 0.001 && beat.facing !== undefined)?.facing ?? 0; const by = typeof now === "string" ? FACINGS[now] : now; return Math.sign(by) || 1; };
   const facingAt = (t: number) => { const now = acting.findLast((beat) => beat.at <= t && (beat.facing !== undefined || beat.look !== undefined)); const face = acting.findLast((beat) => beat.at <= t && beat.facing !== undefined)?.facing; const eyes = now?.look; return typeof face === "string" ? FACINGS[face] : face ?? (eyes === undefined ? 0 : (typeof eyes === "string" ? LOOKS[eyes] : eyes).x * LOOK.body); };
   const moves = keysOf(acting, facingAt);
-  const carried = (t: number) => (moves.length === 0 ? 0 : travelled(moves, t, design, turnedAt));
+  const plays = playsOf(acting, facingAt);
+  const carried = (t: number) => (moves.length === 0 ? 0 : travelled(moves, t, design, turnedAt)) + (plays.length === 0 ? 0 : carriedBy(plays, t, design));
   const walks = walksOf(acting, step, origin, carried);
   /** Hands are placed last, when it is known where the body ends up. */
   const holds: ((joints: Joints, pose: Pose, hand: Held, side: Side) => Held)[] = [];
@@ -540,7 +547,9 @@ export const poseAt = (time: number, options: Performance = {}): Pose => {
     pose = { ...pose, [key]: pose[key] + value };
   }
   pose = walkAt(pose, time, walks, stance, step);
-  if (moves.length > 0) pose = moveBody({ ...pose, x: pose.x + carried(time) }, time, moves, design, origin);
+  if (moves.length + plays.length > 0) pose = { ...pose, x: pose.x + carried(time) };
+  if (moves.length > 0) pose = moveBody(pose, time, moves, design, origin);
+  if (plays.length > 0) pose = motionBody(pose, time, plays, design);
 
   // Alive while holding still: breath, a slow shift of weight, glances and blinks.
   const rng = createRandom(seed);
@@ -578,5 +587,6 @@ export const poseAt = (time: number, options: Performance = {}): Pose => {
     reachR: r.reach, targetR: r.at, tiltR: r.tilt, aimR: r.aim, busyR: r.busy,
   };
   if (moves.length > 0) pose = moveHands(pose, time, moves, design, origin);
+  if (plays.length > 0) pose = motionHands(pose, time, plays, design);
   return { ...pose, lidL: Math.max(0, pose.lidL * blink), lidR: Math.max(0, pose.lidR * blink), mouthOpen: Math.max(0, pose.mouthOpen), cheek: Math.min(1, Math.max(0, pose.cheek)) };
 };

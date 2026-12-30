@@ -103,6 +103,7 @@ export { spaces } from "./audio/mix";
 export type { SpaceName } from "./audio/mix";
 export { actions, performanceAt } from "./characters/acting";
 export { hitAt } from "./characters/moves";
+export type { Motion, MotionPart } from "./characters/motion";
 export type { Move as BodyMove, Spot as BodySpot } from "./characters/moves";
 export type { ActionName, Beat, FacingName, LookName, Performance, Reach } from "./characters/acting";
 export { seatHeight } from "./characters/anchors";

@@ -4,7 +4,7 @@ import { useVideoFrame } from "../audio/heard";
 import type { Beat } from "./acting";
 import type { CharacterDesign } from "./design";
 import { isClosing } from "./hands";
-import { bendArm, bendLeg, farArmInFront, limbsOf } from "./limbs";
+import { bendArm, bendLeg, farArmInFront, fromSide, limbsOf } from "./limbs";
 import type { Point, Pose } from "./pose";
 import { boneOf, palmOf, turnPoint } from "./anchors";
 
@@ -38,7 +38,7 @@ export const STANDING = "motionstudio-standing/";
 const EVERY = 5;
 
 /** A new picture of the body: what has to be looked at once it stands. */
-const POSED = ["gesture", "reach", "hands", "doing", "facing", "sit", "pose", "move"] as const satisfies readonly (keyof Beat)[];
+const POSED = ["gesture", "reach", "hands", "doing", "facing", "sit", "pose", "move", "motion"] as const satisfies readonly (keyof Beat)[];
 export const posedSince = (acting: readonly Beat[], time: number): number =>
   acting.reduce((last, beat) => (beat.at <= time && POSED.some((key) => beat[key] !== undefined) ? Math.max(last, beat.at) : last), 0);
 
@@ -49,7 +49,7 @@ export const standingOf = (pose: Pose, design: CharacterDesign, { x, y, scale }:
   const at = (inner: Point): Point => { const p = pose.spin === 0 ? inner : over(inner); return { x: Math.round(x + (p.x + pose.x) * scale), y: Math.round(y + (p.y + pose.y) * scale) }; };
   /** Of the far forearm, behind the body, almost nothing is seen, but the hand is. */
   const cutOff = (elbow: Point, wrist: Point, side: number, holding: boolean) => {
-    if (design.build !== "natural" || Math.abs(yaw) <= 0.4 || Math.abs(pose.facing) > 1 || Math.sign(yaw) !== side || farArmInFront(wrist, joints, pose.sit, holding) || wrist.y < neck.y || wrist.y > hip.y + 20) return false;
+    if (design.build !== "natural" || Math.abs(yaw) <= 0.4 || Math.abs(pose.facing) > 1 || Math.sign(yaw) !== side || fromSide(yaw) || pose.moving > 0.5 || farArmInFront(wrist, joints, pose.sit, holding) || wrist.y < neck.y || wrist.y > hip.y + 20) return false;
     const middle = (neck.x + hip.x) / 2;
     const edge = body.shoulderX * (0.55 + 0.45 * Math.cos(yaw));
     const out = [0.1, 0.3, 0.5, 0.7, 0.9].filter((t) => Math.abs(elbow.x + (wrist.x - elbow.x) * t - middle) > edge).length;

@@ -2482,6 +2482,12 @@
           "description": "Any action of the whole body, from its extremes: a kick is where the foot hits, a throw where the hand lets go. Wind-up, arcs, balance, knees, landing and\nswing-out are worked out. Goes back to the acting by itself, unless its last extreme has `stay`; null ends that."
         },
         {
+          "name": "motion",
+          "type": "Motion | MotionPart | undefined",
+          "required": false,
+          "description": "Moves as a real person did in a clip, read with `ms motion`. The first picture is reached at `at`. Turned the other way than that person, the character does it mirrored.\nIt ends where the person ended, and goes back to the acting by itself."
+        },
+        {
           "name": "walkTo",
           "type": "number | undefined",
           "required": false,
@@ -3287,6 +3293,82 @@
       "system": "characters",
       "description": "",
       "signature": "\"left\" | \"right\" | \"ahead\" | \"up\" | \"down\" | \"up-left\" | \"up-right\" | \"down-left\" | \"down-right\""
+    },
+    {
+      "name": "Motion",
+      "kind": "type",
+      "system": "characters",
+      "description": "How a real person moved, read from a clip with `ms motion`. In leg and arm lengths, so that it fits every character. Import it from the project's `motions` folder.",
+      "fields": [
+        {
+          "name": "fps",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "way",
+          "type": "number",
+          "required": true,
+          "description": "Which way the person was turned: -1 left, 1 right, 0 to the camera."
+        },
+        {
+          "name": "lean",
+          "type": "readonly number[]",
+          "required": true,
+          "description": "Degrees, clockwise."
+        },
+        {
+          "name": "hip",
+          "type": "Rows",
+          "required": true,
+          "description": "Middle of the hips: how far from the start, and how high above the ground."
+        },
+        {
+          "name": "left",
+          "type": "{ foot: Rows; hand: Rows; }",
+          "required": true,
+          "description": "`foot` is where it is on the way and how high. `hand` is seen from its shoulder."
+        },
+        {
+          "name": "right",
+          "type": "{ foot: Rows; hand: Rows; }",
+          "required": true,
+          "description": ""
+        }
+      ]
+    },
+    {
+      "name": "MotionPart",
+      "kind": "type",
+      "system": "characters",
+      "description": "A part of a motion, or another speed.",
+      "fields": [
+        {
+          "name": "of",
+          "type": "Motion",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "from",
+          "type": "number | undefined",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "to",
+          "type": "number | undefined",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "speed",
+          "type": "number | undefined",
+          "required": false,
+          "description": ""
+        }
+      ]
     },
     {
       "name": "Performance",
