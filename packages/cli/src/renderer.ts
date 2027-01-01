@@ -7,6 +7,7 @@ import {
   ensureBrowser,
   getCompositions,
   openBrowser,
+  renderFrames,
   renderMedia,
   renderStill,
 } from "@remotion/renderer";
@@ -17,7 +18,7 @@ import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
 import { measureBalance, Recording, settleMusic, type Closest } from "./balance.ts";
 import { measureEnds, type Effect } from "./ends.ts";
 import type { Finding } from "./analyse.ts";
-import { decodeAudio, joinPieces, levelSound, probe } from "./media.ts";
+import { cutSound, cutVideo, decodeAudio, joinPieces, levelSound, probe } from "./media.ts";
 import { mixFor } from "./mixing.ts";
 import { CACHE, ENGINE, engineVersion, prepareWorkspace, ROOT, UserError, WORKSPACE } from "./paths.ts";
 import { packFolderOf } from "./packs.ts";
@@ -52,6 +53,11 @@ export const heldFindings = (held: number): Finding[] => (held <= HELD ? [] : [{
 const HEARD = "motionstudio-heard/";
 /** The same for characters/staging.tsx. */
 const STANDING = "motionstudio-standing/";
+
+/** The same for the sheet of a pack, packages/cli/pack/sheet.tsx. */
+const MARK = "motionstudio-mark/";
+/** What moves is seen in several of these frames, so a change cannot hide between two of them. */
+const MARK_EVERY = 5;
 
 const GB_PER_TAB = 0.6;
 /**
@@ -196,6 +202,8 @@ const open = async (directory: string) => {
       return await start();
     };
     let puppeteerInstance = await start();
+    /** Frames that this browser has rendered for `clips`. */
+    let rendered = 0;
     const compositions = await getCompositions(serveUrl, { puppeteerInstance, inputProps: {} });
     const find = (id: string) => {
       const found = compositions.find((composition) => composition.id === id);
@@ -257,6 +265,78 @@ const open = async (directory: string) => {
         });
         shaders.check();
         return output;
+      },
+      /**
+       * Goes through the sheet of a pack without taking a picture, and returns a fingerprint of each scene: what is seen in every fifth frame, and the sounds that play then.
+       * Takes a small part of the time of a render.
+       */
+      marks: async (id: string): Promise<Map<string, string>> => {
+        const plan = find(id).props.plan as VideoPlan;
+        const fonts = createHash("sha256");
+        for (const file of filesIn(outDir)) if (/\.(woff2?|ttf|otf)$/.test(file)) fonts.update(readFileSync(file));
+        const shared = `${plan.width} by ${plan.height}, ${plan.fps} a second, fonts ${fonts.digest("hex")}`;
+        const found = new Map(plan.scenes.map(({ id: scene, durationInFrames }) => [scene, new Set([`${durationInFrames} frames, ${shared}`])]));
+        const seen = new Set<string>();
+        let painted = "";
+        await renderFrames({
+          logLevel: "error", serveUrl, composition: find(id), puppeteerInstance, concurrency: defaultConcurrency(), timeoutInMilliseconds: PATIENCE, muted: true,
+          inputProps: { marks: true }, imageFormat: "none", outputDir: null, everyNthFrame: MARK_EVERY, onStart: () => undefined, onFrameUpdate: () => undefined,
+          onArtifact: ({ filename, content }) => {
+            if (filename.startsWith(MARK)) {
+              const { scene, frame, mark } = JSON.parse(content.toString()) as { scene: string; frame: number; mark: string };
+              // 3D and film show nothing on the page that could be compared, so those change with every change of the code.
+              if (mark.startsWith("painted")) painted ||= fingerprint(outDir, id);
+              found.get(scene)?.add(`${frame} ${mark}${mark.startsWith("painted") ? painted : ""}`);
+              seen.add(`${scene} ${frame}`);
+            } else if (filename.startsWith(HEARD)) {
+              const { src, frame, second, volume, rate } = JSON.parse(content.toString()) as HeardSound;
+              const scene = plan.scenes.findLast(({ from }) => from <= frame);
+              if (scene) found.get(scene.id)?.add(`${frame - scene.from} hears ${new URL(src, "http://localhost/").pathname} ${second.toFixed(2)} ${volume.toFixed(3)} ${rate}`);
+            }
+          },
+        });
+        return new Map(plan.scenes.map(({ id: scene, from, durationInFrames }) => {
+          // A frame that went unseen could hide a change.
+          for (let frame = Math.ceil(from / MARK_EVERY) * MARK_EVERY; frame < from + durationInFrames; frame += MARK_EVERY) {
+            if (!seen.has(`${scene} ${frame - from}`)) throw new Error(`Frame ${frame - from} of the scene "${scene}" could not be compared.`);
+          }
+          return [scene, createHash("sha256").update([...(found.get(scene) ?? [])].sort().join("\n")).digest("hex").slice(0, 16)];
+        }));
+      },
+      /** Renders a range and cuts it into one file for each part, and beside it a `.pcm` with its sound, if it has any. The parts follow each other without a gap. */
+      clips: async (id: string, parts: readonly (Range & { output: string })[], setting: { scale: number; crf: number }): Promise<void> => {
+        const [first, last] = [parts[0], parts.at(-1)];
+        if (!first || !last) return;
+        const composition = find(id);
+        const temporary = mkdtempSync(path.join(cache, "clips-"));
+        const shaders = watchShaders();
+        try {
+          if (rendered > composition.fps * PIECE_SECONDS) {
+            puppeteerInstance = await restart();
+            rendered = 0;
+          }
+          rendered += last.to - first.from;
+          const whole = path.join(temporary, "whole.mp4");
+          const cuts = parts.slice(1).map(({ from }) => from - first.from);
+          await renderMedia({
+            logLevel: "error", onBrowserLog: shaders.onBrowserLog, serveUrl, composition, puppeteerInstance, concurrency: defaultConcurrency(), overwrite: true, timeoutInMilliseconds: PATIENCE,
+            ...pictureOf(setting), audioCodec: "aac", audioBitrate: "256k", frameRange: [first.from, last.to - 1], outputLocation: whole,
+            // A file can only be cut where a picture stands on its own.
+            ffmpegOverride: ({ args }) => (cuts.length > 0 && args.includes("libx264") ? [...args.slice(0, -1), "-force_key_frames", cuts.map((cut) => ((cut - 0.25) / composition.fps).toFixed(5)).join(","), ...args.slice(-1)] : args),
+          });
+          shaders.check();
+          const sounds = await cutSound(whole, parts.map(({ from, to }) => ({ from: from - first.from, to: to - first.from })), composition.fps);
+          const files = await cutVideo(whole, cuts, temporary);
+          for (const [i, { output }] of parts.entries()) {
+            mkdirSync(path.dirname(output), { recursive: true });
+            renameSync(files[i] ?? whole, output);
+            const sound = sounds?.[i];
+            // Most parts are silent, and silence takes as much room as sound.
+            if (sound?.some((byte) => byte !== 0)) writeFileSync(output.replace(/\.mp4$/, ".pcm"), sound);
+          }
+        } finally {
+          rmSync(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+        }
       },
       /** Renders short samples with several settings, to say how long the whole range would take on this computer, as it is now. */
       estimate: async (id: string, { range, settings, concurrency: chosenTabs }: EstimateRequest): Promise<Estimate[]> => {
@@ -379,13 +459,13 @@ const open = async (directory: string) => {
             const files: string[] = [];
             const pieceFile = (i: number) => `${String(i).padStart(4, "0")}.mp4`;
             const waiting = pieces.reduce((sum, part, i) => sum + (existsSync(path.join(folder, pieceFile(i))) ? 0 : part.to - part.from), 0);
-            let rendered = 0;
+            let pieceFramesDone = 0;
             for (const [i, part] of pieces.entries()) {
               files.push(await once(pieceFile(i), `piece ${i + 1} of ${pieces.length}`, async (outputLocation) => {
                 if (i > 0) puppeteerInstance = await restart();
                 await renderMedia({ ...shared, ...picture, puppeteerInstance, muted: true, frameRange: [part.from, part.to - 1], outputLocation });
-                rendered += part.to - part.from;
-              }, () => timeLeft(rendered / waiting, (performance.now() - started) / 1000)));
+                pieceFramesDone += part.to - part.from;
+              }, () => timeLeft(pieceFramesDone / waiting, (performance.now() - started) / 1000)));
             }
             // Sound is made in one go: joining it in pieces would click.
             const sound = await once("sound.wav", "sound", async (outputLocation) => {

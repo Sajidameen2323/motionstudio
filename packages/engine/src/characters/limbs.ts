@@ -1,3 +1,4 @@
+import { finite, MotionStudioError } from "../core/errors";
 import { boneOf, handSize, jointsOf, turnPoint } from "./anchors";
 import type { CharacterDesign } from "./design";
 import { placeHand } from "./paint";
@@ -38,14 +39,19 @@ const asideOf = (yaw: number) => within((Math.abs(yaw) - 0.2) / 0.3);
 /** Which way the elbow of a still arm bends, from -1 to 1. */
 const elbowOf = (asked: ArmAsked): number => {
   const { moving = 0, yaw } = asked;
-  // A forearm folds forwards. That is one sense of turning, whether the arm hangs, strikes or is above the head.
-  return mix(stillElbow(asked), -Math.sign(yaw), moving * asideOf(yaw));
+  // A forearm folds forwards. That is one sense of turning, whether the arm hangs, strikes or is above the head. Only what is lifted over the head is lifted beside the face.
+  return mix(stillElbow(asked), -Math.sign(yaw), moving * asideOf(yaw) * (1 - liftedOut(asked)));
 };
-const stillElbow = ({ shoulder, hand, side, reach, yaw, design }: ArmAsked): number => {
+/** 1 for the near hand lifted in a three-quarter view. That elbow points out to its own side and a little to the viewer: forwards it would fold across the face. From the side, forwards is right. */
+const liftedOut = ({ shoulder, hand, side, yaw }: Pick<ArmAsked, "shoulder" | "hand" | "side" | "yaw">): number =>
+  Math.sign(yaw) === side ? 0 : within((shoulder.y - hand.y - 10) / 60) * within((1.2 - Math.abs(yaw)) / 0.35) * asideOf(yaw);
+const NATURAL = { build: "natural" } as const;
+const stillElbow = ({ shoulder, hand, side, reach, yaw, design }: Omit<ArmAsked, "design"> & { design: Pick<CharacterDesign, "build"> }): number => {
   const [dx, dy] = [hand.x - shoulder.x, hand.y - shoulder.y];
   // Elbows point outwards. Passing shoulder height the arm goes through straight, so it never snaps.
   // A hand raised in front of the body keeps its elbow down, lower, so the forearm does not cross the face.
-  const inside = within((side * (shoulder.x - hand.x) - 10) / 40);
+  // Above the head it points out with its full length, for the same reason.
+  const inside = within((side * (shoulder.x - hand.x) - 10) / 40) * within((150 + dy) / 50);
   const raised = within((dy + 10) / 50, -1);
   // A natural arm folded to the chin hangs its elbow down, and does not shrink into the shoulder.
   const folded = design.build === "natural" ? within((Math.abs(dx) - 4) / 16) * within((0.5 - Math.hypot(dx, dy) / reach) / 0.12) * within((34 - dy) / 20) : 0;
@@ -53,7 +59,10 @@ const stillElbow = ({ shoulder, hand, side, reach, yaw, design }: ArmAsked): num
   // Turned to one side, both elbows point backwards and down.
   const aside = asideOf(yaw);
   // A raised hand behind the shoulder would turn that elbow up, so there it bends the other way.
-  const behind = within((-Math.sign(yaw) * dx - 10) / 50) * within((90 - dy) / 60);
+  const outwards = liftedOut({ shoulder, hand, side, yaw });
+  // The far elbow points out too, which is forwards. Only a low hand turns it round: above the head it would come back over the face.
+  const back = Math.sign(yaw) !== side ? 1 : 1 - within((-dy - Math.abs(dx) * 0.6 - 10) / 50);
+  const behind = within((outwards * (60 + 0.3 * Math.max(0, -dy)) - Math.sign(yaw) * dx - 10) / 50) * within((90 - dy) / 60) * back;
   // The far hand laid on the own chest or belly has its elbow in front, where it is seen. Backwards it would lie across the body.
   const onBody = design.build === "natural" && Math.sign(yaw) === side ? within((50 - Math.sign(yaw) * dx) / 40) * within((0.92 - Math.hypot(dx, dy) / reach) / 0.08) * within((dy - 10) / 30) : 0;
   // A natural arm that hangs is almost straight.
@@ -94,6 +103,80 @@ export const bendArm = ({ exact, bend, ...asked }: ArmAsked & { exact: number; b
     end = mixPoint(shoulder, wrist, Math.min(1, reach / far));
   }
   return { control: elbow(end), end, aside, near: Math.sign(yaw) !== side };
+};
+
+/** What the rules for arms are written in: a whole arm of this length. */
+const ARM = 200;
+const turnOf = (way: number) => within(way, -1) * 1.335;
+/** From `from` towards `to`, but no further than `long`. */
+const within2 = (from: Point, to: Point, long: number): Point => mixPoint(from, to, Math.min(1, long / Math.max(1, Math.hypot(to.x - from.x, to.y - from.y))));
+/** Where two bones of any length meet. `flip` as in `joint`. */
+const meeting = (a: Point, b: Point, one: number, two: number, flip: number): Point => {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const far = Math.max(1, Math.hypot(dx, dy));
+  const along = Math.min(one, Math.max(-one, (one * one - two * two + far * far) / (2 * far)));
+  const out = Math.sqrt(Math.max(0, one * one - along * along)) * flip;
+  return { x: a.x + (dx * along + dy * out) / far, y: a.y + (dy * along - dx * out) / far };
+};
+
+/** A limb of a figure with a drawing of its own. Points are in the units of that drawing, with y down. */
+export interface LimbAsked {
+  /** The shoulder or the hip, and the place the hand or the foot should go to. */
+  from: Point; to: Point;
+  /** Length of the upper arm or the thigh, and of the forearm or the shin. */
+  upper: number; lower: number;
+  /** -1 is the limb on the left of the body seen from the front, 1 the one on the right. */
+  side: -1 | 1;
+  /** How far the body is turned in the drawing: 0 to us, 0.5 three-quarters to the right, 1 from the side, negative to the left. */
+  way?: number;
+}
+/** `joint` is the elbow or the knee, `end` the wrist or the ankle: as far as the limb reaches. */
+export interface LimbBent { joint: Point; end: Point }
+
+/**
+ * The elbow of a figure with a drawing of its own, where a person has it: out beside a raised head, never across the face, backwards and down from a hand at work.
+ * It moves smoothly with the hand. Use it for every arm you draw yourself, and never choose the side of an elbow by hand.
+ * @capability characters
+ * @example const { joint, end } = bendOwnArm({ from: shoulder, to: hand, upper: 190, lower: 170, side: -1, way: 0.5 })
+ */
+export const bendOwnArm = ({ from, to, upper, lower, side, way = 0 }: LimbAsked): LimbBent => {
+  const long = finite(upper, "bendOwnArm upper") + finite(lower, "bendOwnArm lower");
+  if (upper <= 0 || lower <= 0) throw new MotionStudioError("bendOwnArm needs bones longer than 0.");
+  const end = within2(from, to, long * 0.995);
+  const unit = ARM / long;
+  const [dx, dy] = [(end.x - from.x) * unit, (end.y - from.y) * unit];
+  const flip = stillElbow({ shoulder: { x: 0, y: 0 }, hand: { x: dx, y: dy }, side, reach: ARM, yaw: turnOf(finite(way, "bendOwnArm way")), design: NATURAL });
+  const bent = meeting(from, end, upper, lower, flip);
+  const middle = meeting(from, end, upper, lower, 0);
+  const full = meeting(from, end, upper, lower, 1);
+  const hangs = Math.sqrt(Math.max(0, 1 - flip * flip)) * within((0.75 - Math.hypot(dx, dy) / ARM) / 0.25);
+  return { joint: { x: bent.x, y: bent.y + hangs * 0.92 * Math.hypot(full.x - middle.x, full.y - middle.y) }, end };
+};
+
+/**
+ * The knee of a figure with a drawing of its own: always forwards, the way the body is turned, and a little outwards seen from the front.
+ * @capability characters
+ * @example const { joint, end } = bendOwnLeg({ from: hip, to: ankle, upper: 186, lower: 190, side: 1, way: 1 })
+ */
+export const bendOwnLeg = ({ from, to, upper, lower, side, way = 0 }: LimbAsked): LimbBent => {
+  if (finite(upper, "bendOwnLeg upper") <= 0 || finite(lower, "bendOwnLeg lower") <= 0) throw new MotionStudioError("bendOwnLeg needs bones longer than 0.");
+  const end = within2(from, to, (upper + lower) * 0.995);
+  const turned = within(finite(way, "bendOwnLeg way") / 0.5, -1);
+  return { joint: meeting(from, end, upper, lower, side * 0.22 * (1 - Math.abs(turned)) + turned), end };
+};
+
+/**
+ * What lies on top where an arm meets something worn round the neck: a scarf, a neckerchief, a collar, a shawl, a beard. The cloth lies on the shoulder, so it covers
+ * an arm that hangs. An arm that is raised comes forwards, away from the body, and lies over the cloth. The answer is the share of the upper arm from which on
+ * the arm is in front: 1 is the elbow, 0 the shoulder. Draw the arm, then the cloth, then the arm once more from there. It changes smoothly, so nothing jumps.
+ * For the arm on the near side, or both from the front. The far arm of a turned body stays behind it, and from behind the cloth is over both.
+ * @capability characters
+ * @example const from = armOverCloth({ shoulder, elbow })
+ */
+export const armOverCloth = ({ shoulder, elbow }: { shoulder: Point; elbow: Point }): number => {
+  const [dx, dy] = [finite(elbow.x, "armOverCloth elbow.x") - finite(shoulder.x, "armOverCloth shoulder.x"), finite(elbow.y, "armOverCloth elbow.y") - finite(shoulder.y, "armOverCloth shoulder.y")];
+  const raised = Math.hypot(dx, dy) < 1e-6 ? 0 : (Math.atan2(Math.abs(dx), dy) * 180) / Math.PI;
+  return 1 - within((raised - 25) / 35);
 };
 
 /** Size of a foot in the natural build. */
@@ -151,6 +234,41 @@ export const fromSide = (yaw: number) => Math.abs(yaw) > 1;
 export const farArmInFront = (hand: Point, { neck, hip, body, yaw }: ReturnType<typeof jointsOf>, sit: number, holds: boolean, moving = 0) =>
   sit > 0.5 || (!(fromSide(yaw) && moving > 0.5) && !((fromSide(yaw) || moving > 0.5) && !holds && hand.y > hip.y - 60) && hand.y > neck.y - 10 && hand.y < hip.y + (holds ? 170 : 40) && Math.abs(hand.x - (neck.x + hip.x) / 2) < body.shoulderX * (holds ? 1.7 : 1.15));
 
+const across = ({ x, y }: Point): Point => ({ x: -x, y });
+const turnedBack = ({ facing }: Pose) => Math.sign(facing) * (2 - Math.abs(facing));
+/**
+ * From behind, left and right change places. Two hands that were sent to a place on the left and one on the right of the frame would cross behind the back, which no
+ * arm can do. Then each takes the place on its own side, together with what it holds.
+ */
+export const uncrossed = (pose: Pose): boolean => Math.abs(pose.facing) > 1 && pose.reachL > 0 && pose.reachR > 0 && pose.targetR.x - pose.targetL.x > 20;
+/**
+ * Somebody seen from behind. From there a body has the same outline as from the front, mirrored: so the pose is mirrored, and goes through the same joints.
+ * `armL` and `armR` are worked out from this pose, and belong to the arm that is drawn on that side.
+ */
+export const behind = (pose: Pose): Pose => (Math.abs(pose.facing) <= 1 ? pose : uncrossed(pose) ? { ...pose, facing: turnedBack(pose) } : {
+  ...pose, facing: turnedBack(pose),
+  handL: across(pose.handR), handR: across(pose.handL), shapeL: pose.shapeR, shapeR: pose.shapeL, reachL: pose.reachR, reachR: pose.reachL,
+  targetL: pose.targetR, targetR: pose.targetL, tiltL: pose.tiltR, tiltR: pose.tiltL, aimL: pose.aimR, aimR: pose.aimL, busyL: pose.busyR, busyR: pose.busyL,
+  footL: across(pose.footR), footR: across(pose.footL),
+});
+
+/**
+ * Whether a raised arm goes up beside the head or behind it, and not to the face. Then the head hides what it covers of that arm. Drawn in front, a piece of sleeve would
+ * lie on the cheek. The near arm of a turned body is always in front. The far hand at its own ear is on the side that nobody sees.
+ */
+export const besideHead = ({ shoulder, hand, side }: { shoulder: Point; hand: Point; side: -1 | 1 }, { neck, skull, body, yaw, place }: ReturnType<typeof jointsOf>, { proportions }: CharacterDesign): boolean => {
+  if (Math.abs(yaw) > 0.35 && Math.sign(yaw) !== side) return false;
+  const end = within2(shoulder, hand, body.reach + 34);
+  if (end.y > neck.y - 10) return false;
+  const away = (to: "ear" | "mouth" | "chin" | "forehead") => { const { x, y } = place(to, side); return Math.hypot(end.x - x, end.y - y); };
+  const { head, headWidth, headHeight } = proportions;
+  const toFace = Math.min(away("mouth"), away("chin"), away("forehead"));
+  if (Math.abs(yaw) > 0.35 && away("ear") < toFace) return true;
+  // From the side the face is at the edge of the head.
+  if (toFace < 62 * head) return false;
+  return Math.hypot((end.x - skull.x) / (139 * headWidth * head), (end.y - skull.y) / (135 * headHeight * head)) > 0.82;
+};
+
 /** Everything that hangs on the body of a posed character, left before right. */
 export const limbsOf = (pose: Pose, design: CharacterDesign) => {
   const joints = jointsOf(pose, design);
@@ -158,7 +276,7 @@ export const limbsOf = (pose: Pose, design: CharacterDesign) => {
   const [ahead, across] = [Math.sin(yaw), Math.cos(yaw)];
   const natural = design.build === "natural";
   /** From the middle of the head, a hand this far out is beside the face. */
-  const faceClear = 139 * 0.76 * design.proportions.headWidth * design.proportions.head + 30;
+  const faceClear = 139 * (natural ? 0.76 : 1) * design.proportions.headWidth * design.proportions.head + 30;
   /** Turned to a side, a raised hand would come round into the own face. It stays beside the head, on its own side. */
   const besideFace = ({ x, y }: Point, side: number): number => {
     const { neck } = joints;
@@ -172,14 +290,16 @@ export const limbsOf = (pose: Pose, design: CharacterDesign) => {
    */
   const inFront = (drawn: Point, hand: Point, resting: number, sideways: boolean): Point => {
     const near = Math.sign(hand.x) !== Math.sign(yaw) && yaw !== 0;
-    if (!natural || !near) return { x: besideFace(drawn, Math.sign(hand.x)), y: drawn.y };
-    const turned = within((Math.abs(yaw) - 0.2) / 0.3);
+    if (!near) return !natural ? drawn : { x: besideFace(drawn, Math.sign(hand.x)), y: drawn.y };
+    // A classic head is wide, and hides less of a gesture beside it until it is seen from the side.
+    const turned = within((Math.abs(yaw) - (natural ? 0.2 : 0.8)) / 0.3);
+    if (turned === 0 && !natural) return drawn;
     if (sideways) return mixPoint(drawn, { x: joints.shoulder(Math.sign(hand.x)).x + Math.sign(hand.x) * body.reach, y: drawn.y }, turned);
     const raised = within((-hand.y + body.hip + 10) / 130);
     const amount = turned * within((Math.abs(hand.x) - 80) / 60) * raised ** 2 * (1 - resting);
     const { neck } = joints;
     const front = { x: neck.x + Math.sign(yaw) * faceClear, y: Math.max(drawn.y, neck.y + 6) };
-    return mixPoint({ x: besideFace(drawn, Math.sign(hand.x)), y: drawn.y }, front, amount);
+    return mixPoint(natural ? { x: besideFace(drawn, Math.sign(hand.x)), y: drawn.y } : drawn, front, amount);
   };
   /** 1 where a hand is put on the own hip. */
   const onHip = ({ x, y }: Point) => within(1 - Math.hypot(Math.abs(x) - 118, y + 165) / 60);
@@ -203,14 +323,39 @@ export const limbsOf = (pose: Pose, design: CharacterDesign) => {
     // The far hand on a hip is behind the body.
     const hidden = Math.sign(hand.x) === Math.sign(yaw) ? resting * Math.min(1, Math.abs(ahead) * 2.4) * 0.62 : 0;
     const drawn = { x: x * across * (1 - 0.34 * turned * (1 - raised)) * (1 - hidden) + (12 + 124 * forward * (heart ? 0.12 : 1)) * ahead * design.proportions.arms, y: y + 20 * turned * (1 - raised) + down };
-    const place = natural ? inFront(drawn, hand, resting, sideways) : drawn;
+    const place = inFront(drawn, hand, resting, sideways);
     if (pose.sit === 0) return place;
     // Hands that hang lie on the lap.
     const lap = { x: hip.x + Math.sign(hand.x) * 66 * across + boneOf(design) * 0.62 * ahead, y: hip.y - 26 + 14 * across };
     return mixPoint(place, lap, pose.sit * (1 - raised) ** 2);
   };
   const underChin = (side: number): Point => { const { x, y } = joints.place("chin", side); const turned = Math.min(1, Math.abs(ahead) * 2); return { x: x + 14 * (side * (1 - turned) - Math.sign(yaw) * turned), y: y + 24 }; };
-  const arm = (side: -1 | 1, hand: Point, reach: number, target: Point, shape: HandShape, flow?: ArmFlow, led?: Elbow) => {
+  /**
+   * A place above the head that the arm is too short for. The hand would stop in the own face, so it goes up beside the head instead: round the shoulder, as
+   * far away as before, and so still reported as too short.
+   */
+  const pastFace = (side: -1 | 1, target: Point): Point => {
+    const { skull } = joints;
+    const from = shoulder(side);
+    const [dx, dy] = [target.x - from.x, target.y - from.y];
+    const far = Math.hypot(dx, dy);
+    const long = body.reach + 34 * handSize(design);
+    const wide = 139 * (natural ? 0.76 : 1) * design.proportions.headWidth * design.proportions.head + 24 * handSize(design);
+    // A hand that is sent to the forehead comes as close as it can, and stays in front.
+    const brow = joints.place("forehead", side);
+    const above = within((Math.hypot(target.x - brow.x, target.y - brow.y) / design.proportions.head - 40) / 25);
+    const short = within((far - long) / 20) * within((skull.y - target.y) / 30) * above;
+    if (short === 0) return target;
+    const own = from.x < skull.x ? -1 : 1;
+    const clear = (angle: number) => Math.abs(from.x + own * Math.sin(angle) * long - skull.x) >= wide;
+    const asked = Math.atan2(own * dx, -dy);
+    let angle = asked;
+    while (angle < 1.2 && !clear(angle)) angle += 0.02;
+    const to = mix(asked, angle, short);
+    return { x: from.x + own * Math.sin(to) * far, y: from.y - Math.cos(to) * far };
+  };
+  const arm = (side: -1 | 1, hand: Point, reach: number, asked: Point, shape: HandShape, flow?: ArmFlow, led?: Elbow) => {
+    const target = led || pose.moving > 0 ? asked : pastFace(side, asked);
     const placed = mixPoint(turnHand(placeHand(hand, design, body), natural ? onHip(hand) : 0, shape === "point" && Math.abs(hand.x) > 260, natural && shape === "open" && atHeart(hand)), underChin(side), atChin(hand));
     const free = flow ? { x: hand.x + flow.shift.x, y: hand.y + flow.shift.y } : placed;
     return {

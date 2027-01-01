@@ -231,6 +231,9 @@ rest, and for actions that it does not have, answer these six questions before y
   picked up, stop drawing it in the scene and give it to `holding` in the same frame. When it is let go, the other way round
 - **What a hand moves, moves with the hand.** Something that is tipped, pushed or lifted needs a hand on it from the first moment to the last. Work out the place on the thing for that moment, and give it to `reach` in short `linear` beats
 - A hand without a thing: `reach: { right: { to: "chin" } }` or a point of the stage, with a shape in `hands`.
+- **Something carried on the head:** `reach` with both hands to its two lower edges, wider apart than the head. Elbows point outwards by themselves, and an arm beside or behind the head is hidden by it. To lay a hand on the face, name the place: `mouth`, `chin` or `forehead`
+- **A figure that you draw yourself** gets its elbows and knees from `bendOwnArm` and `bendOwnLeg`, with `way` for how far it is turned (0 front, 0.5 three-quarter, 1 side). A joint worked out by hand bends the wrong way in some pose sooner or later
+- **What is nearer to the viewer lies on top.** For a figure of your own the order is, from back to front: far arm, far leg, body, near leg, head, cloth at the neck, near arm. A hanging arm is the exception: the cloth on the shoulder covers it. `armOverCloth({ shoulder, elbow })` tells from which share of the upper arm on the arm is in front. Draw the arm, then the cloth, then the arm once more from there. The built-in characters do this by themselves, with shawls and saris too
 - Another action that several videos will need: add it to `doings` in the engine. Its contact is then tested on every character.
 
 ## New characters

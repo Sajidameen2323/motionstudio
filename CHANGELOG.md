@@ -4,6 +4,12 @@ The engine version is recorded in each project's `project.json`. `ms validate` w
 
 ## Unreleased
 
+- `ms pack <name> sheet` draws only what looks or sounds different from earlier sheets of the pack, lists those pictures, and joins the film from old and new parts. Without a change it is done in two seconds. An interrupted run goes on where it stopped. The first sheet after this update is drawn as a whole
+- `ms pack <name> squash` keeps only the newest saved version of a pack, and with `--yes` puts the others aside in `packs/.squashed`. Finished videos are history: nothing of them changes, and to render one again its version is moved back. Videos that are not rendered yet go to the newest version
+- Arms bend as a person's do: elbows stay outside when hands are on the head or carry something there, also in three-quarter views and from behind, and hands do not cross behind a back. An arm that is too short for a place above the head goes up beside the face, not over the eyes. With the classic build, the head hides a raised arm behind it, and a hand
+  goes in front of the face only if it is sent there. Videos with raised arms or people seen from behind look different when they are rendered again
+- `bendOwnArm` and `bendOwnLeg`: elbows and knees for figures that a pack or a video draws itself
+- `armOverCloth`: what lies on top where an arm of such a figure meets a scarf, a collar or a shawl. The cloth covers an arm that hangs, and a raised one comes out over it
 - `ms motion <project> <clip>` reads how a person moves in a clip, and `motion` in `acting` lets any character do it, mirrored if they are turned the other way. It needs MediaPipe, which `ms motion --setup` installs into the workspace. The clip stays on the computer. `--climb` is for rocks, stairs and walls: every step keeps its height. From the front elbows, knees, toes, the turn of body and head and bends at the waist are read too, and drawn as the camera saw them. `--seated` is for somebody behind a table: the character keeps its own legs, and hands bend at the wrist as they did. `--marks arm.json` takes the places of an arm that the reader cannot see
 - `Character` has a `table`: what it sits or stands behind, drawn over the lap and under both arms, so that a hand can lie on it. Only for the natural build
 - Seen from the side, the far arm is behind the body. Before, it was drawn in front when its hand was near the belly, and both arms seemed to come from one shoulder. Videos with side views look different when they are rendered again

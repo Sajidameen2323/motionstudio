@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { characters, extendCharacter, performanceAt } from "../src/index";
+import { characters, extendCharacter, performanceAt, type Beat, type CharacterDesign, type FacingName } from "../src/index";
 import { jointsOf, palmOf } from "../src/characters/anchors";
 import { bodyOf } from "../src/characters/paint";
-import { bendArm, bendLeg, farArmInFront, limbsOf } from "../src/characters/limbs";
-import { neutral } from "../src/characters/pose";
+import { armOverCloth, behind, bendArm, bendLeg, bendOwnArm, bendOwnLeg, besideHead, farArmInFront, limbsOf } from "../src/characters/limbs";
+import { neutral, type Pose } from "../src/characters/pose";
 
 describe("limbs", () => {
   it("puts the middle of the hand exactly on what it touches, on every body and from every side", () => {
@@ -85,5 +85,74 @@ describe("the far arm of a turned body", () => {
       expect(at(facing, low, true, 1)).toBe(true);
       expect(at(facing, low, false, 1)).toBe(false);
     }
+  });
+});
+
+describe("arms that a person could hold like that", () => {
+  const FEET = { x: 500, y: 900 };
+  /** Hands in drawing units from the feet, as somebody holds a load on the head. */
+  const raised = (design: CharacterDesign, facing: FacingName, x: number, y: number) =>
+    performanceAt(2, { design, origin: { ...FEET, scale: 1 }, acting: [{ at: 0, facing, reach: { left: { x: FEET.x - x, y: FEET.y + y }, right: { x: FEET.x + x, y: FEET.y + y } } }] });
+  const bent = (design: CharacterDesign, pose: Pose) => {
+    const { arms, joints } = limbsOf(behind(pose), design);
+    return arms.map((arm) => ({ arm, joints, ...bendArm({ ...arm, reach: joints.body.reach, yaw: joints.yaw, design }) }));
+  };
+
+  it("keeps the elbows outside under a load on the head, and the arms apart, from every side that shows both", () => {
+    for (const design of [characters.arun, characters.mira]) {
+      for (const facing of ["front", "left", "right", "back", "back-right", "back-left"] as const) {
+        const [left, right] = bent(design, raised(design, facing, 60, -610));
+        if (!left || !right) throw new Error("Two arms.");
+        const name = `${design.id} ${facing}`;
+        expect(left.end.x, name).toBeLessThan(right.end.x);
+        expect(left.control.x, name).toBeLessThan(Math.min(left.arm.shoulder.x, left.end.x) + 4);
+        expect(right.control.x, name).toBeGreaterThan(Math.max(right.arm.shoulder.x, right.end.x) - 4);
+      }
+    }
+  });
+
+  it("hides the far hand behind a classic head where it goes up beside it or to its own ear, and shows one that goes to the face", () => {
+    const design = characters.juno;
+    const far = (beat: Partial<Beat>) => {
+      const pose = performanceAt(2, { design, origin: { ...FEET, scale: 1 }, acting: [{ at: 0, facing: "side-right", ...beat }] });
+      const { arms, joints } = limbsOf(pose, design);
+      return arms.map((arm) => besideHead(arm, joints, design));
+    };
+    const to = (place: "ear" | "mouth" | "forehead") => far({ reach: { left: { to: place }, right: { to: place } } });
+    expect(to("ear")).toEqual([false, true]);
+    expect(to("mouth")).toEqual([false, false]);
+    expect(to("forehead")).toEqual([false, false]);
+    expect(far({ reach: { left: { x: 410, y: 210 }, right: { x: 590, y: 210 } } })).toEqual([false, true]);
+  });
+
+  it("gives figures with a drawing of their own the same elbows and knees, with bones that never stretch", () => {
+    const from = { x: 0, y: 0 };
+    const lengths = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+    for (const side of [-1, 1] as const) {
+      // Both hands on the head, seen from the front: elbows outside.
+      const { joint, end } = bendOwnArm({ from, to: { x: -side * 60, y: -200 }, upper: 190, lower: 170, side, way: 0 });
+      expect(joint.x * side).toBeGreaterThan(60);
+      // Shorter where the elbow points at the viewer, never longer.
+      expect(lengths(from, joint)).toBeLessThan(190 * 1.02);
+      expect(lengths(joint, end)).toBeLessThan(170 * 1.02);
+      // Too far away: the arm is stretched, not longer.
+      expect(lengths(from, bendOwnArm({ from, to: { x: 900, y: 0 }, upper: 190, lower: 170, side }).end)).toBeLessThanOrEqual(360);
+      for (const way of [-1, 1]) expect(bendOwnLeg({ from, to: { x: 0, y: 300 }, upper: 186, lower: 190, side, way }).joint.x * way).toBeGreaterThan(50);
+    }
+    expect(() => bendOwnArm({ from, to: from, upper: 0, lower: 1, side: 1 })).toThrow(/longer than 0/);
+  });
+
+  it("lets a raised arm come out over a scarf, and a hanging one stay under it", () => {
+    const shoulder = { x: 10, y: -100 };
+    const at = (degrees: number, way = 1) => armOverCloth({ shoulder, elbow: { x: 10 + way * 35 * Math.sin((degrees * Math.PI) / 180), y: -100 + 35 * Math.cos((degrees * Math.PI) / 180) } });
+    for (const way of [-1, 1]) {
+      expect(at(0, way)).toBe(1);
+      expect(at(20, way)).toBe(1);
+      for (const raised of [60, 90, 150, 180]) expect(at(raised, way)).toBeCloseTo(0, 6);
+      // Nothing jumps on the way up.
+      for (let degrees = 1; degrees <= 180; degrees++) expect(at(degrees - 1, way) - at(degrees, way)).toBeLessThan(0.04);
+    }
+    expect(armOverCloth({ shoulder, elbow: shoulder })).toBe(1);
+    expect(() => armOverCloth({ shoulder, elbow: { x: Number.NaN, y: 0 } })).toThrow(/finite|number/);
   });
 });

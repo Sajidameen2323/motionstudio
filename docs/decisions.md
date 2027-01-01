@@ -31,6 +31,8 @@ Versions and licences were checked on 19 December 2026.
 | Styles change the material with SVG filters | Every existing drawing gets paper, plastic or marker without being drawn again | A style needs different shapes |
 | Presets are defaults plus starter scenes, not scene generators | Finished scenes made from a form all look alike. Starters are meant to be rewritten | |
 | Versions of a style pack are whole copies, named in the project | A link to the newest one would change finished videos, and a copy in each project would drift apart | |
+| The sheet of a pack compares the page, not files or pixels | Files change without changing a picture, and pixels need the render that should be saved. Measured on a pack with 60 parts: 35 seconds to compare, 7.6 minutes to draw all | |
+| Squashing a pack moves versions away and keeps the numbers | Videos name a number, and a version that is deleted cannot be brought back: packs are not under version control | |
 | Charts name every mark and highlight one | Colours alone fail for colour-blind viewers, and a video has no time for a legend | |
 | 3D letter outlines are cleaned when they are made | Variable fonts draw strokes across each other. With depth, the overlaps filled in the letter | |
 | Light is see-through in its colours, not in a group | A see-through group over a dark picture showed its edges as a box | |

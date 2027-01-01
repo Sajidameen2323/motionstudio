@@ -65,11 +65,11 @@ describe("skill text", () => {
   it("sends the user to packs from every page, and explains each command of them", () => {
     for (const text of [main, ...kinds.map((name) => kindPages.get(name) ?? "")]) expect(text).toContain("../style-pack/SKILL.md");
     const text = kindPages.get("style-pack") ?? "";
-    for (const procedure of ["Create", "List", "Show", "Update", "Use"]) {
+    for (const procedure of ["Create", "List", "Show", "Update", "Squash", "Use"]) {
       expect(text).toContain(`](#${procedure.toLowerCase()})`);
       expect(text).toContain(`\n## ${procedure}\n`);
     }
-    for (const action of ["new", "sheet", "save", "update", "use"]) expect(text).toContain(`pack <name> ${action}`);
+    for (const action of ["new", "sheet", "save", "update", "squash", "use"]) expect(text).toContain(`pack <name> ${action}`);
     for (const [, link = ""] of text.matchAll(/\]\((\.\.\/[^)]+)\)/g)) expect(existsSync(path.join(SKILLS, "style-pack", link)), link).toBe(true);
   });
 

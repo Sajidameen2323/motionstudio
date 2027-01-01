@@ -1,6 +1,7 @@
 import { Character, defineVideo, expressions, extendStyle, Stage, useFormat, useStyle } from "@motionstudio/engine";
 import type { Beat, CharacterDesign, ExpressionName, FacingName, SceneInput, StylePack } from "@motionstudio/engine";
-import type { ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useState, type ComponentType, type ReactNode } from "react";
+import { Artifact, continueRender, delayRender, getInputProps, useCurrentFrame } from "remotion";
 
 const Label = ({ x, y, size = 30, children }: { x: number; y: number; size?: number; children: ReactNode }) => {
   const { palette, type } = useStyle();
@@ -76,6 +77,56 @@ const acted = (name: string, design: CharacterDesign, move: string, beats: reado
 
 const idOf = (...parts: string[]) => parts.join("-").replaceAll(/(?<=[a-z0-9])(?=[A-Z])/g, "-").toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replaceAll(/^-|-$/g, "");
 
+/** Two short numbers of a long text. */
+const digest = (text: string): string => {
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    a = Math.imul(a ^ code, 2654435761);
+    b = Math.imul(b ^ code, 1597334677);
+  }
+  return `${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
+};
+/** What is on the page now. React numbers its ids in the order of work, which differs from run to run, so they are counted anew. */
+const pageNow = (): string => {
+  const ids = new Map<string, number>();
+  const text = document.body.innerHTML.replaceAll(/localhost:\d+/g, "localhost").replace(/_r_[0-9a-z]+_/g, (id) => { const known = ids.get(id) ?? ids.size; ids.set(id, known); return `_r${known}_`; });
+  // What is painted and not written, 3D and film, cannot be compared like this.
+  return `${/<(canvas|video|iframe)\b/.test(text) ? "painted " : ""}${digest(text)}`;
+};
+/** Reports a fingerprint of every frame, so that `ms pack <name> sheet` draws only the scenes that look different from before. */
+const Marks = ({ scene }: { scene: string }) => {
+  const frame = useCurrentFrame();
+  // Some styles draw a scene twice, one print over the other.
+  const id = useId().replaceAll(/\W/g, "");
+  const [seen, setSeen] = useState<{ frame: number; mark: string } | null>(null);
+  const [wait, setWait] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const handle = delayRender(`Fingerprint of frame ${frame}`);
+    let open = true;
+    // Fonts and measured texts settle first.
+    // eslint-disable-next-line no-restricted-globals -- Waits, and nothing of the picture depends on how long.
+    void document.fonts.ready.then(() => setTimeout(() => {
+      if (!open) return;
+      setSeen({ frame, mark: pageNow() });
+      setWait(handle);
+    }, 0));
+    return () => { open = false; continueRender(handle); };
+  }, [frame]);
+  useEffect(() => { if (wait !== null) continueRender(wait); }, [wait]);
+  return seen?.frame === frame ? <Artifact filename={`motionstudio-mark/${scene}-${id}-${frame}.txt`} content={JSON.stringify({ scene, frame, mark: seen.mark })} /> : null;
+};
+const marked = (id: string, Scene: ComponentType) => {
+  const Marked = () => <><Scene />{getInputProps().marks === true ? <Marks scene={id} /> : null}</>;
+  return Marked;
+};
+
+/** Only every fifth frame is compared. With scenes of whole sixths of a second it is the same five in every sheet, whatever comes before. */
+const inFives = (scene: SceneInput): SceneInput => ({
+  ...scene, component: marked(scene.id, scene.component),
+  seconds: typeof scene.seconds === "number" ? Math.ceil(scene.seconds * 6 - 0.001) / 6 : scene.seconds,
+});
+
 /** Everything in a pack as one silent film: the cast, each character, each move, each picture. */
 export const sheetOf = (pack: StylePack) => {
   const people = Object.entries(pack.characters);
@@ -88,5 +139,5 @@ export const sheetOf = (pack: StylePack) => {
     })),
     ...Object.entries(pack.pictures).map(([name, picture]) => ({ id: idOf("picture", name), ...(typeof picture === "function" ? { seconds: 3, component: picture } : picture) })),
   ];
-  return defineVideo({ id: "sheet", style: extendStyle(pack.style, { transition: { type: "cut" } }), scenes });
+  return defineVideo({ id: "sheet", style: extendStyle(pack.style, { transition: { type: "cut" } }), scenes: scenes.map(inFives) });
 };

@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, globSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { VoiceChoice } from "@motionstudio/engine";
 import type { Finding } from "./analyse.ts";
-import { CACHE, engineVersion, ID, listProjects, OUT, prepareWorkspace, PROJECTS, UserError, WORKSPACE } from "./paths.ts";
+import { engineVersion, ID, listProjects, OUT, prepareWorkspace, PROJECTS, UserError, WORKSPACE } from "./paths.ts";
 
 const PACKS = path.join(WORKSPACE, "packs");
-const PARTS = path.resolve(import.meta.dirname, "../pack");
+/** What `new` and `sheet` are made from. */
+export const PARTS = path.resolve(import.meta.dirname, "../pack");
 
 /** One version of a pack. Its folder is `packs/<id>/v<version>`. */
 export interface PackVersion { id: string; version: number; directory: string }
@@ -27,7 +28,7 @@ const nameOf = ({ id, version }: PackVersion) => `${id}@${version}`;
 export const listPacks = (root: string = PACKS): string[] =>
   existsSync(root) ? readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && ID.test(entry.name)).map(({ name }) => name) : [];
 
-const versionsOf = (id: string, root: string): PackVersion[] => {
+export const versionsOf = (id: string, root: string = PACKS): PackVersion[] => {
   const folder = path.join(root, id);
   const names = existsSync(folder) ? readdirSync(folder) : [];
   return names.flatMap((name) => {
@@ -38,7 +39,7 @@ const versionsOf = (id: string, root: string): PackVersion[] => {
 };
 
 /** What decides the picture and the sound. The notes may change at any time. */
-const hashOf = ({ directory }: PackVersion): string => {
+export const hashOf = ({ directory }: PackVersion): string => {
   const hash = createHash("sha256");
   const files = globSync("**/*", { cwd: directory, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name));
   for (const file of files.toSorted()) {
@@ -88,7 +89,7 @@ export const packFolderOf = (project: string, root: string = PACKS): string | nu
 };
 
 /** `asset` looks into the project's `public/`, where nothing of a pack is. */
-const assetFindings = (pack: PackVersion): Finding[] =>
+export const assetFindings = (pack: PackVersion): Finding[] =>
   globSync("**/*.{ts,tsx}", { cwd: pack.directory }).filter((file) => /\basset\(|\bstaticFile\(/.test(readFileSync(path.join(pack.directory, file), "utf8"))).map((file) => ({
     level: "error", message: `Pack ${nameOf(pack)}: ${file} uses asset(), which looks in the project. Use new URL("./art/name.png", import.meta.url).href.`,
   }));
@@ -98,7 +99,12 @@ export const packFindings = (project: string, root: string = PACKS): Finding[] =
   const linked = linkedPack(project);
   if (!linked) return [];
   const pack = versionsOf(linked.id, root).find(({ version }) => version === linked.version);
-  if (!pack) return [{ level: "error", message: `Pack ${linked.id}@${linked.version} is not in ${root}. pack.ts of this project needs it.` }];
+  if (!pack) {
+    const aside = path.join(root, ".squashed", linked.id, `v${linked.version}`);
+    return [{ level: "error", message: existsSync(aside)
+      ? `Pack ${linked.id}@${linked.version} was put aside by squash. To render this video as it was, move ${aside} back to ${path.join(root, linked.id)}. Or give it the newest version: pack ${linked.id} use ${path.basename(project)}.`
+      : `Pack ${linked.id}@${linked.version} is not in ${root}. pack.ts of this project needs it.` }];
+  }
   const state = stateOf(pack);
   return [
     ...assetFindings(pack),
@@ -160,44 +166,28 @@ export const updatePack = (name: string | undefined, note: string | undefined, r
   return pack;
 };
 
-const sheetFolder = ({ id, version }: PackVersion) => path.join(OUT, "packs", id, `v${version}`);
-const seenFile = (pack: PackVersion) => path.join(sheetFolder(pack), "sheet.json");
+export const sheetFolder = ({ id, version }: PackVersion) => path.join(OUT, "packs", id, `v${version}`);
 
-/** A project for one run, which shows everything in the pack. Returns the folder for its pictures. */
-export const withSheet = async (pack: PackVersion, show: (project: string, output: string) => Promise<void>): Promise<void> => {
-  const [fault] = assetFindings(pack);
-  if (fault) throw new UserError(fault.message);
-  prepareWorkspace();
-  mkdirSync(CACHE, { recursive: true });
-  const hash = hashOf(pack);
-  const project = mkdtempSync(path.join(CACHE, "sheet-"));
-  const from = (file: string) => JSON.stringify(path.relative(project, file).replaceAll("\\", "/"));
+/** One part of the sheet as it was drawn. `mark` is a fingerprint of everything that can be seen and heard in it. */
+export interface SheetPart { id: string; mark: string; picture: string; clip: string; sound: string | null }
+/** `sheet.json`. Sheets from before parts were kept have only the `hash`, and nothing of them is used again. */
+export interface SheetRecord { /** Of the files of the pack. */ hash: string; /** Of the code that draws. */ code?: string; parts?: SheetPart[] }
+
+export const readSheet = (folder: string): SheetRecord | null => {
+  const file = path.join(folder, "sheet.json");
+  if (!existsSync(file)) return null;
   try {
-    mkdirSync(path.join(project, "public"));
-    writeFileSync(path.join(project, "pack.ts"), packLink(pack));
-    writeFileSync(path.join(project, "index.ts"), `import { createRoot } from "@motionstudio/engine";
-import { registerRoot } from "remotion";
-import { sheetOf } from ${from(path.join(PARTS, "sheet"))};
-import { pack } from "./pack";
-
-registerRoot(createRoot(sheetOf(pack)));
-`);
-    const output = sheetFolder(pack);
-    // Pictures of parts that are gone would be taken for current ones.
-    rmSync(output, { recursive: true, force: true });
-    mkdirSync(output, { recursive: true });
-    await show(project, output);
-    writeFileSync(seenFile(pack), JSON.stringify({ hash }));
-  } finally {
-    rmSync(project, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    return JSON.parse(readFileSync(file, "utf8")) as SheetRecord;
+  } catch {
+    return null; // Cut off while it was written.
   }
 };
+export const writeSheet = (folder: string, record: SheetRecord) => writeFileSync(path.join(folder, "sheet.json"), JSON.stringify(record, null, 1));
 
 /** Records the user's yes. It counts for the files as they were on the last sheet. */
 export const approvePack = (pack: PackVersion): void => {
   const hash = hashOf(pack);
-  const seen = existsSync(seenFile(pack)) ? (JSON.parse(readFileSync(seenFile(pack), "utf8")) as { hash: string }).hash : null;
-  if (seen !== hash) throw new UserError(`${nameOf(pack)} has no sheet of its present state, so the user cannot have seen it. Run: pack ${nameOf(pack)} sheet`);
+  if (readSheet(sheetFolder(pack))?.hash !== hash) throw new UserError(`${nameOf(pack)} has no sheet of its present state, so the user cannot have seen it. Run: pack ${nameOf(pack)} sheet`);
   writeRecord(pack, { ...readRecord(pack), approved: hash });
 };
 
@@ -230,7 +220,8 @@ export const setPackVoice = (pack: PackVersion, who: string, voice: string | und
   if (Object.keys(own).length > 0) voices[who] = own;
   writeFileSync(voicesFile(pack), `${JSON.stringify(voices, null, 2)}\n`);
   // A voice is not on the sheet, so a sheet that was up to date still is.
-  if (existsSync(seenFile(pack)) && (JSON.parse(readFileSync(seenFile(pack), "utf8")) as { hash: string }).hash === before) writeFileSync(seenFile(pack), JSON.stringify({ hash: hashOf(pack) }));
+  const seen = readSheet(sheetFolder(pack));
+  if (seen?.hash === before) writeSheet(sheetFolder(pack), { ...seen, hash: hashOf(pack) });
 };
 
 /** Points a project to a version. Its scenes stay as they are. */

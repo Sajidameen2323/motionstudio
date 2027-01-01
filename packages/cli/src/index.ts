@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import type { VideoPlan } from "../../engine/src/timeline/plan.ts";
@@ -15,11 +15,13 @@ import { stillSheet } from "./media.ts";
 import { findMediapipe, motionFindings, readMotion, setupMotion } from "./motion.ts";
 import { callerFolder, deliver } from "./deliver.ts";
 import { GALLERY, ID, OUT, projectDir, ROOT, UserError, WORKSPACE } from "./paths.ts";
-import { approvePack, describePack, describePacks, findPack, newPack, packFindings, packLine, packReminder, packVoices, setPackVoice, updatePack, usePack, withSheet } from "./packs.ts";
+import { approvePack, describePack, describePacks, findPack, newPack, packFindings, packLine, packReminder, packVoices, setPackVoice, updatePack, usePack } from "./packs.ts";
 import { ASK_ABOVE, spokenTime, toldSeconds, type ToldTimes } from "./estimate.ts";
 import { resolveRange, type Range } from "./plan.ts";
 import { withProject, WORTH_COMPARING } from "./renderer.ts";
+import { describeSquash, planSquash, squash } from "./squash.ts";
 import { allowTool, DEFAULT_QUALITY, deliveryFindings, describeOptions, DESTINATIONS, QUALITIES, qualityOf, readSettings, requireTool, type Tool } from "./settings.ts";
+import { makeSheet } from "./sheet.ts";
 import { LIBRARY, makeSounds, prepareLibrary, soundService } from "./sound.ts";
 import { checkProjectFiles } from "./validate.ts";
 import { chooseProvider } from "./voice/providers.ts";
@@ -36,11 +38,12 @@ const HELP = `MotionStudio
   ms pack                            list the packs: characters, style, moves and voices that videos share
   ms pack <name>                     show one: what it is about, who is in it, its changes and its sheet
   ms pack <name> new                 start one. --title "Its Name"  --style <name> to start from
-  ms pack <name> sheet               pictures and a film of everybody and every move in it, to look at
+  ms pack <name> sheet               pictures and a film of everybody and every move in it, to look at. Draws only what has changed
   ms pack <name> voice               the ElevenLabs voices set in it
   ms pack <name> voice <who> <id>    give a character, or narrator, an ElevenLabs voice id. "none" takes it back
   ms pack <name> save                the user has seen the sheet and agreed. Changes now need a new version
   ms pack <name> update --note "..."  a new version to change. Videos keep the one they have
+  ms pack <name> squash              keep only the newest version. Finished videos are not touched. --yes puts the others aside, in packs/.squashed
   ms pack <name> use <project>       give a video the newest version, or name@2
   ms validate <project>              check storyboard, assets and engine version
   ms voice <project> [--check]       make narration audio, or only show what is missing
@@ -341,6 +344,17 @@ const packCommand = async (name: string | undefined, action: string | undefined)
     console.log(`Version ${version} to change: ${show(directory)}`);
     return;
   }
+  if (action === "squash") {
+    const plan = planSquash(name);
+    const asked = plan.remove.length > 0 || plan.move.length > 0;
+    console.log([`Versions of ${plan.id}:`, ...describeSquash(plan)].join("\n"));
+    if (asked && !values.yes) console.log(`Nothing is changed yet. If the user agrees: pack ${plan.id} squash --yes`);
+    if (!asked || !values.yes) return;
+    const aside = squash(plan);
+    if (plan.remove.length > 0) console.log(`Put aside in ${show(aside)}. To render a finished video again as it was, move its version back to packs/${plan.id}/. Delete that folder to free the space.`);
+    if (plan.move.length > 0) console.log(`Look at stills of the videos that moved before you go on with them. Their files as they were: ${show(path.join(aside, "videos"))}`);
+    return;
+  }
   const pack = findPack(name);
   const called = `${pack.id}@${pack.version}`;
   if (action === undefined) {
@@ -360,28 +374,12 @@ const packCommand = async (name: string | undefined, action: string | undefined)
     console.log(`${path.basename(directory)} now uses ${called}${before ? ` instead of ${before}` : ""}. ${before ? "Look at stills of it again before you render." : `Add ...pack.video to defineVideo in video.ts, and import { pack } from "./pack".`}`);
     report(packFindings(directory));
   } else if (action === "sheet") {
-    await withSheet(pack, async (project, output) => {
-      await withProject(project, async (made) => {
-        const plan = made.planOf("sheet");
-        const { fps, width, height } = plan;
-        for (const { id, from, durationInFrames } of plan.scenes) {
-          // A move has to be seen on its way, the rest only once it stands.
-          const shares = id.startsWith("move-") ? [0.15, 0.3, 0.45, 0.6, 0.75, 0.9] : [0.7];
-          const stills: { file: string; at: number }[] = [];
-          for (const share of shares) {
-            const frame = Math.floor(durationInFrames * share);
-            const file = path.join(output, shares.length > 1 ? `${id}-${stills.length + 1}.png` : `${id}.png`);
-            stills.push({ at: frame / fps, file: await made.still("sheet", from + frame, file) });
-          }
-          console.log(`  Look at: ${show(stills.length > 1 ? await stillSheet(stills, height > width, path.join(output, `${id}.png`)) : path.join(output, `${id}.png`))}`);
-          if (stills.length > 1) for (const { file } of stills) rmSync(file);
-        }
-        const film = path.join(output, "sheet.mp4");
-        await made.render("sheet", { range: { from: 0, to: plan.durationInFrames }, scale: 0.5, output: film, crf: 26 });
-        console.log(`  Film for the user: ${show(film)}`);
-      });
-    });
-  } else throw new UserError(`Unknown "${action}". Use: pack <name> new | sheet | voice | save | update | use <project>.`);
+    const { drawn, reused, film } = await makeSheet(pack);
+    for (const file of drawn) console.log(`  Look at: ${show(file)}`);
+    if (drawn.length === 0) console.log(`  Nothing looks different from the last sheet. All pictures: ${show(path.dirname(film))}`);
+    else if (reused > 0) console.log(`  ${reused} other parts look as they did before. All pictures: ${show(path.dirname(film))}`);
+    console.log(`  Film for the user: ${show(film)}`);
+  } else throw new UserError(`Unknown "${action}". Use: pack <name> new | sheet | voice | save | update | squash | use <project>.`);
 };
 
 const commands: Record<string, (target: string | undefined, detail: string | undefined) => Promise<void> | void> = {

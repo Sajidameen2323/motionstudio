@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { UserError } from "./paths.ts";
@@ -160,6 +160,63 @@ export const joinPieces = async (files: readonly string[], sound: string, output
     "-map", "0:v", ...(silent ? [] : ["-map", "1:a", "-c:a", "aac", "-b:a", "256k"]),
     "-c:v", "copy", "-metadata", `comment=${comment}`, "-movflags", "+faststart", output,
   ]);
+};
+
+/** Cuts a silent video before each of these frames, without encoding it again. Every one of them has to be a key frame. Returns the parts in order. */
+export const cutVideo = async (file: string, frames: readonly number[], folder: string): Promise<string[]> => {
+  if (frames.length === 0) return [file];
+  await capture("ffmpeg", ["-v", "error", "-y", "-i", file, "-map", "0:v", "-c", "copy", "-f", "segment", "-segment_frames", frames.join(","), "-reset_timestamps", "1", path.join(folder, "part-%04d.mp4")]);
+  const parts = Array.from({ length: frames.length + 1 }, (_, i) => path.join(folder, `part-${String(i).padStart(4, "0")}.mp4`));
+  const ends = [...frames, (await probe(file)).frames];
+  for (const [i, part] of parts.entries()) {
+    const wanted = (ends[i] ?? 0) - (i === 0 ? 0 : ends[i - 1] ?? 0);
+    const { frames: found } = await probe(part);
+    if (found !== wanted) throw new Error(`Part ${i + 1} of ${file} has ${found} frames instead of ${wanted}.`);
+  }
+  return parts;
+};
+
+const SOUND_RATE = 48_000;
+/** Bytes of sound, in two channels of 16 bits, up to a frame. */
+const soundAt = (frame: number, fps: number) => Math.round((frame / fps) * SOUND_RATE) * 4;
+/** The sound of each part of a film, by frames. Null if it has none. */
+export const cutSound = async (file: string, parts: readonly { from: number; to: number }[], fps: number): Promise<Buffer[] | null> => {
+  if (!(await probe(file)).hasAudio) return null;
+  const { child, done } = start("ffmpeg", ["-v", "error", "-i", file, "-vn", "-f", "s16le", "-ar", String(SOUND_RATE), "-ac", "2", "-"]);
+  const chunks: Buffer[] = [];
+  child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+  await done;
+  const all = Buffer.concat(chunks);
+  return parts.map(({ from, to }) => {
+    const part = Buffer.alloc(soundAt(to, fps) - soundAt(from, fps));
+    all.copy(part, 0, soundAt(from, fps), soundAt(to, fps));
+    return part;
+  });
+};
+/** Joins silent films with the sound that belongs to each, and levels the result. */
+export const joinClips = async (clips: readonly { file: string; frames: number; sound: string | null }[], fps: number, output: string, comment: string): Promise<void> => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "motionstudio-join-"));
+  try {
+    const sounds: Buffer[] = [];
+    let frame = 0;
+    for (const { frames, sound } of clips) {
+      const long = soundAt(frame + frames, fps) - soundAt(frame, fps);
+      const part = Buffer.alloc(long);
+      if (sound) readFileSync(sound).copy(part, 0, 0, long);
+      sounds.push(part);
+      frame += frames;
+    }
+    const [raw, wav, list] = ["sound.pcm", "sound.wav", "list.txt"].map((name) => path.join(folder, name)) as [string, string, string];
+    writeFileSync(raw, Buffer.concat(sounds));
+    await ffmpeg(["-f", "s16le", "-ar", String(SOUND_RATE), "-ac", "2", "-i", raw, wav]);
+    const silent = clips.every(({ sound }) => sound === null);
+    writeFileSync(list, clips.map(({ file }) => `file '${file.replaceAll("\\", "/").replaceAll("'", "'\\''")}'\n`).join(""));
+    await ffmpeg(["-f", "concat", "-safe", "0", "-i", list, ...(silent ? [] : ["-i", wav]), "-map", "0:v", ...(silent ? [] : ["-map", "1:a", "-c:a", "aac", "-b:a", "256k"]),
+      "-c:v", "copy", "-metadata", `comment=${comment}`, "-movflags", "+faststart", output]);
+    if (!silent) await levelSound(output);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 };
 
 const TARGET_LOUDNESS = -16;

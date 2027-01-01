@@ -4,7 +4,7 @@ import { useVideoFrame } from "../audio/heard";
 import type { Beat } from "./acting";
 import type { CharacterDesign } from "./design";
 import { isClosing } from "./hands";
-import { bendArm, bendLeg, farArmInFront, fromSide, limbsOf } from "./limbs";
+import { behind, bendArm, bendLeg, farArmInFront, fromSide, limbsOf, uncrossed } from "./limbs";
 import type { Point, Pose } from "./pose";
 import { boneOf, palmOf, turnPoint } from "./anchors";
 
@@ -42,14 +42,18 @@ const POSED = ["gesture", "reach", "hands", "doing", "facing", "sit", "pose", "m
 export const posedSince = (acting: readonly Beat[], time: number): number =>
   acting.reduce((last, beat) => (beat.at <= time && POSED.some((key) => beat[key] !== undefined) ? Math.max(last, beat.at) : last), 0);
 
-export const standingOf = (pose: Pose, design: CharacterDesign, { x, y, scale }: { x: number; y: number; scale: number }, holds: { left?: boolean; right?: boolean } = {}): Omit<Standing, "frame" | "key" | "name"> => {
+export const standingOf = (seen: Pose, design: CharacterDesign, { x, y, scale }: { x: number; y: number; scale: number }, inHands: { left?: boolean; right?: boolean } = {}): Omit<Standing, "frame" | "key" | "name"> => {
+  const away = Math.abs(seen.facing) > 1;
+  const pose = behind(seen);
+  const swapped = away && !uncrossed(seen);
+  const holds = swapped ? { left: inHands.right, right: inHands.left } : inHands;
   const { joints, arms, legs } = limbsOf(pose, design);
   const { body, hip, neck, yaw } = joints;
   const over = (p: Point): Point => { const by = turnPoint({ x: p.x - hip.x, y: p.y - hip.y }, pose.spin); return { x: hip.x + by.x, y: hip.y + by.y }; };
   const at = (inner: Point): Point => { const p = pose.spin === 0 ? inner : over(inner); return { x: Math.round(x + (p.x + pose.x) * scale), y: Math.round(y + (p.y + pose.y) * scale) }; };
   /** Of the far forearm, behind the body, almost nothing is seen, but the hand is. */
   const cutOff = (elbow: Point, wrist: Point, side: number, holding: boolean) => {
-    if (design.build !== "natural" || Math.abs(yaw) <= 0.4 || Math.abs(pose.facing) > 1 || Math.sign(yaw) !== side || fromSide(yaw) || pose.moving > 0.5 || farArmInFront(wrist, joints, pose.sit, holding) || wrist.y < neck.y || wrist.y > hip.y + 20) return false;
+    if (design.build !== "natural" || Math.abs(yaw) <= 0.4 || away || Math.sign(yaw) !== side || fromSide(yaw) || pose.moving > 0.5 || farArmInFront(wrist, joints, pose.sit, holding) || wrist.y < neck.y || wrist.y > hip.y + 20) return false;
     const middle = (neck.x + hip.x) / 2;
     const edge = body.shoulderX * (0.55 + 0.45 * Math.cos(yaw));
     const out = [0.1, 0.3, 0.5, 0.7, 0.9].filter((t) => Math.abs(elbow.x + (wrist.x - elbow.x) * t - middle) > edge).length;
@@ -59,7 +63,7 @@ export const standingOf = (pose: Pose, design: CharacterDesign, { x, y, scale }:
   const slim = design.build === "natural" ? 0.76 : 1;
   const middle = at({ x: neck.x, y: neck.y - 124 * headHeight * head });
   return {
-    scale, ground: Math.round(y), way: Math.abs(pose.facing) <= 1 && Math.abs(yaw) > 0.35 ? Math.sign(yaw) : 0,
+    scale, ground: Math.round(y), way: !away && Math.abs(yaw) > 0.35 ? Math.sign(yaw) : 0,
     body: { x: at({ x: (hip.x + neck.x) / 2, y: 0 }).x, top: at(neck).y, bottom: at(hip).y, half: body.shoulderX * scale * (0.6 + 0.4 * Math.abs(Math.cos(yaw))) },
     head: { ...middle, radius: 139 * slim * headWidth * head * scale },
     arms: arms.map(({ shoulder, hand, side, exact, bend }) => {
@@ -76,7 +80,7 @@ export const standingOf = (pose: Pose, design: CharacterDesign, { x, y, scale }:
 /** How far a hand or an elbow goes against the body in one thirtieth of a second, at most, in the moments up to `time`. The eye follows about 60; an arm that needs more seems to jump. */
 export const fastestStep = (at: (time: number) => Pose, time: number, design: CharacterDesign): number => {
   const spots = Array.from({ length: EVERY + 1 }, (_, i) => {
-    const { joints, arms } = limbsOf(at(time - i / 30), design);
+    const { joints, arms } = limbsOf(behind(at(time - i / 30)), design);
     return arms.flatMap(({ shoulder, hand, side, exact, bend }) => {
       const { control, end } = bendArm({ shoulder, hand, side, reach: joints.body.reach, yaw: joints.yaw, exact, design, ...(bend === undefined ? {} : { bend }) });
       return [control, end].map(({ x, y }) => ({ x: x - joints.neck.x, y: y - joints.neck.y }));

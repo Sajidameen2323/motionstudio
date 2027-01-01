@@ -5,7 +5,7 @@ import { Foot } from "./foot";
 import { Head } from "./head";
 import { paintOf, stretch, type Paint } from "./paint";
 import { mixPoint, type Aim, type HandShape, type Point, type Pose } from "./pose";
-import { type Bend, bendArm, bendLeg, limbsOf } from "./limbs";
+import { type Bend, bendArm, bendLeg, besideHead, limbsOf } from "./limbs";
 import type { Thing } from "./doing";
 import { HandAt } from "./hands";
 import { NaturalRig } from "./natural/rig";
@@ -54,7 +54,9 @@ const ArmPart = ({ shoulder, hand, side, shape, front, reach, yaw, exact, drag, 
   // in front, so a hanging sleeve tucks behind without a visible join.
   const { bodyWidth, belly } = design.proportions;
   const beside = Math.min(1, Math.max(0, (Math.abs(end.x) - 124 * (bodyWidth + belly * 0.18) * Math.hypot(Math.cos(yaw), 0.71 * Math.sin(yaw))) / 20));
-  const whole = near && aside > 0.35;
+  // Stretched up to the own forehead, an arm is in front of the head from the shoulder on.
+  const up = near && !tucked && shoulder.y - end.y > reach * 0.7 && Math.hypot(end.x - shoulder.x, end.y - shoulder.y) > reach * 0.85;
+  const whole = (near && aside > 0.35) || up;
   const split = whole || tucked ? 0 : !near && aside > 0.35 ? 0.92 : (design.outfit.sleeves === "short" ? 0.56 : 0.5) + (design.outfit.sleeves === "short" ? 0.36 : 0.42) * beside;
   const inner = mixPoint(control, end, split);
   const start = mixPoint(mixPoint(shoulder, control, split), inner, split);
@@ -311,7 +313,8 @@ export const Rig = (props: RigProps) => (props.design.build === "natural" ? <Nat
 const ClassicRig = ({ design, pose, hair, press, outline, id, holding, trail = STILL, time = 0 }: RigProps) => {
   const paint = paintOf(design.colors.ink, outline);
   const { proportions, outfit, colors } = design;
-  const { joints: { body, onBody, yaw, onHead }, arms: placed, legs } = limbsOf(pose, design);
+  const { joints, arms: placed, legs } = limbsOf(pose, design);
+  const { body, onBody, yaw, onHead } = joints;
   const [ahead, across] = [Math.sin(yaw), Math.cos(yaw)];
   const scaleY = 1 + pose.squash;
   const camo = `${id}-camo`;
@@ -323,7 +326,7 @@ const ClassicRig = ({ design, pose, hair, press, outline, id, holding, trail = S
   const ordered = yaw > 0 ? limbs.toReversed() : limbs;
   const arms = (front: boolean) =>
     ordered.map(({ held, ...arm }) => (
-      <Arm key={arm.side} {...arm} front={front} holding={held} reach={body.reach} design={design} paint={paint} camo={camo} yaw={yaw} time={time} />
+      <Arm key={arm.side} {...arm} tucked={arm.tucked || besideHead(arm, joints, design)} front={front} holding={held} reach={body.reach} design={design} paint={paint} camo={camo} yaw={yaw} time={time} />
     ));
   return (
     <g transform={`translate(${pose.x} ${pose.y}) scale(${1 / scaleY} ${scaleY})`}>

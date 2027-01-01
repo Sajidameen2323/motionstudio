@@ -7,7 +7,7 @@ import { mouthAt, type Speech } from "./lipsync";
 import { BODY_PLACES, fingerOf, jointsOf, turnPoint, type BodyPlace, type Joints } from "./anchors";
 import { characters, type CharacterDesign, type Manner } from "./design";
 import { ruleOf, type Act, type Contact, type Doing, type Thing } from "./doing";
-import { bendArm, limbsOf } from "./limbs";
+import { behind, bendArm, limbsOf } from "./limbs";
 import { carriedBy, motionBody, motionHands, playsOf, risenBy, type Motion, type MotionPart } from "./motion";
 import { keysOf, moveBody, moveHands, travelled, type Move } from "./moves";
 import { blendPose, expressions, gestures, mixPoint, neutral, type ExpressionName, type GestureName, swingPoint, type Aim, type ArmFlow, type HandShape, type Point, type Pose } from "./pose";
@@ -349,7 +349,7 @@ export const performanceAt = (time: number, options: Performance = {}): Pose => 
   const arms = [-1, 1].map((): ArmFlow & { shapes: Partial<Record<HandShape, number>> } => ({ shift: { x: 0, y: 0 }, bend: { x: 0, y: 0 }, shapes: {} }));
   for (const { by, arm: share, fingers } of AROUND) {
     // What strikes is quick, and is not smoothed away.
-    const near = by === 0 ? pose : poseAt(time + by * (1 - 0.8 * pose.moving), options);
+    const near = behind(by === 0 ? pose : poseAt(time + by * (1 - 0.8 * pose.moving), options));
     const { joints, arms: placed } = limbsOf(near, design);
     placed.forEach((arm, i) => {
       const flow = arms[i];

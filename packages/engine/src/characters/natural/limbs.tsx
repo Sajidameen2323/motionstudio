@@ -305,7 +305,7 @@ export const Seat = ({ legs, design, paint, half, front, shift, lean, moving, ed
       <path d={`${curve([left, [mix(cx - half, outer(a, -1, side), 0.6), top + 36], [outer(a, -1, side), side]])} ${curve([right, [mix(cx + half, outer(b, 1, side), 0.6), top + 36], [outer(b, 1, side), side]])}`} fill="none" {...paint.outline} /></>}
       {/* The waist closes the cloth, or its sides stand out beside a slim body. */}
       {dhoti ? <path d={curve(tight ? [waist(-1), onTrunk(0, -cover + 6), waist(1)] : [left, [cx, top + 6], right])} fill="none" {...paint.outline} strokeWidth={paint.line * 0.9} /> : null}
-      {tight || b.knee.x - a.knee.x < 44 || Math.abs(front) > 0.7 ? null : <path d={curve([[mid - 7, crotch], [mid, crotch - 3], [mid + 7, crotch]])} fill="none" {...paint.outline} />}
+      {tight || sits > 0.5 || b.knee.x - a.knee.x < 44 || Math.abs(front) > 0.7 ? null : <path d={curve([[mid - 7, crotch], [mid, crotch - 3], [mid + 7, crotch]])} fill="none" {...paint.outline} />}
       {dhoti ? (
         <g>
           <Folds color={cloth} width={13} lines={tight || Math.abs(front) > 0.8 ? [] : [[[cx - half * 0.96, top + 26], [cx - half * 0.5, top + 32], [x - 16, top + 14]], [[cx - half * 0.94, top + 56], [cx - half * 0.45, top + 56], [x - 16, top + 28]], [[cx + half * 0.96, top + 26], [cx + half * 0.5, top + 32], [x + 16, top + 14]]]} />

@@ -19,6 +19,7 @@ Packs are in `packs/<name>/` of the user's workspace. They are never part of the
 | "list", "which packs do I have" | [List](#list) |
 | "show", "read", "what is in …" | [Show](#show) |
 | "update", "change", "correct", "add … to" | [Update](#update) |
+| "squash", "clean up", "too many versions" | [Squash](#squash) |
 | "use", or a video "with the … pack" | [Use](#use) |
 | Nothing but the name of this skill | [List](#list), then ask which of the others they want |
 
@@ -31,10 +32,11 @@ has to write themselves, such as names, folders and descriptions, is asked in on
 | `pack <name>` | **Show:** one pack, its changes, voices, last sheet and folder |
 | `pack <name> new --title "Its Name" --style cartoon` | Start one, from the style that comes closest |
 | `check packs/<name>` | Types and code rules |
-| `pack <name> sheet` | A picture of everybody, each from all sides and with every face, each move, and a film of it all |
+| `pack <name> sheet` | A picture of everybody, each from all sides and with every face, each move, and a film of it all. Draws only what looks different from earlier sheets, and lists those pictures |
 | `pack <name> voice <who> <id>` | Give a character, or `narrator`, an ElevenLabs voice id. `none` takes it back. Without `<who>`: list them |
 | `pack <name> save` | The user has seen the sheet and said yes. `approve` is the same |
 | `pack <name> update --note "what changes"` | A new version to change. Videos keep the one they have |
+| `pack <name> squash` | Keeps only the newest version. Finished videos are not touched. `--yes` puts the others aside |
 | `pack <name> use <project>` | Give a video the newest version, or `<name>@2` |
 | `create <video> --pack <name> --preset <preset>` | A new video with it, without `--style` |
 
@@ -94,11 +96,11 @@ Run `pack <name> new`, then fill the files:
 
 Write the references into `PACK.md` under "References", each with its path and what you took from it, so that an update can go back to them.
 Add files for places, things and a title card, as components, and name whole scenes of them in `pictures`, so that the sheet shows them (`{ component, seconds }` for a longer one). Export them from `index.ts`: scenes then take them from `../pack`.
-So does a character that is a drawing of its own. Only what returns belongs in a pack. What one story needs stays in that video.
+So does a character that is a drawing of its own. **Its elbows and knees come from `bendOwnArm` and `bendOwnLeg`**, with the lengths of its bones and where its hands and feet are: they bend only as a person's do. Do not work out a joint yourself. **Scarves, collars and shawls get their place from `armOverCloth`**: they lie over an arm that hangs, and under one that is raised. Only what returns belongs in a pack. What one story needs stays in that video.
 
 ### 5. Check it yourself
 
-Run `check packs/<name>` and `pack <name> sheet`, and look at every picture. Can you tell them apart as black shapes? Does each side view hold, hats and hair included? Is every face readable? Put the sheet next to the references and
+Run `check packs/<name>` and `pack <name> sheet`, and look at every picture it lists. Can you tell them apart as black shapes? Does each side view hold, hats and hair included? Is every face readable? Could a person hold each pose: elbows outside when the hands are on the head or carry something there, no arm across the own face, knees forwards? Is what is nearer on top: a raised near arm over a scarf, shawl or beard, never under it, and the far arm behind the body? Put the sheet next to the references and
 correct what differs. Fix all of it before the user sees it.
 
 ### 6. Show it, and offer to save
@@ -130,9 +132,17 @@ Show `cast.png` of its last sheet, and offer the film. Nothing is changed.
 3. **Ask what changes,** in one message: what to correct, what to add (characters, animals, places, things, moves, voices, opening and ending), what must stay exactly as it is, and new references if they have some.
 4. **Say the plan back** in a few lines, and what stays untouched. For anything bigger than a colour or a voice, wait for a yes.
 5. **Open a version.** A saved pack: `update --note "…"`, which copies it to the next version and writes your note under "Changes" in `PACK.md`. A draft is changed directly.
-6. **Change only what was asked,** then check it as in Create, step 5. The sheet of the version before stays in `out/packs/<name>/v<n>/`: compare with it, so that nothing else moved.
+6. **Change only what was asked,** then check it as in Create, step 5. `sheet` lists the pictures that look different now. If one is among them that should not have changed, find out why. The sheet of the version before stays in `out/packs/<name>/v<n>/`, to compare. Make all changes first and then one sheet, not one after each.
 7. **Show before and after,** say what changed and what did not, and offer to save as in Create, step 6.
-8. **After saving:** finished videos keep their version and can be rendered again exactly as they were. If videos use an older one, name them and ask whether to move any with `use`. Then look at their stills again.
+8. **After saving:** the next videos use the new version. Finished videos are history: leave them as they are, and do not offer to move or render them again. If an unfinished video uses an older version, ask whether to move it with `use`.
+   With three versions or more, say once that [Squash](#squash) leaves only the newest.
+
+## Squash
+
+1. Run `pack <name> squash`. It changes nothing, and says what would happen. Only the newest saved version stays, with a draft after it. An older one stays only if another pack draws with it, if it was changed after it was saved, or if an unfinished video would break without it. Numbers never change.
+2. Show that to the user and ask. Only after their yes: `pack <name> squash --yes`. Versions and their sheets go to `packs/.squashed/<name>/`. Deleting that folder frees the space, and is for the user to decide.
+3. **Finished videos are history.** Squash does not touch them. Do not move, check, draw or render them again, and do not offer it. Only if the user wants one of them rendered again, move its version back to `packs/<name>/`.
+4. Videos that are not rendered yet go to the newest version. Look at stills of one when work on it goes on. Their files as they were are in `packs/.squashed/<name>/videos/`.
 
 ## After a video: suggest what belongs in the pack
 

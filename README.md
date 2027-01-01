@@ -85,12 +85,13 @@ A style pack holds the characters, look, signature moves and voices that your vi
 | `/motion-studio:style-pack list` | A numbered list of your packs: what they are about, who is in them, versions, and the videos that use them |
 | `/motion-studio:style-pack show Village Tales` | Everything in one pack: characters, moves, voices, changes |
 | `/motion-studio:style-pack update` | You choose a pack from the list and say what changes. You see before and after, and Claude offers to save it as the next version |
+| `/motion-studio:style-pack squash` | Only the newest version stays. Finished videos are not touched. Claude shows what would go, and puts it aside after your yes |
 | `/motion-studio:animated-story The cracked pot, with the Village Tales pack` | A video with it. This works with every kind of video |
 
 Each character can have your own ElevenLabs voice: "In the Village Tales pack, give Mo the voice ID …".
 
 - **It stays on your computer,** in `packs/` of your workspace. Git ignores it.
-- **You see it before it counts.** `sheet` draws every character from all sides, with every face and move, and nothing is saved before your yes.
+- **You see it before it counts.** `sheet` draws every character from all sides, with every face and move, and nothing is saved before your yes. After an update, only what looks different is drawn again.
 - **It learns from your corrections.** When a video is finished, Claude suggests which of the changes you asked for belong in the pack. You decide.
 - **Corrections never change old videos.** An update is a new version. New videos use it, finished ones keep theirs until you move them.
 
@@ -103,6 +104,7 @@ pnpm ms pack thenali-raman
 pnpm ms create the-kings-cat --pack thenali-raman --preset storytelling --for youtube-shorts
 pnpm ms pack thenali-raman update --note "a darker turban"
 pnpm ms pack thenali-raman use the-kings-cat
+pnpm ms pack thenali-raman squash
 ```
 
 ## Copy a movement from a clip

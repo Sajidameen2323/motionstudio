@@ -83,6 +83,7 @@ Past the profile, `natural/away.tsx` draws the same body from behind: `seenFrom`
 
 A design with a `model` is shown by `SculptedRig` instead of `Rig`. `ms cast` runs `packages/cli/blender/character.py`, which sculpts the design in the units of the drawing
 and saves each part around its own joint. `limbs.ts` decides how arms and legs bend for both, so a hand is at the same place in either look.
+It also keeps poses possible for a person: elbows stay outside under a load on the head, hands do not cross behind a back, and a raised arm is hidden by the head unless it goes to the face. `bendOwnArm` and `bendOwnLeg` give the same joints to figures that packs draw themselves, and `armOverCloth` tells them where an arm comes out from under a scarf.
 `sculpt-actor.ts` poses the parts and draws them with one shared WebGL renderer into a canvas inside the SVG. A held thing is still SVG: it lies between a canvas
 with the body and one with the fingers.
 
@@ -163,6 +164,12 @@ Example scenes for each are in `packages/cli/templates`, where they are type-che
 `packs/<id>/v<n>/` in the workspace, and a project names one version in its `pack.ts`. A saved version is not changed again: `pack.json` holds a hash of its files, and `validate`
 warns if they differ. So a finished video can be rendered again as it was, and an update is a copy with the next number. `ms pack <id> sheet` writes a project for one run into `.cache`, which
 shows the pack with `packages/cli/pack/sheet.tsx`. `save` refuses a state of which no sheet was made.
+
+A sheet is drawn in parts (`packages/cli/src/sheet.ts`). A first pass goes through every fifth frame without taking a picture: `Marks` in `sheet.tsx` reports a fingerprint of the page, and the sounds that play are
+added. A part whose fingerprint is on any earlier sheet of the pack is taken from there, the others are rendered, and the film is joined from the clips. Identical files share their space on the disk. If neither
+the pack nor the engine has changed, nothing is started at all. 3D and video cannot be compared on the page, so such a part is drawn again whenever any code changes.
+
+`ms pack <id> squash` (`packages/cli/src/squash.ts`) keeps the newest saved version, a draft after it, and what other packs, kept versions or unfinished videos cannot do without. A video with `out/<id>/<id>.mp4` or its record is finished: it holds on to no version, and its files are not touched. Unfinished ones are pointed to the newest version. The rest is moved to `packs/.squashed`, never deleted, and `validate` and `render` say how to bring a version back.
 
 ## Rendering and inspection
 

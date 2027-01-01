@@ -2404,6 +2404,14 @@
       "preview": "actions"
     },
     {
+      "name": "armOverCloth",
+      "kind": "function",
+      "system": "characters",
+      "description": "What lies on top where an arm meets something worn round the neck: a scarf, a neckerchief, a collar, a shawl, a beard. The cloth lies on the shoulder, so it covers\nan arm that hangs. An arm that is raised comes forwards, away from the body, and lies over the cloth. The answer is the share of the upper arm from which on\nthe arm is in front: 1 is the elbow, 0 the shoulder. Draw the arm, then the cloth, then the arm once more from there. It changes smoothly, so nothing jumps.\nFor the arm on the near side, or both from the front. The far arm of a turned body stays behind it, and from behind the cloth is over both.",
+      "signature": "({ shoulder, elbow }: { shoulder: Point; elbow: Point; }): number",
+      "example": "const from = armOverCloth({ shoulder, elbow })"
+    },
+    {
       "name": "Beat",
       "kind": "type",
       "system": "characters",
@@ -2518,6 +2526,22 @@
           "description": "Default \"natural\"."
         }
       ]
+    },
+    {
+      "name": "bendOwnArm",
+      "kind": "function",
+      "system": "characters",
+      "description": "The elbow of a figure with a drawing of its own, where a person has it: out beside a raised head, never across the face, backwards and down from a hand at work.\nIt moves smoothly with the hand. Use it for every arm you draw yourself, and never choose the side of an elbow by hand.",
+      "signature": "({ from, to, upper, lower, side, way }: LimbAsked): LimbBent",
+      "example": "const { joint, end } = bendOwnArm({ from: shoulder, to: hand, upper: 190, lower: 170, side: -1, way: 0.5 })"
+    },
+    {
+      "name": "bendOwnLeg",
+      "kind": "function",
+      "system": "characters",
+      "description": "The knee of a figure with a drawing of its own: always forwards, the way the body is turned, and a little outwards seen from the front.",
+      "signature": "({ from, to, upper, lower, side, way }: LimbAsked): LimbBent",
+      "example": "const { joint, end } = bendOwnLeg({ from: hip, to: ankle, upper: 186, lower: 190, side: 1, way: 1 })"
     },
     {
       "name": "BodyMove",
@@ -3298,6 +3322,70 @@
       "description": "Where the mouth, chin, shoulders and so on of a standing character are. Use it to point a bubble at the\nmouth, to stand somebody behind a table, or to bring a cup to the lips. Moves from `acting` are not included.",
       "signature": "(design: CharacterDesign | \"juno\" | \"otto\" | \"bea\" | \"arun\" | \"mira\", { y, scale }: { y: number; scale?: number | undefined; }): Landmarks",
       "example": "const { mouth } = landmarksOf(\"bea\", { y: 1344, scale: 0.8 }); <SpeechBubble x={620} y={mouth} at={1}>Hello!</SpeechBubble>"
+    },
+    {
+      "name": "LimbAsked",
+      "kind": "type",
+      "system": "characters",
+      "description": "A limb of a figure with a drawing of its own. Points are in the units of that drawing, with y down.",
+      "fields": [
+        {
+          "name": "from",
+          "type": "Point",
+          "required": true,
+          "description": "The shoulder or the hip, and the place the hand or the foot should go to."
+        },
+        {
+          "name": "to",
+          "type": "Point",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "upper",
+          "type": "number",
+          "required": true,
+          "description": "Length of the upper arm or the thigh, and of the forearm or the shin."
+        },
+        {
+          "name": "lower",
+          "type": "number",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "side",
+          "type": "1 | -1",
+          "required": true,
+          "description": "-1 is the limb on the left of the body seen from the front, 1 the one on the right."
+        },
+        {
+          "name": "way",
+          "type": "number | undefined",
+          "required": false,
+          "description": "How far the body is turned in the drawing: 0 to us, 0.5 three-quarters to the right, 1 from the side, negative to the left."
+        }
+      ]
+    },
+    {
+      "name": "LimbBent",
+      "kind": "type",
+      "system": "characters",
+      "description": "`joint` is the elbow or the knee, `end` the wrist or the ankle: as far as the limb reaches.",
+      "fields": [
+        {
+          "name": "joint",
+          "type": "Point",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "end",
+          "type": "Point",
+          "required": true,
+          "description": ""
+        }
+      ]
     },
     {
       "name": "LookName",

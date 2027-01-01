@@ -102,6 +102,8 @@ export type { SoundName, SoundTake } from "./audio/library";
 export { spaces } from "./audio/mix";
 export type { SpaceName } from "./audio/mix";
 export { actions, performanceAt } from "./characters/acting";
+export { armOverCloth, bendOwnArm, bendOwnLeg } from "./characters/limbs";
+export type { LimbAsked, LimbBent } from "./characters/limbs";
 export { hitAt } from "./characters/moves";
 export type { Motion, MotionPart } from "./characters/motion";
 export type { Move as BodyMove, Spot as BodySpot } from "./characters/moves";

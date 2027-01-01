@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import { headSeen } from "../anchors";
 import type { CharacterDesign } from "../design";
-import { bendLeg, limbsOf } from "../limbs";
+import { behind, bendLeg, limbsOf, uncrossed } from "../limbs";
 import type { Paint } from "../paint";
-import type { Point, Pose } from "../pose";
 import { ClothPatterns, type RigProps } from "../rig";
 import { Bag, bagHidden, Chain, Drape, Fall, mirrored, Sash, Shades, Skin, Skirt, Straps, Top, trunkOf } from "./body";
 import { GOLD, light, shadow, WARM } from "./colors";
@@ -12,18 +11,6 @@ import { Ear, NaturalHead, NaturalHeadBack, skullOf, type NaturalHeadProps } fro
 import { brush, curve, mixP, shape, type P } from "./ink";
 import { NaturalArm, NaturalLeg, Seat, type NaturalArmProps } from "./limbs";
 import { viewOf } from "./views";
-
-/**
- * Somebody seen from behind. From there a body has the same outline as from the front, mirrored: so the pose is
- * mirrored first, goes through the same joints, and only the surfaces and what covers what are different.
- */
-const across = ({ x, y }: Point): Point => ({ x: -x, y });
-const behind = (pose: Pose): Pose => ({
-  ...pose, facing: Math.sign(pose.facing) * (2 - Math.abs(pose.facing)),
-  handL: across(pose.handR), handR: across(pose.handL), shapeL: pose.shapeR, shapeR: pose.shapeL, reachL: pose.reachR, reachR: pose.reachL,
-  targetL: pose.targetR, targetR: pose.targetL, tiltL: pose.tiltR, tiltR: pose.tiltL, aimL: pose.aimR, aimR: pose.aimL, busyL: pose.busyR, busyR: pose.busyL,
-  footL: across(pose.footR), footR: across(pose.footL),
-});
 
 /** Where the hair ends: from the face on the right, round the ear and along the neck to the left. */
 const NAPE: Record<"front" | "turned" | "side", readonly P[]> = {
@@ -117,6 +104,7 @@ const AwayHead = ({ pose, design, paint, id, hair: swing }: NaturalHeadProps): R
 export const AwayRig = ({ design, pose: seen, hair, id, holding, trail, time = 0, ink, line }: Omit<RigProps, "outline" | "press"> & { ink: Paint; line: Paint }) => {
   const { colors, outfit } = design;
   const pose = behind(seen);
+  const own = uncrossed(seen);
   const { joints: { body, hip, yaw, inTrunk, onBody: inBody, onHead: inHead }, arms: placed, legs: found } = limbsOf(pose, design);
   const camo = `${id}-camo`;
   const trunk = trunkOf(design, yaw, true);
@@ -126,8 +114,8 @@ export const AwayRig = ({ design, pose: seen, hair, id, holding, trail, time = 0
   const turned = Math.abs(yaw) > 0.4;
   const isFar = (side: number) => turned && Math.sign(yaw) !== side;
   const limbs = [
-    { ...placed[0], shape: pose.shapeL, holding: holding.right, tilt: pose.tiltL, aim: pose.aimL, drag: trail?.right ?? 0, swing: trail?.swingRight ?? 0 },
-    { ...placed[1], shape: pose.shapeR, holding: holding.left, tilt: pose.tiltR, aim: pose.aimR, drag: trail?.left ?? 0, swing: trail?.swingLeft ?? 0 },
+    { ...placed[0], shape: pose.shapeL, holding: own ? holding.left : holding.right, tilt: pose.tiltL, aim: pose.aimL, drag: (own ? trail?.left : trail?.right) ?? 0, swing: (own ? trail?.swingLeft : trail?.swingRight) ?? 0 },
+    { ...placed[1], shape: pose.shapeR, holding: own ? holding.right : holding.left, tilt: pose.tiltR, aim: pose.aimR, drag: (own ? trail?.right : trail?.left) ?? 0, swing: (own ? trail?.swingRight : trail?.swingLeft) ?? 0 },
   ];
   /** What hands do, they do in front of the body: from here, behind it. */
   const hidden = ({ hand, side }: (typeof limbs)[number]) => isFar(side) || hand.y < hip.y - 70;
